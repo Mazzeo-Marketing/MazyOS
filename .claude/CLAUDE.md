@@ -25,3 +25,14 @@ Regras ao mexer aqui:
   `hooks/register.tsx`.
 - Antes de commitar: `claude plugin validate .` e `claude plugin test .`.
 - Pra experimentar numa pasta de negócio: `claude --plugin-dir <este repo>`.
+
+Fluxo de Issues e Pull Requests (vale pra qualquer pessoa, agente ou modelo):
+
+- Toda tarefa de código (correção, melhoria ou função nova) começa numa Issue
+  antes de alterar arquivos. Se a Issue ainda não existir, abra uma antes de
+  começar.
+- Trabalhe sempre em branch dedicada a partir de `main` (`feat/...`, `fix/...`,
+  `docs/...`). Nunca faça commit nem push direto na branch `main`.
+- Entregue toda mudança por Pull Request apontando pra `main` e mencione a
+  Issue na descrição do PR (`Closes #<número>` quando encerrar a tarefa ou
+  `Refs #<número>` em entregas parciais).
