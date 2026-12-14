@@ -1,0 +1,349 @@
+/* Abrir uma OS: a estação montada na frente da bancada. Não é papel: em cima, a plaqueta de
+   alumínio rebitada com o nome do negócio estampado e o número da próxima OS; o foco do negócio
+   serigrafado na chapa; "Qual é o serviço?" sempre em cima do poço usinado onde se escreve (rebaixo
+   com a borda de baixo pegando luz, fundo de tinta); no pé, a chave do motor e a tecla Abrir OS com
+   a dica de teclado gravada na tampa.
+
+   <form class="mz-abrir [mz-abrir--recolhida] [mz-abrir--focado]">
+     <header class="mz-abrir__plaqueta"><span class="mz-abrir__casa"/><span class="mz-abrir__numero">OS 049</span></header>
+     <p class="mz-abrir__foco"><span class="mz-abrir__rotulo">Foco do negócio</span> …</p>
+     <div class="mz-abrir__pedido">
+       <label class="mz-abrir__pergunta">Qual é o serviço?</label>
+       <div class="mz-abrir__poco"><textarea class="mz-abrir__campo"/>[<p class="mz-abrir__mandado"/>]</div>
+     </div>
+     <footer class="mz-abrir__pe"> .mz-quem · <span class="mz-abrir__acionar"> .mz-tecla--acao <kbd class="mz-abrir__atalho"/></span></footer>
+     [<p class="mz-abrir__recado"/>]
+   </form>
+   Recolhida (OS na bancada, ou um pronto esperando, e o campo sem foco): a plaqueta, a pergunta e
+   uma linha de poço. */
+
+.mz-abrir {
+  /* a matéria local: o rebite e o rebaixo do poço, a partir dos tokens do alumínio e da chapa */
+  --mz-rebite: radial-gradient(circle 2.6px at center, color-mix(in srgb, var(--mz-aluminio) 55%, var(--mz-aluminio-100)) 0 0.9px, color-mix(in srgb, var(--mz-aluminio) 62%, var(--mz-grafite-0)) 2.4px, transparent 2.9px);
+  position: relative;
+  display: block;
+  color: var(--mz-texto);
+}
+
+/* ── a plaqueta: alumínio escovado, quatro rebites, o número estampado em laranja queimado ── */
+.mz-abrir__plaqueta {
+  --mz-c: 4px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 17px 6px;
+  color: var(--mz-aluminio-tinta);
+  background:
+    var(--mz-rebite) 4px 4px / 7px 7px no-repeat,
+    var(--mz-rebite) calc(100% - 4px) 4px / 7px 7px no-repeat,
+    var(--mz-rebite) 4px calc(100% - 4px) / 7px 7px no-repeat,
+    var(--mz-rebite) calc(100% - 4px) calc(100% - 4px) / 7px 7px no-repeat,
+    var(--mz-escovado),
+    linear-gradient(172deg, color-mix(in srgb, var(--mz-aluminio) 86%, var(--mz-aluminio-100)) 0, var(--mz-aluminio) 46%, color-mix(in srgb, var(--mz-aluminio) 84%, var(--mz-grafite-0)));
+  /* a chapa tem espessura: o fio de luz em cima, a borda escura embaixo e a sombra curta no aço */
+  box-shadow:
+    inset 0 0 0 1px var(--mz-aluminio-borda),
+    inset 0 1px 0 var(--mz-luz-45),
+    inset 0 -1px 0 var(--mz-aluminio-espessura),
+    0 2px 0 -1px var(--mz-sombra-50),
+    0 4px 7px -4px var(--mz-sombra-55);
+  clip-path: polygon(var(--mz-c) 0, calc(100% - var(--mz-c)) 0, 100% var(--mz-c), 100% calc(100% - var(--mz-c)), calc(100% - var(--mz-c)) 100%, var(--mz-c) 100%, 0 calc(100% - var(--mz-c)), 0 var(--mz-c));
+}
+/* o nome estampado: Big Shoulders com folga em cima pros acentos de maiúscula (Ó, Í, Ã, Ç) */
+.mz-abrir__casa {
+  min-width: 0;
+  padding-top: 0.12em;
+  font-family: var(--mz-fonte-impressa);
+  font-weight: 900;
+  font-size: 21px;
+  line-height: 1.16;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 0 var(--mz-luz-40);
+}
+.mz-abrir__numero {
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding-top: 0.12em;
+  font-family: var(--mz-fonte-impressa);
+  font-weight: 900;
+  font-size: 21px;
+  line-height: 1.16;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  /* o laranja queimado um tico mais fundo na estampa: AA mesmo no tamanho recolhido (18 px) */
+  color: color-mix(in srgb, var(--mz-tinta-numero) 84%, var(--mz-grafite-0));
+  text-shadow: 0 1px 0 var(--mz-luz-35);
+}
+.mz-abrir__os { font-size: 0.6em; letter-spacing: 0.1em; color: var(--mz-aluminio-tinta-2); }
+.mz-abrir__digitos { display: inline-block; }
+
+/* a serigrafia da chapa: rótulo pequeno, gravado */
+.mz-abrir__rotulo {
+  display: block;
+  font-size: var(--mz-t-mini);
+  font-weight: 650;
+  line-height: 15px;
+  letter-spacing: 0.01em;
+  color: var(--mz-gravado);
+}
+.mz-abrir__foco {
+  margin-top: 12px;
+  padding: 0 2px;
+  font-size: var(--mz-t-nota);
+  line-height: 1.42;
+  color: var(--mz-texto);
+  text-wrap: pretty;
+}
+.mz-abrir__foco .mz-abrir__rotulo { margin-bottom: 2px; }
+
+/* ── a pergunta e o poço ──────────────────────────────────────────── */
+.mz-abrir__pedido { display: block; margin-top: 12px; padding: 0 2px; }
+.mz-abrir__pergunta {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 18px;
+  letter-spacing: -0.005em;
+  color: var(--mz-texto);
+}
+/* o poço usinado é a peça única de poco.css; aqui só a medida dele na estação */
+.mz-abrir__campo {
+  min-height: calc(var(--mz-entrelinha) * 2 + 20px);
+  padding: 10px 12px;
+  line-height: var(--mz-entrelinha);
+}
+
+/* o que foi mandado sobe pra dentro da máquina e some (o campo, embaixo, já está limpo) */
+.mz-abrir__mandado {
+  position: absolute;
+  inset: 0;
+  padding: 10px 12px;
+  font-size: 15px;
+  line-height: var(--mz-entrelinha);
+  color: var(--mz-poco-tinta);
+  pointer-events: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  animation: mz-abrir-sobe var(--mz-d-sobe) var(--mz-sai) both;
+}
+@keyframes mz-abrir-sobe {
+  0% { opacity: 1; transform: none; }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-22px); }
+}
+
+/* ── o pé: a chave do motor e a tecla ─────────────────────────────── */
+.mz-abrir__pe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 0 2px;
+}
+.mz-abrir__acionar { position: relative; display: inline-flex; flex: none; max-width: 100%; }
+/* a dica gravada na tampa, depois de um filete: ⌘ ↵ (Ctrl ↵). Afunda junto com a tampa. */
+.mz-abrir__acionar--com-atalho .mz-tecla__tampa { padding-right: 44px; }
+.mz-abrir__atalho {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: calc(34px - 2px - 3px - 1px);
+  padding: 0 12px 0 4px;
+  font-family: var(--mz-fonte-texto);
+  font-size: var(--mz-t-mini);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--mz-acao-texto);
+  pointer-events: none;
+  transition: transform var(--mz-d-tecla) ease-out;
+}
+.mz-abrir__atalho span { font-size: 12.5px; }
+.mz-abrir__acionar:hover .mz-abrir__atalho { transform: translateY(-0.5px); }
+.mz-abrir__acionar:has(.mz-tecla:active) .mz-abrir__atalho { transform: translateY(2px); transition-timing-function: ease-in; }
+
+/* ── recolhida: a plaqueta, a pergunta e uma linha de poço ─────────── */
+.mz-abrir--recolhida .mz-abrir__foco,
+.mz-abrir--recolhida .mz-abrir__pe,
+.mz-abrir--recolhida .mz-abrir__recado { display: none; }
+.mz-abrir--recolhida .mz-abrir__casa,
+.mz-abrir--recolhida .mz-abrir__numero { font-size: 18px; }
+.mz-abrir--recolhida .mz-abrir__pedido { margin-top: 12px; }
+.mz-abrir--recolhida .mz-abrir__pergunta { margin-bottom: 6px; font-size: 13px; color: var(--mz-texto-2); }
+.mz-abrir--recolhida .mz-abrir__campo { min-height: 38px; height: 38px; padding-block: 8px; font-size: 14px; line-height: 22px; overflow: hidden; white-space: nowrap; }
+
+/* ── o motor: a chave seletora presa na bancada, a um toque ─────── */
+.mz-quem {
+  --mz-c: 5px;
+  --mz-anel: 1px;
+  --mz-anel-cor: var(--mz-fio-forte);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px 0 9px;
+  font-size: var(--mz-t-nota);
+  color: var(--mz-texto-2);
+  background: var(--mz-chapa-baixa);
+}
+.mz-quem:hover { --mz-anel-cor: var(--mz-texto-3); }
+.mz-quem b { font-weight: 650; color: var(--mz-texto); }
+.mz-quem__nome { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mz-quem .mz-cracha { color: var(--mz-texto); }
+.mz-quem .mz-icone { width: 14px; height: 14px; color: var(--mz-texto-2); }
+.mz-quem .mz-marca { width: 6px; height: 6px; border-radius: 50%; }
+.mz-quem .mz-marca--ok { background: var(--mz-led-verde); box-shadow: 0 0 4px color-mix(in srgb, var(--mz-led-verde) 60%, transparent); }
+body.vscode-light .mz-quem .mz-marca--ok { background: var(--mz-tinta-verde); box-shadow: none; }
+.mz-quem .mz-marca--vazia { box-shadow: inset 0 0 0 1.5px var(--mz-texto-2); }
+.mz-quem:focus-visible::after { --mz-anel-cor: var(--mz-foco); }
+
+/* ── a plaqueta da OS pequena: o pedido no cabeçalho do console ────────── */
+.mz-abrir-p {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
+  min-width: 0;
+  padding: 9px 14px 10px;
+  color: var(--mz-aluminio-tinta);
+  background:
+    var(--mz-escovado),
+    linear-gradient(170deg, color-mix(in srgb, var(--mz-aluminio) 88%, var(--mz-aluminio-100)) 0, var(--mz-aluminio) 50%, color-mix(in srgb, var(--mz-aluminio) 86%, var(--mz-grafite-0)));
+  box-shadow: inset 0 0 0 1px var(--mz-aluminio-borda), inset 0 -1px 0 var(--mz-sombra-30), 0 4px 8px -4px var(--mz-sombra-50);
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
+}
+.mz-abrir-p__linha { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.mz-abrir-p__numero { font-family: var(--mz-fonte-impressa); font-weight: 900; font-size: 19px; line-height: 1; letter-spacing: 0.03em; font-variant-numeric: tabular-nums; color: var(--mz-tinta-numero); text-shadow: 0 1px 0 var(--mz-luz-35); }
+.mz-abrir-p__numero small { font-size: 0.62em; letter-spacing: 0.1em; margin-right: 3px; color: var(--mz-aluminio-tinta-2); }
+.mz-abrir-p__casa { font-family: var(--mz-fonte-impressa); font-weight: 900; font-size: 15px; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; }
+.mz-abrir-p__quem { margin-left: auto; font-size: var(--mz-t-mini); color: var(--mz-aluminio-tinta-2); white-space: nowrap; }
+.mz-abrir-p__pedido {
+  margin-top: 4px;
+  font-size: var(--mz-t-nota);
+  line-height: 1.35;
+  color: var(--mz-aluminio-tinta-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── o campo de continuar: "Mais alguma coisa?" ─────────────────── */
+.mz-campo {
+  --mz-anel: 1px;
+  --mz-anel-cor: var(--mz-fio-forte);
+  position: relative;
+  display: block;
+  padding: 12px 14px 10px;
+  background: var(--mz-chao-2);
+}
+.mz-campo__rotulo { display: block; font-size: 15px; font-weight: 650; line-height: 20px; color: var(--mz-texto); }
+.mz-campo__texto {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+  resize: none;
+  font-size: 15px;
+  line-height: var(--mz-entrelinha);
+  color: var(--mz-texto);
+  background: transparent;
+  caret-color: var(--mz-laranja);
+  field-sizing: content;
+}
+.mz-campo__texto::placeholder { color: var(--mz-texto-3); opacity: 1; }
+.mz-campo__texto:focus-visible { outline: none; }
+.mz-campo__pe { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; }
+.mz-campo__nota { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-size: var(--mz-t-nota); color: var(--mz-texto-2); }
+.mz-campo__nota .mz-cracha { color: var(--mz-texto); }
+
+/* ── a ferramenta escolhida nas ferramentas: impresso na plaqueta da OS, a um toque de tirar ── */
+.mz-abrir__ferramenta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 2px 0 6px;
+  font-size: var(--mz-t-nota);
+  font-weight: 650;
+  color: var(--mz-texto);
+}
+.mz-abrir__ferramenta .mz-emblema { width: 18px; height: 18px; color: var(--mz-laranja-texto); }
+.mz-abrir__ferramenta .mz-botao-icone { width: 22px; height: 22px; margin-left: auto; color: var(--mz-texto-2); }
+.mz-abrir__ferramenta .mz-botao-icone:hover { color: var(--mz-texto); background: var(--mz-chao-3); }
+.mz-abrir__ferramenta .mz-botao-icone:focus-visible { box-shadow: inset 0 0 0 2px var(--mz-foco); }
+.mz-abrir--recolhida .mz-abrir__ferramenta { display: none; }
+/* o recado da plaqueta da OS: conferindo a conta, falta entrar ou instalar, ferramenta de conversa */
+.mz-abrir__recado {
+  margin-top: 10px;
+  font-size: var(--mz-t-mini);
+  line-height: 1.4;
+  color: var(--mz-texto-2);
+  text-wrap: pretty;
+}
+/* falta alguma coisa pra mandar: a tecla ocupa a linha inteira, quem faz fica em cima dela */
+.mz-abrir__pe--resolver { flex-wrap: wrap; row-gap: 10px; }
+.mz-abrir__pe--resolver .mz-tecla__tampa { justify-content: center; }
+.mz-abrir__pe--resolver .mz-quem { --mz-anel-cor: var(--mz-erro); }
+/* conferindo a conta não é falta: o quem faz fica com o anel de sempre */
+.mz-abrir__pe--conferindo .mz-quem { --mz-anel-cor: var(--mz-fio-forte); }
+/* o pedido da plaqueta da OS pequena é um botão: abre o pedido inteiro, sem sair do cabeçalho */
+button.mz-abrir-p__pedido { display: block; width: 100%; max-width: 100%; text-align: left; cursor: pointer; }
+button.mz-abrir-p__pedido:hover { color: var(--mz-aluminio-tinta); }
+.mz-abrir-p__pedido[aria-expanded='true'] { white-space: normal; overflow: visible; }
+.mz-abrir-p:has(.mz-abrir-p__pedido[aria-expanded='true']) { position: relative; z-index: 5; }
+.mz-abrir-p__casa { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; line-height: 1.25; margin-block: -0.12em; } /* folga pro acento em maiúscula (Ó, Í) que o corte comia */
+.mz-abrir-p__quem { flex: none; }
+/* no console, o nome do negócio já está no letreiro: a plaqueta da OS fica com o número e o motor */
+.mz-abrir-p__casa { display: none; }
+
+/* ── o estado da OS na plaqueta do console: lâmpada e palavra pequena (sem selo com data) ── */
+.mz-abrir-p__estado { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: var(--mz-t-micro); color: var(--mz-aluminio-tinta-2); }
+.mz-abrir-p__lampada { width: 7px; height: 7px; border-radius: 50%; background: var(--mz-led-cinza); }
+.mz-abrir-p__estado[data-estado='rodando'] .mz-abrir-p__lampada { background: var(--mz-led-laranja); }
+.mz-abrir-p__estado[data-estado='ok'] .mz-abrir-p__lampada { background: var(--mz-led-verde); }
+.mz-abrir-p__estado[data-estado='erro'] .mz-abrir-p__lampada { background: var(--mz-led-vermelho); }
+
+/* ── alto contraste: relevo vira borda de 1 px na cor do tema ────── */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-abrir__plaqueta { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); text-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-abrir__casa, .mz-abrir__numero) { text-shadow: none; }
+@media (forced-colors: active) {
+  .mz-abrir__plaqueta { background: Canvas; border: 1px solid CanvasText; clip-path: none; }
+  .mz-abrir__atalho { color: ButtonText; }
+}
+
+/* ── movimento reduzido: o mandado não sobe, a dica não anda ─────── */
+@media (prefers-reduced-motion: reduce) {
+  .mz-abrir__mandado { display: none; }
+  .mz-abrir__atalho { transition: none; }
+}
+body.vscode-reduce-motion .mz-abrir__mandado { display: none; }
+body.vscode-reduce-motion .mz-abrir__atalho { transition: none; }
+/* enquanto o mandado sobe, o poço fica sem o convite (nada de dupla exposição) */
+.mz-abrir--mandando .mz-abrir__campo::placeholder { color: transparent; }
+/* nome comprido ("Clínica Odontológica São João"): o estêncil desce um degrau antes de cortar */
+.mz-abrir .mz-abrir__casa--longa { font-size: 17px; }
+.mz-abrir.mz-abrir--recolhida .mz-abrir__casa--longa { font-size: 16px; }
+/* a chave do motor no alto contraste: fundo do tema, contorno do tema */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-quem { background: var(--mz-hc-fundo); --mz-anel-cor: var(--mz-hc-borda); }
+/* falta alguma coisa pra abrir a OS: a tecla que resolve ocupa a linha inteira (cabe a 240 px) */
+.mz-abrir__pe--resolver .mz-abrir__acionar { flex: 1 0 100%; }
+.mz-abrir__pe--resolver .mz-abrir__acionar > .mz-tecla { display: flex; width: 100%; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-abrir__numero { color: var(--mz-hc-texto); }

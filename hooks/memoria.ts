@@ -125,14 +125,25 @@ function escapar(texto: string): string {
   return texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-/** Tira marcação de markdown, junta espaços e corta em `maximo` caracteres. */
+/**
+ * Tira marcação de markdown, junta espaços e corta em `maximo` caracteres. Na
+ * forma composta (NFC): um "Pão" salvo em NFD conta e desenha como o "Pão" comum.
+ */
 export function limpar(texto: string, maximo = 90): string {
-  const plano = texto
+  const plano = composto(texto)
     .replace(/\*\*|__|`/g, '')
     .replace(/^[-*]\s+/, '')
     .replace(/\s+/g, ' ')
     .trim()
   return plano.length > maximo ? `${plano.slice(0, maximo - 1).trimEnd()}…` : plano
+}
+
+function composto(texto: string): string {
+  try {
+    return texto.normalize('NFC')
+  } catch {
+    return texto
+  }
 }
 
 /**

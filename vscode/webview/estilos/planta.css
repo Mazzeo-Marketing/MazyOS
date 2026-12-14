@@ -1,0 +1,369 @@
+/* A planta da casa (dono: ferramentas). Uma prancha de desenho técnico, não papel de anotar: a
+   malha milimetrada só na faixa da margem; o desenho é área limpa com o quadro de 1 px, as marcas
+   de zona no meio de cada lado, a cota com setas, os balões de origem (a folha de onde veio cada
+   fato) na margem do desenho e o carimbo técnico no pé. À noite, prancha grafite com risco claro;
+   de dia, prancha clara com risco escuro. Nenhum literal: as cores são os tokens --mz-planta-* (tokens.css).
+
+   <div class="mz-planta-lugar" style="min-height: …">     do tamanho do desenho (+ a lista, se cabe)
+     <div class="mz-planta__abas" role="tablist"> button.mz-planta__aba[data-situacao] (Capa, Folha 1–4) </div>
+     <div class="mz-planta" data-situacao>                 a faixa da margem, com a malha e as marcas
+       <div class="mz-planta__folha" role="tabpanel">      o quadro
+         <div class="mz-planta__desenho"> título · cota · dl.mz-planta__fatos(.mz-planta__fato, .mz-planta__balao) · falta | vazia </div>
+         <div class="mz-planta__carimbo"> obra · folha · revisão · desenho · situação </div>
+       </div>
+     </div>
+     <footer class="mz-planta__pe"> Conferida há 3 min · Conferir de novo </footer>
+   </div> */
+
+.mz-planta-lugar {
+  --mz-planta-margem: 14px;      /* a faixa da malha, por fora do quadro */
+  --mz-planta-gutter: 40px;      /* a coluna dos balões, por dentro do quadro */
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* ── as abas: a borda de cada folha, em cima da prancha ──────────── */
+.mz-planta__abas {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 3px;
+  align-items: end;
+}
+.mz-planta__aba {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  row-gap: 1px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 7px 7px 7px;
+  color: var(--mz-texto-2);
+  background: linear-gradient(180deg, var(--mz-planta-aba-alta), var(--mz-planta-aba));
+  box-shadow: inset 0 1px 0 var(--mz-planta-aba-luz), 0 0 0 1px var(--mz-planta-aba-borda);
+  transform: translateY(3px);
+  transition: transform var(--mz-d-curta) var(--mz-sai);
+}
+.mz-planta__aba:hover { color: var(--mz-texto); transform: translateY(1px); }
+.mz-planta__aba:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: -3px; }
+.mz-planta__aba[aria-selected='true'] {
+  z-index: 1;
+  color: var(--mz-planta-risco);
+  background: var(--mz-planta-fundo);
+  box-shadow: inset 0 2px 0 var(--mz-laranja), 0 0 0 1px var(--mz-planta-aba-borda);
+  transform: none;
+}
+.mz-planta__aba-topo { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+.mz-planta__aba-num {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 17px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* a lâmpada da folha: cheia = desenhada; anel = em branco; anel tracejado = o arquivo não existe */
+.mz-planta__lampada {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.mz-planta__aba[data-situacao='branco'] .mz-planta__lampada { background: transparent; box-shadow: inset 0 0 0 1.5px var(--mz-planta-branco); }
+.mz-planta__aba[data-situacao='falta'] .mz-planta__lampada { background: transparent; outline: 1.5px dashed var(--mz-planta-branco); outline-offset: -1.5px; }
+/* (a aba diz só Capa ou Folha N: o nome da folha é um só e mora na folha, no carimbo e na lista) */
+.mz-planta__aba[data-situacao='branco'] .mz-planta__aba-num,
+.mz-planta__aba[data-situacao='falta'] .mz-planta__aba-num { color: var(--mz-planta-branco); }
+
+/* ── a prancha: a faixa da margem com a malha, as marcas de zona e o quadro ── */
+.mz-planta {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--mz-planta-margem);
+  background:
+    /* as marcas de zona: um risco curto no meio de cada lado, atravessando a margem */
+    linear-gradient(var(--mz-planta-quadro), var(--mz-planta-quadro)) 50% 0 / 1px var(--mz-planta-margem) no-repeat,
+    linear-gradient(var(--mz-planta-quadro), var(--mz-planta-quadro)) 50% 100% / 1px var(--mz-planta-margem) no-repeat,
+    linear-gradient(var(--mz-planta-quadro), var(--mz-planta-quadro)) 0 50% / var(--mz-planta-margem) 1px no-repeat,
+    linear-gradient(var(--mz-planta-quadro), var(--mz-planta-quadro)) 100% 50% / var(--mz-planta-margem) 1px no-repeat,
+    /* a malha: milímetro e centímetro */
+    linear-gradient(var(--mz-planta-malha-forte) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(90deg, var(--mz-planta-malha-forte) 1px, transparent 1px) 0 0 / 40px 40px,
+    linear-gradient(var(--mz-planta-malha) 1px, transparent 1px) 0 0 / 8px 8px,
+    linear-gradient(90deg, var(--mz-planta-malha) 1px, transparent 1px) 0 0 / 8px 8px,
+    var(--mz-planta-fundo);
+  box-shadow: 0 0 0 1px var(--mz-planta-aba-borda), 0 12px 20px -12px var(--mz-planta-sombra);
+}
+.mz-planta__folha {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--mz-planta-risco);
+  background: var(--mz-planta-fundo);
+  box-shadow: 0 0 0 1px var(--mz-planta-quadro);
+  animation: mz-folha-entra var(--mz-d-curta) var(--mz-sai) both;
+}
+.mz-planta__folha:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: 3px; }
+@keyframes mz-folha-entra {
+  from { opacity: 0.2; transform: translateX(6px); }
+  to { opacity: 1; transform: none; }
+}
+.mz-planta__desenho {
+  flex: none;
+  padding: 18px 16px 22px var(--mz-planta-gutter);
+  font-size: 14.5px;
+  line-height: 22px;
+}
+
+/* o título do desenho e a cota */
+.mz-planta__titulo {
+  font-size: 25px;
+  font-weight: 750;
+  line-height: 28px;
+  letter-spacing: -0.005em;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.mz-planta__titulo--sem { font-size: 18px; color: var(--mz-planta-risco-2); }
+.mz-planta__titulo--folha { font-size: 22px; line-height: 26px; }
+.mz-planta__cota {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin: 10px 0 4px;
+  padding-bottom: 9px;
+  font-size: var(--mz-t-mini);
+  line-height: 16px;
+  color: var(--mz-planta-risco-2);
+  text-align: center;
+}
+/* a cota como no desenho: o texto em cima da linha de medida, as duas setas cheias e as linhas de
+   chamada nas pontas (o texto nunca tampa a linha, então as setas aparecem em qualquer largura) */
+.mz-planta__cota::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 11px;
+  background:
+    linear-gradient(var(--mz-planta-quadro), var(--mz-planta-quadro)) 0 50% / 100% 1px no-repeat,
+    linear-gradient(var(--mz-planta-quadro), var(--mz-planta-quadro)) 0 0 / 1px 100% no-repeat,
+    linear-gradient(var(--mz-planta-quadro), var(--mz-planta-quadro)) 100% 0 / 1px 100% no-repeat,
+    conic-gradient(from 60deg at 0 50%, var(--mz-planta-risco-2) 60deg, transparent 0) 1px 0 / 9px 100% no-repeat,
+    conic-gradient(from 240deg at 100% 50%, var(--mz-planta-risco-2) 60deg, transparent 0) calc(100% - 1px) 0 / 9px 100% no-repeat;
+}
+.mz-planta__cota span { position: relative; padding: 0 8px; }
+
+/* os fatos: rótulo, texto, e o balão da folha de origem na coluna da margem */
+.mz-planta__fatos { display: grid; gap: 14px; margin: 18px 0 0; }
+.mz-planta__fato { position: relative; min-width: 0; }
+.mz-planta__fato dt {
+  font-size: var(--mz-t-nota);
+  font-weight: 650;
+  line-height: 18px;
+  color: var(--mz-planta-risco-2);
+}
+.mz-planta__fato dd { margin: 2px 0 0; text-wrap: pretty; overflow-wrap: break-word; }
+.mz-planta__balao {
+  position: absolute;
+  left: calc(-1 * var(--mz-planta-gutter) + 10px);
+  top: -1px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: var(--mz-t-mini);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--mz-planta-risco);
+  box-shadow: inset 0 0 0 1px var(--mz-planta-quadro);
+}
+/* a linha de chamada do balão até o texto */
+.mz-planta__balao::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  width: calc(var(--mz-planta-gutter) - 34px);
+  height: 1px;
+  background: var(--mz-planta-fino);
+}
+.mz-planta__branco { font-size: 13px; font-weight: 650; color: var(--mz-planta-branco); }
+
+/* o que falta: a lista com o atalho pra folha */
+.mz-planta__falta { margin-top: 22px; font-size: 13px; line-height: 19px; color: var(--mz-planta-risco-2); }
+.mz-planta__falta--ok { color: var(--mz-planta-risco); font-weight: 650; }
+.mz-planta__falta p + p { margin-top: 4px; }
+.mz-planta__falta-titulo { font-weight: 650; color: var(--mz-planta-risco); }
+.mz-planta__falta-titulo b { color: var(--mz-planta-branco); }
+.mz-planta__falta ul { display: grid; gap: 2px; margin: 4px 0 0; padding: 0; list-style: none; }
+.mz-planta__ir {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  min-height: 28px;
+  padding: 4px 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--mz-planta-branco);
+  text-align: left;
+}
+.mz-planta__ir-nome { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.mz-planta__ir:hover .mz-planta__ir-nome { text-decoration-thickness: 2px; }
+.mz-planta__ir:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: 2px; }
+.mz-planta__ir-folha { display: inline-block; font-size: var(--mz-t-mini); font-weight: 600; color: var(--mz-planta-risco-2); }
+.mz-planta__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 12px; }
+.mz-planta__acoes .mz-tecla { max-width: 100%; }
+.mz-planta__acoes .mz-botao-texto,
+.mz-planta__arquivo .mz-botao-texto { min-height: 32px; color: var(--mz-planta-risco); }
+
+/* a folha escrita: pra que serve, quando, e o arquivo */
+.mz-planta__serve { margin-top: 6px; font-size: 13px; line-height: 19px; color: var(--mz-planta-risco-2); text-wrap: pretty; }
+.mz-planta__quando { margin-top: 14px; font-size: 13px; line-height: 19px; color: var(--mz-planta-risco-2); }
+.mz-planta__quando time { font-weight: 650; color: var(--mz-planta-risco); }
+.mz-planta__arquivo { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; margin-top: 18px; }
+.mz-planta__caminho {
+  min-width: 0;
+  font-family: var(--mz-fonte-maquina);
+  font-size: var(--mz-t-mini);
+  color: var(--mz-planta-risco-2);
+  overflow-wrap: anywhere;
+}
+
+.mz-planta__caminho--solto { display: block; margin-top: 8px; }
+
+/* a folha em branco: o campo do desenho cruzado, como se marca folha sem desenho */
+.mz-planta__vazia {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 92px;
+  margin-top: 16px;
+  box-shadow: inset 0 0 0 1px var(--mz-planta-fino);
+  background:
+    linear-gradient(to top right, transparent calc(50% - 0.5px), var(--mz-planta-fino) calc(50% - 0.5px), var(--mz-planta-fino) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom right, transparent calc(50% - 0.5px), var(--mz-planta-fino) calc(50% - 0.5px), var(--mz-planta-fino) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+}
+.mz-planta__vazia span {
+  padding: 2px 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mz-planta-branco);
+  background: var(--mz-planta-fundo);
+  box-shadow: 0 0 0 1px var(--mz-planta-branco);
+}
+
+/* ── a lista de folhas: o índice do conjunto, logo acima do carimbo (só quando sobra campo) ── */
+.mz-planta__lista {
+  width: calc(100% - var(--mz-planta-gutter) + 15px);
+  margin: auto -1px 0 auto;
+  border-collapse: collapse;
+  font-size: var(--mz-t-mini);
+  line-height: 15px;
+  color: var(--mz-planta-risco-2);
+  font-variant-numeric: tabular-nums;
+}
+.mz-planta__lista caption {
+  padding: 0 8px 5px;
+  text-align: left;
+  font-size: var(--mz-t-micro);
+  font-weight: 650;
+  color: var(--mz-planta-risco-2);
+}
+.mz-planta__lista td { padding: 4px 8px; border: 1px solid var(--mz-planta-fino); border-bottom: 0; }
+.mz-planta__lista td:first-child { width: 3.2em; }
+.mz-planta__lista td:last-child { text-align: right; white-space: nowrap; }
+.mz-planta__lista tr[data-atual] td { color: var(--mz-planta-risco); font-weight: 650; }
+.mz-planta__lista tr[data-situacao='branco'] td:last-child,
+.mz-planta__lista tr[data-situacao='falta'] td:last-child { color: var(--mz-planta-branco); }
+
+/* ── o carimbo técnico: a tabela no pé do quadro ─────────────────── */
+.mz-planta__carimbo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  margin: auto -1px -1px calc(var(--mz-planta-gutter) - 14px);
+  font-size: 12.5px;
+  line-height: 16px;
+  color: var(--mz-planta-risco);
+  box-shadow: inset 1px 1px 0 var(--mz-planta-quadro);
+}
+.mz-planta__lista + .mz-planta__carimbo { margin-top: 0; }
+.mz-planta__campo {
+  display: block;
+  min-width: 0;
+  padding: 5px 8px 6px;
+  box-shadow: inset -1px -1px 0 var(--mz-planta-quadro);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mz-planta__campo small {
+  display: block;
+  font-size: var(--mz-t-micro);
+  line-height: 13px;
+  color: var(--mz-planta-risco-2);
+}
+.mz-planta__campo--obra b { font-weight: 750; font-size: 13.5px; }
+.mz-planta__campo--desenho { grid-column: 1 / span 2; }
+.mz-planta__campo--situacao[data-situacao='branco'],
+.mz-planta__campo--situacao[data-situacao='falta'] { color: var(--mz-planta-branco); font-weight: 650; }
+
+/* ── o pé: quando foi conferida, e Conferir de novo ─────────────── */
+.mz-planta__pe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
+.mz-planta__lida { font-size: var(--mz-t-nota); color: var(--mz-texto-2); }
+.mz-planta__lida time { font-weight: 650; color: var(--mz-texto); }
+
+/* ── larguras ─────────────────────────────────────────────────────── */
+@container painel (max-width: 300px) {
+  /* estreito: "folha" em cima, miúdo, e o número embaixo (a aba não fica só com um algarismo) */
+  .mz-planta__aba-palavra { display: block; font-size: var(--mz-t-micro); font-weight: 600; line-height: 13px; }
+  .mz-planta__aba-num { text-align: center; }
+  .mz-planta__aba { padding-inline: 4px; justify-items: center; }
+}
+@container painel (max-width: 250px) {
+  .mz-planta-lugar { --mz-planta-margem: 10px; --mz-planta-gutter: 32px; }
+  /* a 250 a palavra não cabe com a lâmpada: fica o número e a lâmpada (o nome está na folha) */
+  .mz-planta__aba-palavra { display: none; }
+  .mz-planta__desenho { padding-right: 12px; }
+  .mz-planta__titulo { font-size: 22px; line-height: 25px; }
+  .mz-planta__balao { width: 18px; height: 18px; left: calc(-1 * var(--mz-planta-gutter) + 7px); }
+  .mz-planta__balao::after { display: none; }
+  .mz-planta__carimbo { margin-left: -1px; grid-template-columns: minmax(0, 1fr) auto; }
+  .mz-planta__campo--obra { grid-column: 1 / -1; }
+  .mz-planta__campo--desenho { grid-column: auto; }
+  .mz-planta__cota { font-size: var(--mz-t-micro); }
+}
+@container painel (min-width: 380px) {
+  .mz-planta-lugar { --mz-planta-margem: 16px; --mz-planta-gutter: 46px; }
+  .mz-planta__titulo { font-size: 28px; line-height: 31px; }
+}
+
+/* ── movimento reduzido ───────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .mz-planta__folha { animation: none; }
+  .mz-planta__aba { transition: none; }
+}
+
+/* ── alto contraste: a prancha vira contorno; a malha some ───────── */
+body.vscode-high-contrast .mz-planta__aba[aria-selected='true'],
+body.vscode-high-contrast-light .mz-planta__aba[aria-selected='true'] { box-shadow: inset 0 0 0 2px var(--mz-hc-ativa); }
+@media (forced-colors: active) {
+  .mz-planta,
+  .mz-planta__aba { border: 1px solid CanvasText; }
+  .mz-planta__folha { border: 1px solid CanvasText; }
+  .mz-planta__aba[aria-selected='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
+  .mz-planta__lampada { forced-color-adjust: none; background: CanvasText; }
+  .mz-planta__cota::before,
+  .mz-planta__vazia { forced-color-adjust: none; }
+}

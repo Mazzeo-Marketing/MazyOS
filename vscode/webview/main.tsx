@@ -1,6 +1,6 @@
 // Ponto de entrada da interface: monta o painel (barra lateral) ou o console do Mazy.
-import './estilos/tokens.css'
-import './estilos/base.css'
+// O CSS inteiro entra por um arquivo só, estilos/mazyos.css, que importa as partes na ordem.
+import './estilos/mazyos.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { aplicar } from './estado'

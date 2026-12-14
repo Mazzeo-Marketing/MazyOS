@@ -1,0 +1,884 @@
+/* Os motores (dono: motores). O rack da parede e a chave seletora de Abrir OS.
+
+   <div class="mz-motores">
+     <div class="mz-rack">                              o armário: dois montantes de aço cru furado, a
+       <span class="mz-rack__montante --e|--d">           travessa em cima e embaixo, o vão escuro atrás
+       <div class="mz-rack__motores" role="radiogroup">
+         <section class="mz-gaveta mz-gaveta--<situação> [--em-uso] [--puxa]">
+           <span class="mz-gaveta__tampo">              o tampo da gaveta puxada, visto de cima
+           <div class="mz-gaveta__frente">               a frente de chapa: orelhas parafusadas no montante,
+             .mz-gaveta__orelha ×2 · .mz-gaveta__marca     a marca do motor, o nome estampado, a lâmpada e
+             .mz-gaveta__quem (__nome · __estado · __resolve)   o estado, a alavanca (o controle "Usar este")
+             button.mz-gaveta__alavanca[role=radio] (__gravado · .mz-alavanca)
+           </div>
+           <div class="mz-dados__fenda"><div class="mz-dados">  a plaqueta de dados do motor em uso: a
+             bandeja da gaveta puxada, com as laterais e a parede de trás, embaixo da frente
+           </div></div>
+         </section>
+       </div>
+       <section class="mz-regras">                      o painel de comando, no pé do mesmo rack:
+         .mz-gaveta__orelha ×2 · h3 · .mz-regra ×2         duas chaves de alavanca de duas posições
+       </section>
+     </div>
+   </div>
+
+   Matéria: aço cru nos montantes (mais claro que a tinta, aresta da esquerda acesa, furos quadrados
+   com o lábio de baixo pegando a luz), aço pintado nas frentes (quina de cima acesa, lábio escuro
+   embaixo), o vão do rack é o preto mais fundo, a bandeja da gaveta puxada (a plaqueta de dados) em aço. Uma luz só,
+   de cima e da esquerda; o que emite é a lente da lâmpada (verde ligado, laranja conferindo,
+   vermelho só quando falta) e o índice laranja do motor em uso.
+   O motor em uso é o protagonista: a gaveta dele está puxada pra fora do rack. Fica mais perto
+   (passa 5 px dos montantes de cada lado), mais clara, com o tampo à mostra e a sombra funda no
+   rack; as orelhas dela soltaram do montante (o furo do parafuso fica vazio).
+   Parafuso só onde a chapa é presa: a orelha no montante.
+   As cores daqui são os tokens --mz-motor-* (em tokens.css, noite, dia e alto contraste); nenhum literal. */
+
+.mz-motores,
+.mz-seletor {
+  --mz-motor-orelha: 16px;
+}
+
+.mz-motores { display: grid; min-width: 0; }
+
+/* ══ o rack ═══════════════════════════════════════════════════════ */
+.mz-rack {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 15px 0 17px;
+  background: var(--mz-motor-vao);
+  box-shadow: inset 0 0 0 1px var(--mz-motor-borda), 0 10px 14px -8px var(--mz-motor-sombra);
+}
+/* as travessas: a moldura de cima e a de baixo do armário, aço cru com a quina acesa */
+.mz-rack::before,
+.mz-rack::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 8px;
+  background:
+    linear-gradient(180deg, var(--mz-motor-montante-luz) 0 1px, transparent 1px),
+    linear-gradient(180deg, var(--mz-motor-montante-alta), var(--mz-motor-montante-baixa));
+  box-shadow: inset 0 0 0 1px var(--mz-motor-borda);
+}
+.mz-rack::before { top: 0; box-shadow: inset 0 0 0 1px var(--mz-motor-borda), 0 3px 3px var(--mz-motor-sombra); }
+.mz-rack::after { bottom: 0; }
+/* os montantes: aço cru dobrado em L, com a fileira de furos quadrados do rack (o lábio de baixo
+   de cada furo pega a luz) e a dobra de dentro na sombra */
+.mz-rack__montante {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--mz-motor-orelha);
+  background:
+    linear-gradient(180deg, var(--mz-motor-furo) 0 6px, var(--mz-motor-montante-luz) 6px 7px, transparent 7px) 50% 12px / 6px 16px repeat-y,
+    linear-gradient(90deg, var(--mz-motor-montante-luz) 0 1px, transparent 1px),
+    linear-gradient(90deg, var(--mz-motor-montante-alta), var(--mz-motor-montante) 60%, var(--mz-motor-montante-baixa));
+  box-shadow: inset 0 0 0 1px var(--mz-motor-borda);
+}
+.mz-rack__montante--e { left: 0; }
+.mz-rack__montante--d { right: 0; }
+/* a dobra do L, pro lado de dentro do rack: uma faixa na sombra */
+.mz-rack__montante::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--mz-motor-montante-baixa);
+  box-shadow: inset 0 0 0 1px var(--mz-motor-borda);
+}
+.mz-rack__montante--e::after { right: -2px; }
+.mz-rack__montante--d::after { left: -2px; }
+
+.mz-rack__motores { position: relative; z-index: 1; display: grid; gap: 8px; min-width: 0; }
+
+/* ══ a gaveta ═════════════════════════════════════════════════════ */
+.mz-gaveta { position: relative; z-index: 1; display: grid; min-width: 0; }
+
+.mz-gaveta__frente {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  min-width: 0;
+  min-height: 84px;
+  padding: 13px calc(var(--mz-motor-orelha) + 6px) 14px calc(var(--mz-motor-orelha) + 11px);
+  color: var(--mz-texto);
+  background:
+    linear-gradient(180deg, var(--mz-motor-quina) 0 2px, var(--mz-motor-luz) 2px 3px, transparent 3px),
+    linear-gradient(112deg, var(--mz-motor-brilho), transparent 42%),
+    linear-gradient(180deg, var(--mz-motor-face-alta), var(--mz-motor-face));
+  box-shadow:
+    inset 0 -3px 0 var(--mz-motor-labio),
+    inset 0 0 0 1px var(--mz-motor-borda),
+    0 0 0 1px var(--mz-motor-contorno),
+    0 4px 5px -1px var(--mz-motor-sombra);
+}
+/* as orelhas: a dobra da chapa sobre o montante, presa com um parafuso no furo dele */
+.mz-gaveta__orelha {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: var(--mz-motor-orelha);
+  background: var(--mz-motor-parafuso);
+  background-position: 50% 50%;
+  background-size: 11px 11px;
+  background-repeat: no-repeat;
+}
+.mz-gaveta__orelha--e { left: 0; box-shadow: inset -2px 0 0 var(--mz-motor-labio), inset -3px 0 0 var(--mz-motor-luz); }
+.mz-gaveta__orelha--d { right: 0; box-shadow: inset 2px 0 0 var(--mz-motor-luz), inset 3px 0 0 var(--mz-motor-labio); }
+
+.mz-gaveta__marca { width: 30px; height: 30px; align-self: start; margin-top: 3px; color: var(--mz-texto); }
+.mz-gaveta__quem { display: grid; justify-items: start; min-width: 0; }
+/* o nome estampado na chapa: o sulco pega a luz embaixo */
+.mz-gaveta__nome {
+  margin: 0;
+  font-family: var(--mz-fonte-impressa);
+  font-weight: 900;
+  font-size: 22px;
+  line-height: 1.12;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--mz-texto-2);
+  text-shadow: 0 1px 0 var(--mz-motor-luz);
+}
+.mz-gaveta__estado {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 3px 0 0;
+  font-size: var(--mz-t-nota);
+  line-height: 1.3;
+  color: var(--mz-texto-2);
+}
+.mz-gaveta__resolve { margin-top: 9px; }
+
+/* a vaga sem programa: o lugar dele no rack, a marca tracejada, a frente mais funda */
+.mz-gaveta--sem-cli .mz-gaveta__frente {
+  background:
+    linear-gradient(180deg, var(--mz-motor-quina) 0 2px, transparent 2px),
+    linear-gradient(180deg, var(--mz-motor-face), var(--mz-motor-face-baixa));
+}
+.mz-gaveta--sem-cli .mz-gaveta__marca { color: var(--mz-texto-2); }
+
+/* ── a gaveta do motor em uso: puxada pra fora do rack ── */
+.mz-gaveta--em-uso { z-index: 3; margin: 12px -5px 0; }
+.mz-gaveta--em-uso .mz-gaveta__frente {
+  min-height: 92px;
+  padding-left: calc(var(--mz-motor-orelha) + 16px);
+  padding-right: calc(var(--mz-motor-orelha) + 11px);
+  background:
+    linear-gradient(180deg, var(--mz-motor-quina) 0 2px, var(--mz-motor-luz) 2px 3px, transparent 3px),
+    linear-gradient(112deg, var(--mz-motor-brilho), transparent 48%),
+    linear-gradient(180deg, var(--mz-motor-puxada-alta), var(--mz-motor-puxada));
+  box-shadow:
+    inset 0 -3px 0 var(--mz-motor-labio),
+    inset 0 0 0 1px var(--mz-motor-borda),
+    0 0 0 1px var(--mz-motor-contorno),
+    0 2px 0 var(--mz-motor-borda),
+    0 16px 18px -8px var(--mz-motor-sombra-funda);
+}
+.mz-gaveta--em-uso .mz-gaveta__nome { font-size: 26px; color: var(--mz-texto); }
+.mz-gaveta--em-uso .mz-gaveta__marca { margin-top: 5px; }
+/* as orelhas soltaram do montante: o furo do parafuso vazio */
+.mz-gaveta--em-uso .mz-gaveta__orelha {
+  background: linear-gradient(var(--mz-motor-furo), var(--mz-motor-furo)) 50% 50% / 5px 10px no-repeat;
+}
+/* o tampo da gaveta, visto de cima: sai do escuro do rack e chega aceso na quina da frente */
+.mz-gaveta__tampo {
+  position: absolute;
+  z-index: 1;
+  top: -12px;
+  left: calc(var(--mz-motor-orelha) + 6px);
+  right: calc(var(--mz-motor-orelha) + 6px);
+  height: 12px;
+  background: linear-gradient(180deg, var(--mz-motor-tampo-fundo), var(--mz-motor-tampo));
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 100%, 0 100%);
+  transform-origin: 50% 100%;
+}
+/* puxou agora (troca de motor): a frente vem de dentro do rack e o tampo aparece */
+.mz-gaveta--puxa .mz-gaveta__frente { animation: mz-gaveta-puxa var(--mz-d-media) var(--mz-sai) both; }
+.mz-gaveta--puxa .mz-gaveta__tampo { animation: mz-gaveta-tampo var(--mz-d-media) var(--mz-sai) both; }
+@keyframes mz-gaveta-puxa { from { transform: translateY(-3px) scale(0.965); } to { transform: none; } }
+@keyframes mz-gaveta-tampo { from { opacity: 0; transform: scaleY(0.2); } to { opacity: 1; transform: none; } }
+
+/* ── a lâmpada de painel: aro de aço e lente ── */
+.mz-lampada-painel {
+  --mz-motor-led: var(--mz-led-verde);
+  position: relative;
+  flex: none;
+  align-self: flex-start;
+  margin-top: 0.42em;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, color-mix(in srgb, var(--mz-motor-led) 45%, var(--mz-luz-95)) 0 1.2px, var(--mz-motor-led) 2.6px, color-mix(in srgb, var(--mz-motor-led) 62%, var(--mz-sombra-90)) 100%);
+  box-shadow:
+    0 0 0 1.5px var(--mz-motor-aco-sombra),
+    0 0 0 2.5px var(--mz-motor-borda),
+    0 0 calc(var(--mz-led-halo) * 3 + 1px) calc(var(--mz-led-halo)) color-mix(in srgb, var(--mz-motor-led) 45%, transparent);
+}
+.mz-lampada-painel[data-luz='laranja'] { --mz-motor-led: var(--mz-led-laranja); }
+.mz-lampada-painel[data-luz='vermelha'] { --mz-motor-led: var(--mz-led-vermelho); }
+/* conferindo: a lente pisca (a tampa escura cobre e descobre a luz) */
+.mz-lampada-painel[data-luz='laranja']::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--mz-motor-led) 18%, var(--mz-motor-borda)) 0 4.5px, transparent 5px);
+  opacity: 0;
+  animation: mz-lampada-pisca 1.1s steps(1, end) infinite;
+}
+@keyframes mz-lampada-pisca { 50% { opacity: 1; } }
+
+/* ══ a alavanca: o controle de "Usar este" ═══════════════════════
+   Peça de máquina vista de frente: o espelho rebaixado, a guarda dos dois lados, a porca
+   sextavada com a bucha, a haste e o pomo serrilhado. Virando, a haste encolhe até a bucha e
+   cresce pro outro lado (scaleY de 1 a −1, presa na bucha) e o pomo anda junto. Só transform. */
+.mz-alavanca {
+  --mz-motor-h: 64px;
+  --mz-motor-w: 36px;
+  --mz-motor-curso: 22px;
+  --mz-motor-pomo: 13px;
+  --mz-motor-porca: 17px;
+  position: relative;
+  display: block;
+  width: var(--mz-motor-w);
+  height: var(--mz-motor-h);
+}
+.mz-alavanca--p { --mz-motor-h: 52px; --mz-motor-w: 30px; --mz-motor-curso: 17px; --mz-motor-pomo: 11px; --mz-motor-porca: 15px; }
+/* o espelho: rebaixado na chapa, a sombra entra por cima */
+.mz-alavanca__placa {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--mz-motor-face-baixa), var(--mz-motor-face));
+  box-shadow: inset 0 0 0 1px var(--mz-motor-borda), inset 0 4px 5px var(--mz-sombra-45), 0 1px 0 var(--mz-motor-luz);
+}
+/* a guarda: duas hastes de aço dos lados, o que impede de virar a alavanca sem querer */
+.mz-alavanca__guarda {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  width: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--mz-motor-aco-luz), var(--mz-motor-aco) 55%, var(--mz-motor-aco-sombra));
+  box-shadow: 0 0 0 1px var(--mz-motor-aro), 1px 2px 2px var(--mz-sombra-45);
+}
+.mz-alavanca__guarda--e { left: 4px; }
+.mz-alavanca__guarda--d { right: 4px; }
+.mz-alavanca--p .mz-alavanca__guarda { width: 3px; top: 4px; bottom: 4px; }
+.mz-alavanca--p .mz-alavanca__guarda--e { left: 4px; }
+.mz-alavanca--p .mz-alavanca__guarda--d { right: 4px; }
+/* a porca sextavada, com a bucha no meio */
+.mz-alavanca__porca {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--mz-motor-porca);
+  height: var(--mz-motor-porca);
+  margin: calc(var(--mz-motor-porca) / -2) 0 0 calc(var(--mz-motor-porca) / -2);
+  background:
+    radial-gradient(circle, var(--mz-motor-aco-sombra) 0 3px, var(--mz-motor-aco-luz) 3.5px 4.5px, transparent 5px),
+    linear-gradient(160deg, var(--mz-motor-aco-luz), var(--mz-motor-aco) 52%, var(--mz-motor-aco-sombra));
+  clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%);
+  filter: drop-shadow(0 1px 1px var(--mz-sombra-50));
+}
+.mz-alavanca__haste {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 6px;
+  height: var(--mz-motor-curso);
+  margin-left: -3px;
+  border-radius: 2px 2px 0 0;
+  background: linear-gradient(90deg, var(--mz-motor-aco-luz), var(--mz-motor-aco) 50%, var(--mz-motor-aco-sombra));
+  box-shadow: 0 0 0 0.5px var(--mz-motor-aro);
+  transform-origin: 50% 100%;
+  transform: scaleY(-1);
+  transition: transform var(--mz-d-curta) var(--mz-sai);
+}
+.mz-alavanca--p .mz-alavanca__haste { width: 5px; margin-left: -2.5px; }
+/* o pomo serrilhado: onde o dedo pega */
+.mz-alavanca__pomo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--mz-motor-pomo) - 1px);
+  height: var(--mz-motor-pomo);
+  margin: calc(var(--mz-motor-pomo) / -2) 0 0 calc((var(--mz-motor-pomo) - 1px) / -2);
+  border-radius: 3px;
+  background:
+    linear-gradient(180deg, var(--mz-luz-35), transparent 45%, var(--mz-sombra-35)),
+    repeating-linear-gradient(90deg, var(--mz-motor-aco-luz) 0 1.5px, var(--mz-motor-aco-sombra) 1.5px 3px);
+  box-shadow: 0 0 0 1px var(--mz-motor-aro), 0 2px 2px var(--mz-sombra-45);
+  transform: translateY(var(--mz-motor-curso));
+  transition: transform var(--mz-d-curta) var(--mz-sai);
+}
+.mz-alavanca[data-ligada] .mz-alavanca__haste { transform: scaleY(1); }
+.mz-alavanca[data-ligada] .mz-alavanca__pomo { transform: translateY(calc(var(--mz-motor-curso) * -1)); }
+
+/* o botão da alavanca na gaveta: a gravação em cima diz o que acontece ("usar este") ou o que é ("em uso") */
+.mz-gaveta__alavanca {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 58px;
+  margin: -6px -6px -6px 0;
+  padding: 5px 6px 6px;
+  border-radius: 3px;
+  color: var(--mz-texto-2);
+}
+.mz-gaveta__gravado {
+  font-size: var(--mz-t-mini);
+  font-weight: 650;
+  line-height: 1.1;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 var(--mz-motor-luz);
+}
+.mz-gaveta__alavanca[aria-checked='true'] { cursor: default; color: var(--mz-texto); }
+.mz-gaveta__alavanca[aria-checked='true'] .mz-gaveta__gravado { font-weight: 800; }
+.mz-gaveta__alavanca[aria-checked='false']:hover .mz-alavanca__placa { box-shadow: inset 0 0 0 1px var(--mz-texto-3), inset 0 4px 5px var(--mz-sombra-45), 0 1px 0 var(--mz-motor-luz); }
+.mz-gaveta__alavanca[aria-checked='false']:hover { color: var(--mz-texto); }
+/* sendo acionada: a alavanca já sai do lugar enquanto o dedo aperta */
+.mz-gaveta__alavanca[aria-checked='false']:active .mz-alavanca__haste { transform: scaleY(-0.35); }
+.mz-gaveta__alavanca[aria-checked='false']:active .mz-alavanca__pomo { transform: translateY(calc(var(--mz-motor-curso) * 0.35)); }
+.mz-gaveta__alavanca:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: 1px; }
+
+/* ══ a plaqueta de dados: a bandeja da gaveta em uso, puxada ═══════════
+   Não é folha pendurada: é o fundo de aço da gaveta que saiu do rack, visto de cima, com as duas
+   laterais (a da esquerda com a quina acesa, a da direita na sombra) e a parede de trás no pé. A
+   frente faz sombra na bandeja onde ela entra (sem fenda). Escura à noite, aço claro de dia; AA. */
+.mz-dados__fenda {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  margin: -2px calc(var(--mz-motor-orelha) + 4px) 8px;
+  /* recorta em cima (a bandeja corre por baixo da frente), deixa a sombra sair dos lados e de baixo */
+  clip-path: inset(0 -14px -16px -14px);
+}
+.mz-dados {
+  --mz-dados-lado: 7px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px calc(var(--mz-dados-lado) + 9px) calc(var(--mz-dados-lado) + 13px);
+  color: var(--mz-dados-tinta);
+  background:
+    /* a sombra da frente onde a bandeja entra */
+    linear-gradient(180deg, var(--mz-dados-sombra), transparent 12px),
+    /* as laterais: a face de cima da chapa dobrada, a quina de dentro e a sombra que a da esquerda faz no fundo */
+    linear-gradient(90deg,
+      var(--mz-dados-parede) 0 calc(var(--mz-dados-lado) - 1px),
+      var(--mz-dados-parede-luz) calc(var(--mz-dados-lado) - 1px) var(--mz-dados-lado),
+      var(--mz-dados-parede-sombra) var(--mz-dados-lado),
+      transparent calc(var(--mz-dados-lado) + 6px) calc(100% - var(--mz-dados-lado) - 1px),
+      var(--mz-dados-parede-luz) calc(100% - var(--mz-dados-lado) - 1px) calc(100% - var(--mz-dados-lado)),
+      var(--mz-dados-parede-baixa) calc(100% - var(--mz-dados-lado))),
+    /* a parede de trás, no pé: a quina de cima acesa */
+    linear-gradient(0deg, var(--mz-dados-parede-baixa) 0 calc(var(--mz-dados-lado) - 1px), var(--mz-dados-parede-luz) calc(var(--mz-dados-lado) - 1px) var(--mz-dados-lado), var(--mz-dados-parede-sombra) var(--mz-dados-lado), transparent calc(var(--mz-dados-lado) + 5px)),
+    var(--mz-dados-fundo);
+  box-shadow: 0 0 0 1px var(--mz-motor-borda);
+  filter: drop-shadow(0 6px 6px var(--mz-motor-sombra-funda));
+}
+/* só na troca de motor ela corre pra fora; quem só abre a gaveta Motores encontra ela pendurada */
+.mz-dados__fenda--sai .mz-dados { animation: mz-dados-sai var(--mz-d-media) var(--mz-sai) both; }
+@keyframes mz-dados-sai { from { transform: translateY(-100%); } to { transform: none; } }
+/* a que sai de uso: fora do fluxo, presa embaixo da sua frente, volta pra fenda */
+.mz-dados__fenda--recolhe {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.mz-dados__fenda--recolhe .mz-dados { animation: mz-dados-recolhe var(--mz-d-media) var(--mz-sai) both; }
+@keyframes mz-dados-recolhe { from { transform: none; } to { transform: translateY(-100%); } }
+.mz-dados :focus-visible { outline-color: var(--mz-dados-foco); }
+.mz-dados .mz-tecla:not(.mz-tecla--acao) { --mz-tampa-foco: var(--mz-dados-foco); }
+
+.mz-dados__grade { display: grid; min-width: 0; margin: -4px 0 0; }
+.mz-dados__campo {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  column-gap: 8px;
+  align-items: baseline;
+  min-height: 32px;
+  padding: 7px 0 6px;
+  border-bottom: 1px solid var(--mz-dados-risco);
+}
+.mz-dados__rotulo { font-size: var(--mz-t-mini); font-weight: 600; line-height: 1.3; color: var(--mz-dados-tinta-3); }
+.mz-dados__valor { min-width: 0; margin: 0; font-size: 13.5px; line-height: 1.35; color: var(--mz-dados-tinta); overflow-wrap: anywhere; }
+.mz-dados__campo--modelo { grid-template-columns: minmax(0, 1fr); row-gap: 5px; margin-top: -12px; padding-bottom: 9px; }
+.mz-dados__campo--modelo .mz-dados__modelo {
+  width: 100%;
+  margin: 0;
+  min-height: 34px;
+  padding: 6px 8px 6px 10px;
+  align-items: center;
+  /* o campo do modelo: um poço na bandeja (sombra dentro em cima, fio de luz no lábio de baixo) */
+  background: var(--mz-dados-campo);
+  box-shadow: inset 0 2px 3px var(--mz-motor-poco-sombra), inset 0 0 0 1px var(--mz-motor-borda), 0 1px 0 var(--mz-dados-campo-luz);
+}
+.mz-dados__campo--modelo .mz-dados__modelo:hover { background: var(--mz-dados-campo); box-shadow: inset 0 2px 3px var(--mz-motor-poco-sombra), inset 0 0 0 1px var(--mz-dados-tinta-3), 0 1px 0 var(--mz-dados-campo-luz); }
+
+/* o modelo: um campo da plaqueta que se toca pra trocar */
+.mz-dados__modelo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  width: calc(100% + 12px);
+  margin: -5px -6px;
+  padding: 5px 6px;
+  border-radius: 2px;
+  font-weight: 650;
+  text-align: left;
+  color: var(--mz-dados-tinta);
+}
+.mz-dados__modelo > span:first-child { min-width: 0; }
+.mz-dados__trocar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--mz-t-mini);
+  font-weight: 600;
+  color: var(--mz-dados-tinta-2);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.mz-dados__trocar .mz-icone { width: 12px; height: 12px; }
+.mz-dados__modelo:hover { background: var(--mz-dados-risco); }
+.mz-dados__modelo:focus-visible { outline: 2px solid var(--mz-dados-foco); outline-offset: 0; }
+
+/* a lista dos modelos, gravada embaixo do campo */
+.mz-modelos { grid-column: 1 / -1; display: grid; margin: 8px 0 2px; animation: mz-modelos-abre var(--mz-d-curta) var(--mz-sai) both; }
+@keyframes mz-modelos-abre { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.mz-modelos__opcao {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 9px;
+  min-height: 34px;
+  padding: 4px 6px;
+  font-size: 13px;
+  text-align: left;
+  color: var(--mz-dados-tinta);
+}
+.mz-modelos__opcao + .mz-modelos__opcao { box-shadow: inset 0 1px 0 var(--mz-dados-risco); }
+.mz-modelos__opcao:hover { background: var(--mz-dados-risco); }
+.mz-modelos__opcao:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--mz-dados-foco); }
+.mz-modelos__opcao[aria-checked='true'] { font-weight: 650; }
+.mz-modelos__marca { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--mz-dados-tinta-2); }
+.mz-modelos__opcao[aria-checked='true'] .mz-modelos__marca { background: radial-gradient(circle, var(--mz-dados-tinta) 0 3px, transparent 3.5px); box-shadow: inset 0 0 0 1.5px var(--mz-dados-tinta); }
+
+.mz-dados__texto { font-size: 13.5px; line-height: 1.45; color: var(--mz-dados-tinta); text-wrap: pretty; }
+.mz-dados__nota { font-size: var(--mz-t-nota); line-height: 1.45; color: var(--mz-dados-tinta-2); text-wrap: pretty; }
+.mz-dados__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.mz-dados .mz-botao-texto { color: var(--mz-dados-tinta); font-weight: 650; }
+.mz-dados .mz-botao-texto:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mz-dados__chave { display: grid; justify-items: start; gap: 2px; }
+.mz-dados__chave .mz-dados__nota { padding-left: 2px; }
+
+/* os detalhes do programa: recolhidos, no pé da plaqueta */
+.mz-dados__programa { margin-top: 2px; padding-top: 9px; border-top: 1px solid var(--mz-dados-risco); font-size: var(--mz-t-mini); color: var(--mz-dados-tinta-2); }
+.mz-dados__programa summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.mz-dados__programa summary::-webkit-details-marker { display: none; }
+.mz-dados__programa summary .mz-icone { width: 11px; height: 11px; transition: transform var(--mz-d-curta) var(--mz-sai); }
+.mz-dados__programa[open] summary .mz-icone { transform: rotate(90deg); }
+.mz-dados__programa summary:hover { color: var(--mz-dados-tinta); }
+.mz-dados__programa summary:focus-visible { outline: 2px solid var(--mz-dados-foco); outline-offset: 2px; }
+.mz-dados__programa p { margin: 4px 0 0 16px; font-family: var(--mz-fonte-maquina); font-size: var(--mz-t-micro); line-height: 1.45; color: var(--mz-dados-tinta-2); }
+.mz-dados__caminho { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: rtl; text-align: left; }
+.mz-dados__caminho bdi { unicode-bidi: isolate; direction: ltr; }
+
+/* o comando de instalar: um poço escuro na plaqueta */
+.mz-dados__comando {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 6px;
+  row-gap: 4px;
+  padding: 8px 4px 10px 10px;
+  color: var(--mz-texto);
+  background: var(--mz-motor-poco);
+  box-shadow: inset 0 2px 4px var(--mz-motor-poco-sombra), inset 0 0 0 1px var(--mz-motor-borda);
+}
+.mz-dados__comando .mz-dados__rotulo { grid-column: 1 / -1; color: var(--mz-texto-2); }
+.mz-dados__comando code { font-family: var(--mz-fonte-maquina); font-size: var(--mz-t-mini); line-height: 1.45; overflow-wrap: anywhere; padding-top: 4px; }
+.mz-dados__comando .mz-botao-icone { color: var(--mz-texto-2); }
+.mz-dados__comando .mz-botao-icone:hover { color: var(--mz-texto); }
+.mz-dados__comando .mz-botao-icone:focus-visible { box-shadow: inset 0 0 0 2px var(--mz-foco); color: var(--mz-texto); }
+
+/* ══ as regras da oficina: o painel de comando no pé do rack ═════════
+   A mesma chapa das gavetas, aparafusada nos mesmos montantes. O título serigrafado; as duas
+   chaves de alavanca separadas por um sulco. */
+.mz-regras {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  min-width: 0;
+  margin-top: 4px;
+  padding: 14px calc(var(--mz-motor-orelha) + 10px) 8px calc(var(--mz-motor-orelha) + 11px);
+  color: var(--mz-texto);
+  background:
+    linear-gradient(180deg, var(--mz-motor-quina) 0 2px, var(--mz-motor-luz) 2px 3px, transparent 3px),
+    linear-gradient(112deg, var(--mz-motor-brilho), transparent 42%),
+    linear-gradient(180deg, var(--mz-motor-face-alta), var(--mz-motor-face));
+  box-shadow:
+    inset 0 -3px 0 var(--mz-motor-labio),
+    inset 0 0 0 1px var(--mz-motor-borda),
+    0 0 0 1px var(--mz-motor-contorno),
+    0 4px 5px -1px var(--mz-motor-sombra);
+}
+/* o painel é alto: dois parafusos por orelha, um em cima e um embaixo (o token tem duas camadas: o
+   sextavado e a cabeça) */
+.mz-regras > .mz-gaveta__orelha {
+  background-image: var(--mz-motor-parafuso), var(--mz-motor-parafuso);
+  background-position: 50% 18px, 50% 18px, 50% calc(100% - 18px), 50% calc(100% - 18px);
+}
+.mz-regras__titulo {
+  margin: 0 0 4px;
+  font-size: var(--mz-t-mini);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mz-texto-2);
+  text-shadow: 0 1px 0 var(--mz-motor-luz);
+}
+.mz-regra {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 4px;
+  padding: 12px 0 14px;
+}
+/* o sulco entre as duas chaves: o fio escuro e, embaixo dele, o fio de luz */
+.mz-regra + .mz-regra { box-shadow: inset 0 1px 0 var(--mz-motor-labio), inset 0 2px 0 var(--mz-motor-luz); }
+/* a chave inteira (as posições e o rótulo) é o botão */
+.mz-regra__chave {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: center;
+  margin: -4px;
+  padding: 4px;
+  border-radius: 3px;
+  text-align: left;
+  color: var(--mz-texto);
+}
+.mz-regra__chave:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: 0; }
+.mz-regra__chave:hover .mz-alavanca__placa { box-shadow: inset 0 0 0 1px var(--mz-texto-3), inset 0 4px 5px var(--mz-sombra-45), 0 1px 0 var(--mz-motor-luz); }
+.mz-regra__chave:active .mz-alavanca__haste { transform: scaleY(0.35); }
+.mz-regra__chave[aria-checked='false']:active .mz-alavanca__haste { transform: scaleY(-0.35); }
+.mz-regra__posicoes {
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-rows: 1fr 1fr;
+  justify-content: start;
+  column-gap: 5px;
+}
+/* as posições gravadas no espelho, ao lado da alavanca: "sim" na ponta de cima, "não" na de baixo */
+.mz-regra__posicoes > .mz-alavanca { grid-column: 2; grid-row: 1 / span 2; }
+.mz-regra__posicao { grid-column: 1; justify-self: end; }
+.mz-regra__posicao:first-child { grid-row: 1; align-self: start; padding-top: 6px; }
+.mz-regra__posicao:last-child { grid-row: 2; align-self: end; padding-bottom: 6px; }
+/* as duas posições gravadas: o mesmo contraste nas duas; a escolhida fica mais pesada */
+.mz-regra__posicao {
+  font-size: var(--mz-t-micro);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--mz-texto-2);
+  text-shadow: 0 1px 0 var(--mz-motor-luz);
+}
+.mz-regra__posicao[data-ativa] { font-weight: 800; color: var(--mz-texto); }
+.mz-regra__rotulo { font-size: 13.5px; font-weight: 600; line-height: 1.35; text-wrap: pretty; }
+.mz-regra__explica { grid-column: 2; margin: 0; font-size: var(--mz-t-nota); line-height: 1.45; color: var(--mz-texto-2); text-wrap: pretty; }
+
+/* ══ a chave seletora, no pé de Abrir OS ═════════════════════════════
+   Aberto, o invólucro some do layout (display: contents): o seletor e a tecla ficam na mesma
+   linha de sempre (o seletor cresce até o tamanho do nome e não encolhe abaixo disso por causa
+   do painel), e a chave abre numa linha nova, de largura inteira, embaixo dos dois. */
+.mz-quem-escolha { position: relative; min-width: 0; }
+.mz-quem-escolha--aberta { display: contents; }
+.mz-abrir__pe:has(> .mz-quem-escolha--aberta) { flex-wrap: wrap; row-gap: 8px; }
+.mz-quem-escolha--aberta > .mz-quem { flex: 1 1 0; max-width: max-content; min-width: min(100%, 8.5em); }
+/* falta alguma coisa: fechado, a tecla já desce pra linha de baixo; aberto, igual (o seletor não divide a linha com ela) */
+.mz-abrir__pe--resolver > .mz-quem-escolha--aberta > .mz-quem { flex: 0 1 auto; }
+.mz-quem[aria-expanded='true'] { --mz-anel-cor: var(--mz-texto-2); }
+.mz-quem-escolha--aberta > .mz-seletor { flex: 1 0 100%; order: 3; }
+
+/* a placa: aço pintado, a quina acesa, a sombra no chão */
+.mz-seletor {
+  --mz-seletor-linha: 46px;
+  display: grid;
+  min-width: 0;
+  padding: 11px 10px 8px;
+  color: var(--mz-texto);
+  background:
+    linear-gradient(180deg, var(--mz-motor-quina) 0 2px, var(--mz-motor-luz) 2px 3px, transparent 3px),
+    linear-gradient(112deg, var(--mz-motor-brilho), transparent 42%),
+    linear-gradient(180deg, var(--mz-motor-face-alta), var(--mz-motor-face));
+  box-shadow:
+    inset 0 -3px 0 var(--mz-motor-labio),
+    inset 0 0 0 1px var(--mz-motor-borda),
+    0 0 0 1px var(--mz-motor-contorno),
+    0 10px 14px -6px var(--mz-motor-sombra-funda);
+  animation: mz-seletor-abre var(--mz-d-curta) var(--mz-sai) both;
+}
+@keyframes mz-seletor-abre { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+/* a serigrafia da placa */
+.mz-seletor__grupo {
+  margin: 0;
+  padding: 0 4px 4px;
+  font-size: var(--mz-t-mini);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mz-texto-2);
+  text-shadow: 0 1px 0 var(--mz-motor-luz);
+}
+.mz-seletor__chave { display: grid; grid-template-columns: 64px minmax(0, 1fr); min-width: 0; }
+
+/* o botão de ponteiro: baquelite preto, a saia serrilhada, a crista e o índice laranja. Gira até a
+   posição do motor em uso (o meio aponta reto; as outras a 45°, onde fica a lâmpada da linha). */
+.mz-seletor__dial { position: relative; align-self: stretch; min-height: calc(var(--mz-seletor-linha) * 3); }
+.mz-seletor__risco {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--mz-risco-comp, 10px);
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: var(--mz-texto-3);
+  box-shadow: 0 1px 0 var(--mz-motor-luz);
+  transform-origin: 0 50%;
+  transform: rotate(var(--mz-risco)) translateX(27px);
+}
+.mz-seletor__risco[data-aceso] { background: var(--mz-motor-indice); box-shadow: none; }
+.mz-seletor__botao {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--mz-motor-baquelite) 0 16px, transparent 16.5px),
+    repeating-conic-gradient(var(--mz-motor-baquelite) 0 6deg, var(--mz-motor-baquelite-alta) 6deg 12deg);
+  box-shadow:
+    0 0 0 1px var(--mz-motor-borda),
+    0 5px 6px -1px var(--mz-motor-sombra-funda),
+    0 -1px 0 1px var(--mz-motor-luz);
+  transform: rotate(var(--mz-giro));
+  transition: transform var(--mz-d-media) var(--mz-mola);
+}
+/* a crista do botão (onde os dedos pegam) com a luz de cima e da esquerda */
+.mz-seletor__botao::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 50%;
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--mz-motor-baquelite-alta), var(--mz-motor-baquelite) 70%);
+  box-shadow: inset 0 1px 0 var(--mz-motor-baquelite-luz), 0 1px 2px var(--mz-sombra-60);
+}
+/* o índice: o traço laranja gravado na ponta da crista que aponta */
+.mz-seletor__indice {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 16px;
+  height: 3px;
+  margin: -1.5px 0 0 4px;
+  border-radius: 2px;
+  background: var(--mz-motor-indice);
+}
+
+/* as três posições: uma linha por motor, a lâmpada da conta na ponta do risco */
+.mz-seletor__motores { display: grid; min-width: 0; }
+.mz-seletor__motor,
+.mz-seletor__modelo {
+  display: grid;
+  align-items: center;
+  column-gap: 10px;
+  min-width: 0;
+  text-align: left;
+  color: var(--mz-texto);
+}
+.mz-seletor__motor { grid-template-columns: 9px minmax(0, 1fr) auto; height: var(--mz-seletor-linha); padding: 0 8px 0 6px; }
+.mz-seletor__motor .mz-lampada-painel { align-self: center; margin-top: 0; }
+.mz-seletor__motor + .mz-seletor__motor { box-shadow: inset 0 1px 0 var(--mz-motor-labio), inset 0 2px 0 var(--mz-motor-luz); }
+.mz-seletor__texto { display: grid; min-width: 0; }
+/* o nome do motor estampado, como no rack; quem não está na posição fica um tom abaixo */
+.mz-seletor__nome {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-family: var(--mz-fonte-impressa);
+  font-size: 17px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--mz-texto-2);
+  text-shadow: 0 1px 0 var(--mz-motor-luz);
+}
+.mz-seletor__marca { flex: none; width: 15px; height: 15px; color: currentColor; }
+.mz-seletor__motor[data-posicao] .mz-seletor__nome { color: var(--mz-texto); }
+.mz-seletor__conta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--mz-t-mini); line-height: 1.35; color: var(--mz-texto-2); }
+.mz-seletor__em-uso { font-size: var(--mz-t-mini); font-weight: 800; color: var(--mz-laranja-texto); white-space: nowrap; text-shadow: 0 1px 0 var(--mz-motor-luz); }
+
+/* a escala dos modelos, na mesma placa: o índice laranja aponta o escolhido */
+.mz-seletor__chave + .mz-seletor__grupo { margin-top: 6px; padding-top: 10px; box-shadow: inset 0 1px 0 var(--mz-motor-labio), inset 0 2px 0 var(--mz-motor-luz); }
+.mz-seletor__modelos { display: grid; min-width: 0; padding-left: 4px; }
+.mz-seletor__modelo { grid-template-columns: 10px minmax(0, 1fr); min-height: 36px; padding: 4px 8px 4px 6px; font-size: 13px; }
+.mz-seletor__modelo + .mz-seletor__modelo { box-shadow: inset 0 1px 0 var(--mz-fio); }
+.mz-seletor__ponto { justify-self: start; width: 8px; height: 2px; border-radius: 1px; background: var(--mz-texto-3); box-shadow: 0 1px 0 var(--mz-motor-luz); }
+.mz-seletor__modelo[aria-checked='true'] { font-weight: 700; }
+.mz-seletor__modelo[aria-checked='true'] .mz-seletor__ponto {
+  width: 9px;
+  height: 11px;
+  border-radius: 0;
+  background: var(--mz-motor-indice);
+  box-shadow: none;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.mz-seletor__rotulo { min-width: 0; overflow-wrap: anywhere; }
+
+.mz-seletor__motor:hover,
+.mz-seletor__modelo:hover { background: var(--mz-fio); }
+.mz-seletor__motor:focus-visible,
+.mz-seletor__modelo:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--mz-foco); }
+
+/* ══ larguras ═════════════════════════════════════════════════════ */
+@container painel (max-width: 280px) {
+  .mz-motores,
+  .mz-seletor { --mz-motor-orelha: 12px; }
+  .mz-rack__montante { background-size: 5px 14px, auto, auto; background-position: 50% 12px, 0 0, 0 0; }
+  .mz-gaveta__orelha { background-size: 10px 10px; }
+  .mz-gaveta__frente { grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 9px; padding-left: calc(var(--mz-motor-orelha) + 8px); padding-right: calc(var(--mz-motor-orelha) + 3px); }
+  .mz-gaveta--em-uso { margin-inline: -4px; }
+  .mz-gaveta--em-uso .mz-gaveta__frente { padding-left: calc(var(--mz-motor-orelha) + 11px); padding-right: calc(var(--mz-motor-orelha) + 7px); }
+  .mz-gaveta__marca { width: 24px; height: 24px; }
+  .mz-gaveta__nome { font-size: 19px; letter-spacing: 0.015em; }
+  .mz-gaveta--em-uso .mz-gaveta__nome { font-size: 22px; }
+  .mz-gaveta__alavanca { min-width: 0; margin-right: -4px; padding-inline: 2px; }
+  /* "em uso" numa linha só; "usar este" desce em duas */
+  .mz-gaveta__gravado { font-size: var(--mz-t-micro); text-align: center; }
+  .mz-gaveta__gravado > span { display: block; }
+  .mz-alavanca { --mz-motor-h: 58px; --mz-motor-w: 32px; --mz-motor-curso: 19px; --mz-motor-pomo: 12px; --mz-motor-porca: 15px; }
+  .mz-alavanca--p { --mz-motor-h: 50px; --mz-motor-w: 28px; --mz-motor-curso: 16px; --mz-motor-pomo: 10px; --mz-motor-porca: 14px; }
+  .mz-dados__fenda { margin-inline: calc(var(--mz-motor-orelha) + 2px); }
+  .mz-dados { --mz-dados-lado: 6px; padding-inline: calc(var(--mz-dados-lado) + 6px); }
+  .mz-dados__campo { grid-template-columns: minmax(0, 1fr); row-gap: 1px; padding-top: 6px; }
+  .mz-dados__campo--modelo { row-gap: 5px; padding-bottom: 9px; }
+  .mz-regras { padding-left: calc(var(--mz-motor-orelha) + 8px); padding-right: calc(var(--mz-motor-orelha) + 6px); }
+  .mz-regra { grid-template-columns: 50px minmax(0, 1fr); column-gap: 10px; }
+  .mz-regra__chave { grid-template-columns: 50px minmax(0, 1fr); column-gap: 10px; }
+  .mz-regra__posicoes { column-gap: 3px; }
+  /* a chave seletora: o botão encolhe, as posições ficam com a lâmpada, o nome e a conta */
+  .mz-seletor { --mz-seletor-linha: 44px; padding-inline: 6px; }
+  .mz-seletor__chave { grid-template-columns: 52px minmax(0, 1fr); }
+  .mz-seletor__botao { width: 36px; height: 36px; margin: -18px 0 0 -18px; background: radial-gradient(circle, var(--mz-motor-baquelite) 0 12px, transparent 12.5px), repeating-conic-gradient(var(--mz-motor-baquelite) 0 6deg, var(--mz-motor-baquelite-alta) 6deg 12deg); }
+  .mz-seletor__indice { width: 12px; }
+  .mz-seletor__risco { transform: rotate(var(--mz-risco)) translateX(21px) scaleX(0.7); }
+  .mz-seletor__motor { column-gap: 8px; height: auto; min-height: var(--mz-seletor-linha); padding-block: 4px; padding-right: 4px; }
+  .mz-seletor__conta { white-space: normal; overflow: visible; }
+  .mz-seletor__em-uso { display: none; }
+  .mz-seletor__nome { font-size: 16px; }
+}
+@container painel (min-width: 380px) {
+  .mz-gaveta__frente { padding-block: 15px 16px; }
+  .mz-gaveta__nome { font-size: 25px; }
+  .mz-gaveta--em-uso .mz-gaveta__nome { font-size: 29px; }
+  .mz-dados { padding: 18px calc(var(--mz-dados-lado) + 12px) calc(var(--mz-dados-lado) + 15px); }
+  .mz-dados__campo { grid-template-columns: 60px minmax(0, 1fr); }
+  .mz-seletor__nome { font-size: 18px; }
+}
+
+/* ══ alto contraste: o relevo vira borda de 1 px na cor do tema ═══ */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-gaveta__orelha { background: none; box-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-gaveta__tampo { display: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-gaveta--em-uso .mz-gaveta__frente { box-shadow: inset 0 0 0 2px var(--mz-motor-ativa); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-rack__montante, .mz-rack::before, .mz-rack::after) { box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-regras, .mz-seletor) { box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-dados { background: var(--mz-hc-fundo); filter: none; box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-alavanca__haste, .mz-alavanca__pomo, .mz-alavanca__porca, .mz-alavanca__guarda) { background: var(--mz-hc-texto); box-shadow: none; filter: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-alavanca[data-ligada] .mz-alavanca__pomo { background: var(--mz-hc-ativa); box-shadow: 0 0 0 1px var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-lampada-painel { background: var(--mz-motor-led); box-shadow: 0 0 0 1px var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-seletor__botao { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-seletor__botao::before { background: none; box-shadow: inset 0 0 0 1px var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-seletor__risco { background: var(--mz-hc-texto); box-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-seletor__risco[data-aceso] { background: var(--mz-hc-ativa); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-gaveta__nome, .mz-gaveta__gravado, .mz-regra__posicao, .mz-regras__titulo, .mz-seletor__grupo, .mz-seletor__nome, .mz-seletor__em-uso) { text-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-modelos__opcao, .mz-seletor__motor, .mz-seletor__modelo, .mz-dados__modelo):hover { background: transparent; outline: 1px dashed var(--mz-hc-ativa); outline-offset: -1px; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-modelos__opcao, .mz-seletor__motor, .mz-seletor__modelo):focus-visible { box-shadow: inset 0 0 0 2px var(--mz-foco); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-seletor__motor + .mz-seletor__motor { box-shadow: inset 0 1px 0 var(--mz-hc-borda); }
+@media (forced-colors: active) {
+  .mz-gaveta__frente,
+  .mz-regras,
+  .mz-dados,
+  .mz-seletor,
+  .mz-dados__comando { border: 1px solid CanvasText; }
+  .mz-gaveta__tampo { display: none; }
+  .mz-rack__montante { border-inline: 1px solid CanvasText; }
+  .mz-alavanca__placa { border: 1px solid CanvasText; }
+  .mz-alavanca__haste,
+  .mz-alavanca__pomo,
+  .mz-alavanca__porca,
+  .mz-alavanca__guarda,
+  .mz-seletor__risco,
+  .mz-seletor__indice,
+  .mz-lampada-painel { forced-color-adjust: none; background: CanvasText; box-shadow: none; }
+  .mz-seletor__botao { forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; }
+  .mz-seletor__botao::before { forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; }
+  .mz-alavanca[data-ligada] .mz-alavanca__pomo,
+  .mz-seletor__risco[data-aceso] { background: Highlight; }
+  .mz-gaveta--em-uso .mz-gaveta__frente { outline: 2px solid Highlight; outline-offset: -2px; }
+  .mz-modelos__opcao[aria-checked='true'] .mz-modelos__marca,
+  .mz-seletor__modelo[aria-checked='true'] .mz-seletor__ponto { forced-color-adjust: none; background: Highlight; }
+}
+
+/* ══ movimento reduzido: nada anda nem pisca; a lâmpada de conferindo fica acesa ═══ */
+@media (prefers-reduced-motion: reduce) {
+  .mz-dados__fenda--sai .mz-dados,
+  .mz-dados__fenda--recolhe .mz-dados,
+  .mz-modelos,
+  .mz-seletor,
+  .mz-gaveta--puxa .mz-gaveta__frente,
+  .mz-gaveta--puxa .mz-gaveta__tampo { animation: none; }
+  .mz-alavanca__haste,
+  .mz-alavanca__pomo,
+  .mz-seletor__botao,
+  .mz-dados__programa summary .mz-icone { transition: none; }
+  .mz-lampada-painel[data-luz='laranja']::after { animation: none; opacity: 0; }
+}

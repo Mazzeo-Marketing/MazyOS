@@ -100,12 +100,27 @@ Essa é a parte do mod. Dentro de uma pasta do MazyOS:
   antes de salvar uma correção, avisar quando o contexto mudou, sugerir
   skill pra tarefa que se repete. Tudo isso entra em toda sessão, direto
   do plugin, sem depender de um arquivo que você pode apagar sem querer.
-- **Painel do lado do chat.** Mostra o negócio, o foco, o tom, quais
-  arquivos de memória estão preenchidos e quando foram atualizados, e
-  botões de atalho: abrir sessão, atualizar memória, salvar no GitHub.
-  Abre sozinho em terminal largo. `/mazyos` abre a qualquer hora.
-- **Linha de status.** `MazyOS · Acme · foco: fechar 3 clientes` fica
-  embaixo do prompt, pra você não perder o fio.
+- **A oficina do lado do chat.** Todo serviço vira uma OS, com número: o
+  turno que chama uma skill do MazyOS ou escreve arquivo na pasta. Conversa
+  solta (um "oi", uma pergunta) passa sem OS. Com a bancada livre, o painel
+  mostra a plaqueta do negócio: o nome, a próxima OS, o foco, a planta da
+  casa (as folhas desenhadas e as em branco) e as teclas de atalho: abrir o
+  dia, atualizar a planta, salvar no GitHub. Com uma OS na bancada, o
+  aparelho de LED acende o número em laranja, com o passo de agora e a conta
+  dos passos e das peças; quando sai pronta ele fica verde ("OS 004 tá
+  pronta."), e se der pane, vermelho. As OS de antes ficam penduradas no
+  quadro, cada uma com o verbo. Abre sozinho em terminal largo. `/mazyos`
+  abre a qualquer hora.
+- **Linha de status.** `ACME · foco: fechar 3 clientes` fica embaixo do
+  prompt, pra você não perder o fio. Com uma OS na bancada ela mostra o
+  passo de agora (`OS 004 lendo _memoria/empresa.md`), e no fim, por alguns
+  segundos, como saiu: `OS 004 montou o carrossel`. A linha que anima diz
+  o serviço (`OS 004 montando o carrossel`), a linha que fecha a resposta
+  leva o número aceso e o que saiu (`OS 004 Pronto, pode buscar · montou o
+  carrossel · 6 imagens em saidas/carrossel/`), e a dica embaixo do prompt
+  pergunta "Qual é o serviço?" e, depois, "Mais algum ajuste?". Uma skill
+  que só fez uma pergunta não é dada como pronta: a OS fica esperando a sua
+  resposta e continua com o mesmo número.
 - **Aviso quando a memória muda.** O Claude editou `estrategia.md`? O
   painel e o status atualizam na hora, e aparece um aviso.
 - **Freio no git.** `git push --force`, `git reset --hard` e parentes só
@@ -121,7 +136,7 @@ pasta, que o `/mazyos:instalar` existe.
 O mesmo sistema também existe como extensão de editor, na pasta [vscode/](vscode/). Ela lê a
 mesma memória, traz as mesmas 17 skills e deixa você escolher quem roda o trabalho: Claude Code
 (sua conta Claude), Codex (sua conta ChatGPT) ou Antigravity (sua conta Google). Cada um entra
-pelo login oficial do próprio CLI, e a extensão só monta o pedido e mostra o que está acontecendo
+pelo login oficial do próprio CLI, e a extensão só monta o serviço e mostra o que está acontecendo
 num console ao lado do editor. Funciona no VS Code, no Antigravity IDE e no Cursor.
 
 Enquanto ela não está no marketplace, instala pelo arquivo `.vsix` gerado em `vscode/`:
@@ -164,7 +179,7 @@ lista aparece.
 
 - `/mazyos:prospecta-maps` parte de um nicho e uma cidade, busca as empresas no Google Maps, confere o CNPJ na Receita, monta um site de prévia pra cada lead e deixa a primeira mensagem e os follow-ups prontos. A proposta em PDF sai quando você pedir. Sem chave de API.
 
-### Produção
+### Dados e ferramentas novas
 
 - `/mazyos:analisar-dados` lê CSV, planilha ou PDF e devolve um resumo executivo.
 - `/mazyos:email-profissional` rascunha um email a partir do que você contar.
@@ -196,7 +211,10 @@ comandos e comportamento ao Claude Code, instalado com uma linha. O MazyOS
 
 **Dá pra ver o que o plugin faz no meu Claude?** Dá, é tudo código aberto
 aqui. `hooks/sistema.ts` tem as regras que entram no contexto;
-`hooks/register.tsx` tem o mod.
+`hooks/register.tsx` tem os hooks do mod, e os módulos do lado dele, a
+oficina: `oficina.ts` (quando um turno vira OS e como ela fecha),
+`aparelho.ts` e `bancada.tsx` (o desenho), `letreiro.tsx` (as linhas do
+terminal) e `voz.ts` (as palavras).
 
 **Eu usava o MazyOS clonando este repositório. E agora?** Instala o plugin
 e, na pasta do negócio: apaga `.claude/skills/` (as skills vêm do plugin;

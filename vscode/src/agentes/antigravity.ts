@@ -58,7 +58,7 @@ function flagsModo(permissoes: RequisicaoExecucao['permissoes']): string[] {
 
 export const antigravity: Agente = {
   id: 'antigravity',
-  nome: 'Antigravity',
+  nome: 'Antigravity CLI',
   marca: 'Antigravity',
   descricao: 'Usa a sua conta Google, pela cota do Antigravity (Gemini, Claude e GPT-OSS).',
   executavel: 'agy',

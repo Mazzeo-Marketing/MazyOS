@@ -6,9 +6,35 @@
     <title>MazyOS (pré-visualização)</title>
     <!--
       Pré-visualização da interface no navegador, sem o editor.
-      Rode `node esbuild.mjs` na pasta vscode/ e abra este arquivo.
+      Rode `node esbuild.mjs` na pasta vscode/ e abra este arquivo (ou capture com
+      scratchpad/foto/foto.mjs, que repassa os mesmos parâmetros).
       Parâmetros: ?view=painel|console  &cenario=normal|vazio|nao-instalado|verificando
-                  &tema=escuro|claro|contraste  &largura=280  &exec=<id>
+                  (vazio = sem pasta aberta; nao-instalado = a porta fechada)
+                  &tema=escuro|claro|contraste|contraste-claro  &largura=280
+                  &exec=a7f3|b2c9|c1d0|e9a1  (OS 048 na bancada, 047 pronta, 046 deu pane, 045 parada)
+                  &raiz=<url com / no fim>  a pasta do negócio (raizUri): as prévias de imagem das
+                             peças prontas saem de raiz + caminho. Padrão: webview/amostras/ (fica fora do
+                             pacote: o .vscodeignore tira webview/**)
+                  &ritmo=0.25          o roteiro da 048 anda 4x mais rápido (a chamada sai em ~3 s)
+                  &abertura=0          sem a abertura do dia (a porta que sobe e o teste de LED do aparelho)
+                  &carregando=1        o estado nunca chega (o aparelho apagado do carregando)
+      Ajustes de teste do mock.ts:
+        &nome=<texto>        troca o nome do negócio        &foco=0 / &tom=0   tiram o foco / o tom
+        &memoria=cheia|branco  os quatro arquivos preenchidos / em branco e não existe misturados
+        &parado=1            nenhuma execução rodando       &congelar=1        a a7f3 roda parada, sem andar
+        &recentes=0          nenhuma execução (vazios)      &so=1              só uma execução (console sem quadro de OS)
+        &longo=1             a a7f3 chega com uma porção de passos já feitos
+        &ultima=voltou|parou nada na bancada; a última OS deu pane (ou parou) há 2 min
+        &dois=1              uma segunda OS na bancada (a 049), mais nova que a 048
+        &md=1                a b2c9 responde com a vitrine do Markdown, e a a7f3 escreve a vitrine
+                             enquanto roda (o cabeçote em cada tipo de bloco)
+        &md=simples          a b2c9 responde três parágrafos, sem mais nada
+        &md=cinco            a b2c9 responde cinco citações seguidas
+        &md=estresse         a b2c9 responde tabela larga, código comprido, link e imagem da web
+        &pecas=0|14          a b2c9 sem peça nenhuma / com 14 peças (a prateleira cheia)
+        &agente=claude|codex|antigravity   o agente escolhido
+        &auth=<agente>:conectado|chave|desconectado|ausente|verificando,...   a conta de cada agente
+        &avisos=1            um aviso de cada nível ao abrir
     -->
     <style>
       /* Valores aproximados dos temas Dark Modern, Light Modern e High Contrast do VS Code */
@@ -41,6 +67,8 @@
         --vscode-menu-border: #454545;
         --vscode-menu-selectionBackground: #0078d4;
         --vscode-menu-selectionForeground: #ffffff;
+        --vscode-scrollbarSlider-background: #79797966;
+        --vscode-scrollbarSlider-hoverBackground: #646464b3;
       }
       html.vscode-light {
         --vscode-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
@@ -71,6 +99,8 @@
         --vscode-menu-border: #cecece;
         --vscode-menu-selectionBackground: #005fb8;
         --vscode-menu-selectionForeground: #ffffff;
+        --vscode-scrollbarSlider-background: #64646466;
+        --vscode-scrollbarSlider-hoverBackground: #646464b3;
       }
       html.vscode-high-contrast {
         --vscode-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
@@ -86,6 +116,20 @@
         --vscode-input-border: #6fc3df;
         --vscode-errorForeground: #f48771;
       }
+      html.vscode-high-contrast-light {
+        --vscode-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+        --vscode-font-size: 13px;
+        --vscode-editor-font-family: Menlo, Monaco, 'Courier New', monospace;
+        --vscode-sideBar-background: #ffffff;
+        --vscode-editor-background: #ffffff;
+        --vscode-foreground: #292929;
+        --vscode-descriptionForeground: #292929e6;
+        --vscode-contrastBorder: #0f4a85;
+        --vscode-focusBorder: #006bbd;
+        --vscode-input-background: #ffffff;
+        --vscode-input-border: #0f4a85;
+        --vscode-errorForeground: #b5200d;
+      }
       /* Moldura que imita a barra lateral */
       html.mz-dev-moldura body {
         margin: 0 auto;
@@ -96,13 +140,24 @@
       ;(function () {
         var p = new URLSearchParams(location.search)
         var view = p.get('view') === 'console' ? 'console' : 'painel'
-        window.mazyos = { view: view, execucaoId: p.get('exec') || undefined }
+        // raizUri: a pasta do negócio como URI (no editor, o host manda o URI da webview)
+        var raiz = p.get('raiz') || new URL('amostras/', location.href).href
+        window.mazyos = { view: view, execucaoId: p.get('exec') || undefined, raizUri: raiz }
         var tema = p.get('tema')
-        var classe = tema === 'claro' ? 'vscode-light' : tema === 'contraste' ? 'vscode-high-contrast' : 'vscode-dark'
-        // O VS Code põe as variáveis --vscode-* no <html> e a classe do tema no <body>.
+        var classe =
+          tema === 'claro'
+            ? 'vscode-light'
+            : tema === 'contraste'
+              ? 'vscode-high-contrast'
+              : tema === 'contraste-claro'
+                ? 'vscode-high-contrast-light'
+                : 'vscode-dark'
+        // O VS Code põe as variáveis --vscode-* no <html> e a classe do tema no <body>
+        // (no alto contraste claro, o VS Code põe vscode-high-contrast e vscode-high-contrast-light).
         document.documentElement.classList.add(classe)
         document.addEventListener('DOMContentLoaded', function () {
           document.body.classList.add(classe)
+          if (classe === 'vscode-high-contrast-light') document.body.classList.add('vscode-high-contrast')
           var largura = p.get('largura') || (view === 'painel' ? '300' : '')
           if (largura) {
             document.documentElement.classList.add('mz-dev-moldura')

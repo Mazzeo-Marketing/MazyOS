@@ -12,7 +12,7 @@ import type { Agente, ContextoAgente, Deteccao, RequisicaoExecucao, Shell, SpecP
 export function lerAuthCodex(saida: string): EstadoAuth {
   if (/not logged in/i.test(saida)) return { estado: 'desconectado' }
   if (/logged in using chatgpt/i.test(saida)) return { estado: 'conectado', metodo: 'assinatura', detalhe: 'ChatGPT' }
-  if (/logged in using an? api key/i.test(saida)) return { estado: 'conectado', metodo: 'chave', detalhe: 'Chave da API' }
+  if (/logged in using an? api key/i.test(saida)) return { estado: 'conectado', metodo: 'chave', detalhe: 'Chave da OpenAI' }
   if (/logged in/i.test(saida)) return { estado: 'conectado', metodo: 'assinatura' }
   return { estado: 'desconectado' }
 }
@@ -44,7 +44,7 @@ export const codex: Agente = {
   id: 'codex',
   nome: 'Codex',
   marca: 'GPT',
-  descricao: 'Usa a sua conta do ChatGPT (Plus, Pro ou Business) ou uma chave da API da OpenAI.',
+  descricao: 'Usa a sua conta do ChatGPT (Plus, Pro ou Business) ou uma chave da OpenAI.',
   executavel: 'codex',
   aceitaChave: true,
   variavelChave: 'OPENAI_API_KEY',

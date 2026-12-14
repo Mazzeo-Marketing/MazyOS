@@ -1,0 +1,411 @@
+/* A leitura da máquina (dono: console). A chapa grafite presa embaixo do aparelho por duas abas
+   de aço: um sulco vertical por onde corre a conta (uma por passo), o canal gravado em estêncil e o
+   que aconteceu em texto de ler. O caminho de arquivo é dado de segunda ordem (máquina, menor).
+
+   <section class="mz-leitura [--mini|--desenrolada|--cortada|--cortando]" data-quente>
+     <div class="mz-leitura__chapa">
+       <header class="mz-leitura__cabeca"><span class="mz-leitura__titulo">Leitura da máquina · OS 048</span><time/></header>
+       <ol class="mz-leitura__linhas">
+         <li class="mz-leitura__linha [--agora|--fala|--erro|--parou|--nasce]" data-idade="0" data-brasa>
+           <time>0:22</time>
+           <span class="mz-leitura__conta">[.mz-leitura__faisca > i×4]</span>
+           <span class="mz-leitura__canal"><span>rodou</span><span class="mz-leitura__canal-brasa">rodou</span></span>
+           <p>…</p>
+         </li>
+         <li class="mz-leitura__pausa">7 segundos depois</li>
+       </ol>
+     </div>
+   </section>
+
+   A brasa: a linha mais nova, enquanto o motor trabalha (data-brasa), tem três camadas acesas por
+   cima do aço frio: a faixa morna atrás da linha (::before), o miolo da conta (::after) e o canal
+   quente. Quando ela deixa de ser a mais nova, ou a OS sai da bancada, só a opacidade dessas
+   camadas desce, em 1,2 s: a linha esfria na frente da pessoa. Nada de cor animada. */
+
+.mz-leitura {
+  /* o que a leitura usa, a partir dos tokens do sistema (sem literal) */
+  --mz-leitura-esfriar: 1.2s;
+  --mz-leitura-linha: 20px;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: var(--mz-leitura-largura);
+}
+.mz-leitura__chapa {
+  --mz-sulco-x: 53px;   /* onde corre o sulco: depois da coluna do tempo */
+  position: relative;
+  padding: 0 20px 4px;
+  color: var(--mz-leitura-tinta);
+  background:
+    var(--mz-escovado),
+    linear-gradient(180deg, var(--mz-chapa-luz) 0 1px, transparent 1px),
+    /* a face fica um degrau acima do chão no corpo todo (não desce até o valor dele) */
+    linear-gradient(180deg, color-mix(in srgb, var(--mz-leitura-face) 94%, var(--mz-aluminio-100)) 0, var(--mz-leitura-face) 120px, color-mix(in srgb, var(--mz-leitura-face) 96%, var(--mz-grafite-0)));
+  box-shadow:
+    inset 0 0 0 1px var(--mz-chapa-borda),
+    inset 0 -2px 0 var(--mz-chapa-labio),
+    0 12px 22px -14px var(--mz-chapa-sombra);
+  font-family: var(--mz-fonte-maquina);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.mz-leitura__cabeca {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 14px 0 10px;
+  border-bottom: 1px solid var(--mz-fio);
+  font-size: var(--mz-t-micro);
+  color: var(--mz-leitura-tinta-2);
+  white-space: nowrap;
+}
+.mz-leitura__titulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--mz-fonte-impressa);
+  font-weight: 900;
+  font-size: 13px;
+  line-height: 18px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mz-chapa-gravado);
+}
+
+.mz-leitura__linhas {
+  position: relative;
+  margin: 0;
+  padding: 6px 0 10px;
+  /* a linha que nasce desce de cima da lista: em cima e embaixo, nada passa da borda (dos lados,
+     a faixa em brasa vai até a beira da chapa) */
+  clip-path: inset(0 -24px);
+}
+/* o sulco: o trilho da conta, rebaixado na chapa */
+.mz-leitura__linhas::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--mz-sulco-x) - 1.5px);
+  width: 3px;
+  background: var(--mz-leitura-sulco);
+  box-shadow: inset 1px 0 0 var(--mz-sombra-50), 1px 0 0 var(--mz-chapa-luz);
+}
+
+.mz-leitura__linha {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px 26px 72px minmax(0, 1fr);
+  align-items: start;
+  padding: 7px 0;
+}
+/* a faixa morna atrás da linha em brasa: nasce no sulco e se apaga pra direita */
+.mz-leitura__linha::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -20px 0 calc(var(--mz-sulco-x) - 6px);
+  background: linear-gradient(90deg, var(--mz-leitura-brasa), transparent 72%);
+  opacity: 0;
+  transition: opacity var(--mz-leitura-esfriar) var(--mz-sai);
+}
+.mz-leitura__linha[data-brasa]::before { opacity: 1; transition: none; }
+
+.mz-leitura__linha time {
+  font-size: var(--mz-t-micro);
+  line-height: var(--mz-leitura-linha);
+  text-align: right;
+  padding-right: 6px;
+  color: var(--mz-leitura-tinta-2);
+  font-variant-numeric: tabular-nums;
+}
+/* a conta: a bolinha de aço que corre no sulco, uma por passo; o miolo em brasa é uma camada */
+.mz-leitura__conta {
+  position: relative;
+  justify-self: center;
+  width: 9px;
+  height: 9px;
+  margin-top: 5.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--mz-aco-luz), var(--mz-aco) 55%, var(--mz-aco-sombra));
+  box-shadow: 0 0 0 2px var(--mz-leitura-face);
+}
+.mz-leitura__conta::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, var(--mz-brasa-85) 0 1px, var(--mz-led-laranja) 2.6px, var(--mz-brasa-35));
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--mz-led-laranja) 55%, transparent);
+  opacity: 0;
+  transition: opacity var(--mz-leitura-esfriar) var(--mz-sai);
+}
+.mz-leitura__linha[data-brasa] .mz-leitura__conta::after { opacity: 1; transition: none; }
+
+/* o canal gravado: a palavra fria e a quente no mesmo lugar, cruzando por opacidade */
+.mz-leitura__canal {
+  display: grid;
+  font-family: var(--mz-fonte-impressa);
+  font-weight: 900;
+  font-size: 12px;
+  line-height: var(--mz-leitura-linha);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mz-chapa-gravado);
+}
+.mz-leitura__canal > span { grid-area: 1 / 1; transition: opacity var(--mz-leitura-esfriar) var(--mz-sai); }
+.mz-leitura__canal-brasa { color: var(--mz-quente); opacity: 0; }
+.mz-leitura__linha[data-brasa] .mz-leitura__canal > span { transition: none; }
+.mz-leitura__linha[data-brasa] .mz-leitura__canal > span:first-child { opacity: 0; }
+.mz-leitura__linha[data-brasa] .mz-leitura__canal-brasa { opacity: 1; }
+
+/* o que aconteceu: texto de ler; o arquivo, dado de máquina em segundo plano */
+.mz-leitura__linha p {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--mz-fonte-texto);
+  font-size: 13.5px;
+  line-height: var(--mz-leitura-linha);
+  color: var(--mz-leitura-tinta);
+  text-wrap: pretty;
+}
+.mz-leitura__linha code {
+  font-family: var(--mz-fonte-maquina);
+  font-size: 12px;
+  color: var(--mz-leitura-tinta-2);
+}
+.mz-leitura__so-arquivo code { font-size: 12.5px; color: var(--mz-leitura-tinta); }
+/* a fala do motor: um pouco maior, sem fio de citação; é a máquina dizendo o que vai fazer */
+.mz-leitura__linha--fala p { font-size: 15px; line-height: 22px; }
+.mz-leitura__linha--fala :is(time, .mz-leitura__canal) { line-height: 22px; }
+.mz-leitura__linha--fala .mz-leitura__conta { margin-top: 6.5px; }
+/* a fala que o motor está dizendo agora: mostra a ponta, até seis linhas (o começo some pelo alto,
+   esmaecendo); quando esfria, volta a ser a linha curta, como as outras */
+.mz-leitura__linha--falando p {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  max-height: calc(6 * 22px);
+  overflow: hidden;
+}
+.mz-leitura__ponta { display: block; }
+.mz-leitura__linha--falando[data-ponta] p {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mz-mascara) 22px);
+  mask-image: linear-gradient(180deg, transparent 0, var(--mz-mascara) 22px);
+}
+.mz-leitura__linha--erro .mz-leitura__canal > span:first-child,
+.mz-leitura__linha--erro p { color: var(--mz-erro); }
+.mz-leitura__linha--erro .mz-leitura__conta { background: var(--mz-led-vermelho); }
+
+.mz-leitura .mz-cabecote {
+  display: inline-block;
+  width: 7px;
+  height: 13px;
+  margin-left: 6px;
+  vertical-align: -2px;
+  background: var(--mz-quente);
+}
+
+/* a pausa: um trecho do sulco sem conta, com o tempo que passou */
+.mz-leitura__pausa {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0 3px calc(var(--mz-sulco-x) + 22px);
+  font-size: var(--mz-t-micro);
+  color: var(--mz-leitura-tinta-2);
+  white-space: nowrap;
+}
+.mz-leitura__pausa::after {
+  content: '';
+  flex: 1;
+  height: 0;
+  border-top: 1px dashed var(--mz-fio-forte);
+}
+
+/* ── nascer: a linha entra no alto, a faísca bate na conta ─────────────── */
+/* a linha nova desce de cima junto com os irmãos (o mesmo FLIP: 360 ms, a mesma curva), como a
+   chapa avançando: ela parte de onde o lugar dela ainda não existe, então nada se sobrepõe, e a
+   conta e o canal estão lá desde o primeiro quadro (sem buraco vazio no alto) */
+@keyframes mz-leitura-nasce { from { opacity: 0.35; transform: translateY(calc(-100% - 6px)); } to { opacity: 1; transform: none; } }
+@keyframes mz-leitura-lasca {
+  from { opacity: 1; transform: rotate(var(--mz-a)) translateX(3px) scaleX(1); }
+  to { opacity: 0; transform: rotate(var(--mz-a)) translateX(15px) scaleX(0.25); }
+}
+.mz-leitura__linha--nasce { animation: mz-leitura-nasce var(--mz-d-media) var(--mz-sai) both; }
+.mz-leitura__faisca { position: absolute; inset: 50% auto auto 50%; width: 0; height: 0; pointer-events: none; }
+.mz-leitura__faisca i {
+  position: absolute;
+  left: 0;
+  top: -0.75px;
+  width: 6px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, var(--mz-brasa-85), var(--mz-led-laranja));
+  transform-origin: 0 50%;
+  opacity: 0;
+  animation: mz-leitura-lasca 380ms 250ms cubic-bezier(0.1, 0.6, 0.3, 1) both;
+}
+.mz-leitura__faisca i:nth-child(1) { --mz-a: -38deg; }
+.mz-leitura__faisca i:nth-child(2) { --mz-a: -148deg; animation-duration: 330ms; }
+.mz-leitura__faisca i:nth-child(3) { --mz-a: 24deg; animation-duration: 360ms; }
+.mz-leitura__faisca i:nth-child(4) { --mz-a: 196deg; animation-duration: 300ms; }
+
+/* ── parado: o corte vermelho atravessa a chapa logo acima da linha PAROU ── */
+.mz-leitura__linha--parou .mz-leitura__conta { background: var(--mz-leitura-sulco); box-shadow: 0 0 0 2px var(--mz-leitura-face), inset 0 0 0 1.5px var(--mz-led-vermelho); }
+.mz-leitura--cortada .mz-leitura__linha--parou::after {
+  content: '';
+  position: absolute;
+  left: -20px;
+  right: -20px;
+  top: -1px;
+  height: 2px;
+  background: var(--mz-led-vermelho);
+  transform-origin: 0 50%;
+}
+@keyframes mz-leitura-corta { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes mz-leitura-assenta { 0% { transform: translateY(0); } 40% { transform: translateY(7px); } 100% { transform: none; } }
+.mz-leitura--cortando .mz-leitura__linha--parou::after { animation: mz-leitura-corta 260ms var(--mz-entra) both; }
+.mz-leitura--cortando .mz-leitura__linha:not(.mz-leitura__linha--parou) { animation: mz-leitura-assenta 520ms var(--mz-sai) 220ms both; }
+
+/* ── no console: a chapa presa no aparelho, na altura do meio; as linhas rolam por dentro ── */
+.mz-leitura:not(.mz-leitura--mini, .mz-leitura--desenrolada) { display: flex; flex-direction: column; max-height: 100%; min-height: 0; }
+.mz-leitura:not(.mz-leitura--mini, .mz-leitura--desenrolada) .mz-leitura__chapa { display: flex; flex-direction: column; min-height: 0; }
+.mz-leitura:not(.mz-leitura--mini, .mz-leitura--desenrolada) .mz-leitura__linhas {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--mz-aco) transparent;
+  scrollbar-width: thin;
+  /* o pé da chapa: o que passa da altura some aos poucos (tem mais embaixo) */
+  -webkit-mask-image: linear-gradient(180deg, var(--mz-mascara) calc(100% - 26px), transparent);
+  mask-image: linear-gradient(180deg, var(--mz-mascara) calc(100% - 26px), transparent);
+  padding-bottom: 22px;
+}
+.mz-leitura__linhas:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: -2px; }
+.mz-leitura__cabeca { flex: none; }
+/* as duas abas de aço que prendem a chapa embaixo do aparelho */
+.mz-leitura:not(.mz-leitura--mini, .mz-leitura--desenrolada) .mz-leitura__chapa::before,
+.mz-leitura:not(.mz-leitura--mini, .mz-leitura--desenrolada) .mz-leitura__chapa::after {
+  content: '';
+  position: absolute;
+  top: -18px;
+  width: 14px;
+  height: 19px;
+  background: linear-gradient(90deg, var(--mz-aco-sombra), var(--mz-aco-luz) 38%, var(--mz-aco) 62%, var(--mz-aco-sombra));
+  box-shadow: inset 0 -1px 0 var(--mz-chapa-borda), 0 2px 3px var(--mz-sombra-40);
+}
+.mz-leitura:not(.mz-leitura--mini, .mz-leitura--desenrolada) .mz-leitura__chapa::before { left: 36px; }
+.mz-leitura:not(.mz-leitura--mini, .mz-leitura--desenrolada) .mz-leitura__chapa::after { right: 36px; }
+
+/* ── a leitura curta do painel: as três últimas, uma linha cada, numa altura que não muda ──
+   A linha nova entra no alto e a de baixo sai pela borda, como chapa avançando: o painel embaixo
+   não pula quando um passo chega (a altura é reservada pras três). */
+.mz-leitura--mini {
+  --mz-leitura-linha: 18px;
+  width: calc(100% - 20px);
+  max-width: none;
+  margin: 0 auto;
+}
+.mz-leitura--mini .mz-leitura__chapa { --mz-sulco-x: 41px; padding: 5px 12px 6px; font-size: var(--mz-t-mini); }
+.mz-leitura--mini .mz-leitura__linhas {
+  --mz-mini-linhas: 3;
+  height: calc(var(--mz-mini-linhas) * 24px + 4px);
+  padding: 2px 0;
+  overflow: hidden;
+}
+.mz-leitura--mini .mz-leitura__linha { grid-template-columns: 29px 24px minmax(0, 1fr); height: 24px; padding: 3px 0; }
+.mz-leitura--mini .mz-leitura__linha::before { inset: 0 -12px 0 calc(var(--mz-sulco-x) - 5px); }
+.mz-leitura--mini .mz-leitura__canal { display: none; }
+.mz-leitura--mini .mz-leitura__conta { width: 7px; height: 7px; margin-top: 5.5px; }
+.mz-leitura--mini .mz-leitura__linha p,
+.mz-leitura--mini .mz-leitura__linha--fala p {
+  font-size: 12.5px;
+  line-height: var(--mz-leitura-linha);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mz-leitura--mini .mz-leitura__linha time { line-height: var(--mz-leitura-linha); padding-right: 4px; }
+.mz-leitura--mini .mz-leitura__linha--fala :is(time, .mz-leitura__canal) { line-height: var(--mz-leitura-linha); }
+.mz-leitura--mini .mz-leitura__linha--fala .mz-leitura__conta { margin-top: 5.5px; }
+.mz-leitura--mini .mz-cabecote { width: 6px; height: 11px; }
+.mz-leitura--mini .mz-leitura__faisca i { width: 4px; }
+/* onde o painel mostra só duas linhas, a altura reservada é de duas */
+@media (max-height: 680px) {
+  .mz-painel .mz-leitura--mini .mz-leitura__linhas { --mz-mini-linhas: 2; }
+}
+@container painel (max-width: 280px) {
+  .mz-leitura--mini { width: calc(100% - 12px); }
+  .mz-leitura--mini .mz-leitura__chapa { --mz-sulco-x: 6px; }
+  .mz-leitura--mini .mz-leitura__linhas { --mz-mini-linhas: 2; }
+  .mz-leitura--mini .mz-leitura__linha { grid-template-columns: 14px 34px minmax(0, 1fr); }
+  .mz-leitura--mini .mz-leitura__linha time { grid-column: 2; grid-row: 1; text-align: left; }
+  .mz-leitura--mini .mz-leitura__conta { grid-column: 1; grid-row: 1; }
+  .mz-leitura--mini .mz-leitura__linha p { grid-column: 3; }
+  .mz-leitura--mini .mz-leitura__linha:nth-child(n + 3) { display: none; }
+}
+
+/* ── a leitura inteira, desenrolada embaixo da plaqueta ── */
+.mz-leitura--desenrolada { max-width: none; }
+.mz-leitura--desenrolada .mz-leitura__chapa { padding-top: 4px; }
+
+/* ── a oficina de dia: a chapa clara pede a faixa morna um pouco mais densa ── */
+/* de dia o canal quente escurece um pouco: 12 px de estêncil sobre a faixa morna pede AA de texto */
+body.vscode-light .mz-leitura__canal-brasa { color: color-mix(in srgb, var(--mz-quente) 80%, var(--mz-tinta)); }
+/* de dia a chapa é aço pintado claro presa no aparelho: a aresta de cima pega a luz, a de baixo
+   dobra pra dentro (o lábio de 3 px) e ela joga uma sombra de verdade no chão atrás */
+body.vscode-light .mz-leitura__chapa,
+.mz-tema-claro .mz-leitura__chapa {
+  background:
+    var(--mz-escovado),
+    linear-gradient(180deg, var(--mz-chapa-luz) 0 1px, transparent 1px),
+    linear-gradient(180deg, var(--mz-chapa-luz) 0, var(--mz-leitura-face) 120px, color-mix(in srgb, var(--mz-leitura-face) 97%, var(--mz-aluminio-tinta-3)));
+  box-shadow:
+    inset 0 0 0 1px var(--mz-chapa-borda),
+    inset 1px 0 0 var(--mz-chapa-luz),
+    inset 0 -3px 0 var(--mz-chapa-labio),
+    0 2px 0 -1px var(--mz-chapa-borda),
+    0 18px 26px -16px var(--mz-chapa-sombra),
+    0 6px 10px -6px var(--mz-chapa-sombra);
+}
+
+/* ── alto contraste: a chapa vira o fundo do tema com a borda de 1 px; a brasa vira a cor ativa ── */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-leitura__chapa { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-leitura__chapa::before,
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-leitura__chapa::after { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-leitura__titulo,
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-leitura__canal { color: var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-leitura__canal-brasa { color: var(--mz-hc-ativa); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-leitura__linhas::before { background: var(--mz-hc-borda); box-shadow: none; width: 1px; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-leitura__conta { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1.5px var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-leitura__conta::after { background: var(--mz-hc-ativa); box-shadow: none; }
+/* a linha em brasa ganha um fio embaixo (à esquerda ele passava por cima da hora) */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-leitura__linha[data-brasa] { box-shadow: inset 0 -2px 0 var(--mz-hc-ativa); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-leitura .mz-cabecote { background: var(--mz-hc-ativa); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-leitura__linhas { -webkit-mask-image: none; mask-image: none; }
+@media (forced-colors: active) {
+  .mz-leitura__chapa { border: 1px solid CanvasText; }
+  .mz-leitura__chapa::before,
+  .mz-leitura__chapa::after { display: none; }
+  .mz-leitura__linhas::before { forced-color-adjust: none; background: CanvasText; }
+  .mz-leitura__conta { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 1.5px CanvasText; }
+  .mz-leitura__conta::after { forced-color-adjust: none; background: Highlight; box-shadow: none; }
+  .mz-leitura__linha::before { display: none; }
+  .mz-leitura__canal-brasa { color: Highlight; }
+  .mz-leitura--cortada .mz-leitura__linha--parou::after { forced-color-adjust: none; background: CanvasText; }
+}
+
+/* ── movimento reduzido: nada nasce, nada faísca, nada corta andando; a brasa troca seca ── */
+@media (prefers-reduced-motion: reduce) {
+  .mz-leitura__linha--nasce,
+  .mz-leitura--cortando .mz-leitura__linha--parou::after,
+  .mz-leitura--cortando .mz-leitura__linha { animation: none; }
+  .mz-leitura__faisca { display: none; }
+  .mz-leitura__linha::before,
+  .mz-leitura__conta::after,
+  .mz-leitura__canal > span { transition: none; }
+}

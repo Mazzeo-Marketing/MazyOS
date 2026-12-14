@@ -1,274 +1,179 @@
-/* Base: reset leve, foco visível e peças comuns. */
+/* A Garagem: base. Fontes, chão, foco, seleção, rolagem, desenhos e a forma da casa. */
+
+@font-face {
+  font-family: 'Big Shoulders';
+  src: url("../fontes/big-shoulders-900.woff2") format('woff2');
+  font-weight: 900;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url("../fontes/bricolage-grotesque.woff2") format('woff2');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: block;
+}
 
 *,
 *::before,
-*::after {
-  box-sizing: border-box;
-}
+*::after { box-sizing: border-box; }
 
 html,
-body {
-  margin: 0;
-  padding: 0;
-  min-height: 100%;
-}
+body { margin: 0; }
 
 body {
-  background: var(--mz-fundo);
-  color: var(--mz-fg);
-  font-family: var(--mz-texto);
-  font-size: var(--mz-tam);
-  line-height: 1.45;
+  /* o concreto e a luminária de trabalho: um cone parado de cima e da esquerda */
+  background: var(--mz-lampada) no-repeat fixed, var(--mz-chao);
+  color: var(--mz-texto);
+  font: 400 var(--mz-t-texto) / 1.45 var(--mz-fonte-texto);
+  font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  overflow-x: hidden;
 }
 
-body[data-view='console'] {
-  background: var(--mz-fundo-editor);
+h1, h2, h3, h4, h5, h6, p, ol, ul, dl, dd, figure, blockquote { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+img, svg { display: block; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+button:disabled { cursor: not-allowed; }
+time { font-variant-numeric: tabular-nums; }
+
+::selection { background: var(--mz-selecao); color: inherit; }
+
+/* foco: o padrão é contorno com afastamento; o que é chanfrado desenha o foco por dentro (abaixo) */
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: 2px; }
+
+/* rolagem: fina, da cor do fio, sem trilho */
+* { scrollbar-width: thin; scrollbar-color: var(--mz-fio-forte) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--mz-fio-forte); border: 3px solid transparent; background-clip: padding-box; border-radius: 0; }
+::-webkit-scrollbar-thumb:hover { background-color: var(--mz-texto-3); }
+
+/* ── tipo ─────────────────────────────────────────────────────── */
+.mz-so-leitor {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; border: 0;
 }
 
-#raiz {
-  min-height: 100vh;
-}
+/* ── desenhos: ícone (grade 20), emblema (grade 24), crachá, arquivo ──
+   As peças de emblemas.tsx são formas cheias (fill = currentColor, a peça laranja tem o fill
+   dela). Nada de fill: none nem stroke aqui: isso apagava as peças. O tamanho vem do atributo
+   (prop `tamanho`); as classes só ajustam onde o lugar pede outro. */
+.mz-icone,
+.mz-emblema,
+.mz-cracha,
+.mz-arquivo { flex: none; fill: currentColor; stroke: none; }
+.mz-icone { width: 16px; height: 16px; }
+.mz-emblema { width: 22px; height: 22px; }
+.mz-emblema--p { width: 18px; height: 18px; }
+.mz-cracha { width: 16px; height: 16px; }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-  color: inherit;
-}
+/* os olhos do Mazy: a marca fora dos momentos. Acendem na cor do LED do visor:
+   data-luz = apagado (livre) | laranja (preparando) | verde (pode retirar) | vermelho (voltou) */
+.mz-olhos { display: inline-block; flex: none; width: 22px; height: 12px; overflow: visible; }
+.mz-olhos path { fill: var(--mz-texto); }
+.mz-olhos[data-luz='apagado'] path { fill: var(--mz-texto); }
+.mz-olhos[data-luz='laranja'] path { fill: var(--mz-led-laranja); }
+.mz-olhos[data-luz='verde'] path { fill: var(--mz-led-verde); }
+.mz-olhos[data-luz='vermelho'] path { fill: var(--mz-led-vermelho); }
+.mz-olhos[data-luz='cinza'] path { fill: var(--mz-led-cinza); }
+body.vscode-light .mz-olhos[data-luz='laranja'] path { fill: var(--mz-laranja-texto); }
+body.vscode-light .mz-olhos[data-luz='verde'] path { fill: var(--mz-tinta-verde); }
+body.vscode-light .mz-olhos[data-luz='vermelho'] path { fill: var(--mz-tinta-vermelha); }
 
-button {
-  cursor: pointer;
-  background: none;
-  border: 0;
-  padding: 0;
+/* ── a forma da casa: chanfro a 45° nos quatro cantos ────────────
+   Quem é chanfrado: o visor (caixa e vidro), a tecla (poço e tampa), o campo, o seletor de
+   quem faz, a vaga da bandeja. O papel nunca: papel tem canto vivo.
+   O ::after desenha um anel POR DENTRO do chanfro (o clip-path corta o outline): é o foco, a
+   borda do tema claro e a borda de 1 px do alto contraste, com a mesma regra. */
+.mz-visor,
+.mz-visor__vidro,
+.mz-tecla,
+.mz-tecla__tampa,
+.mz-quem,
+.mz-campo {
+  --mz-c: var(--mz-chanfro);
+  clip-path: polygon(
+    var(--mz-c) 0, calc(100% - var(--mz-c)) 0, 100% var(--mz-c), 100% calc(100% - var(--mz-c)),
+    calc(100% - var(--mz-c)) 100%, var(--mz-c) 100%, 0 calc(100% - var(--mz-c)), 0 var(--mz-c)
+  );
 }
-
-button:disabled {
-  cursor: default;
-}
-
-a {
-  color: var(--vscode-textLink-foreground, var(--mz-tinta-texto, #3794ff));
-}
-
-:focus {
-  outline: none;
-}
-
-:focus-visible {
-  outline: 1px solid var(--mz-foco);
-  outline-offset: 2px;
-  border-radius: var(--mz-r-1);
-}
-
-::selection {
-  background: color-mix(in srgb, var(--mz-brasa) 32%, transparent);
-}
-
-[hidden] {
-  display: none !important;
-}
-
-.mz-sr {
+.mz-visor::after,
+.mz-visor__vidro::after,
+.mz-tecla__tampa::after,
+.mz-quem::after,
+.mz-campo::after {
+  --mz-a: var(--mz-anel, 0px);
+  --mz-k: calc(var(--mz-c) + var(--mz-a) * 0.4142);
+  content: '';
   position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+  inset: 0;
+  pointer-events: none;
+  background: var(--mz-anel-cor, transparent);
+  clip-path: polygon(evenodd,
+    var(--mz-c) 0, calc(100% - var(--mz-c)) 0, 100% var(--mz-c), 100% calc(100% - var(--mz-c)),
+    calc(100% - var(--mz-c)) 100%, var(--mz-c) 100%, 0 calc(100% - var(--mz-c)), 0 var(--mz-c),
+    var(--mz-c) 0,
+    var(--mz-k) var(--mz-a), calc(100% - var(--mz-k)) var(--mz-a), calc(100% - var(--mz-a)) var(--mz-k),
+    calc(100% - var(--mz-a)) calc(100% - var(--mz-k)), calc(100% - var(--mz-k)) calc(100% - var(--mz-a)),
+    var(--mz-k) calc(100% - var(--mz-a)), var(--mz-a) calc(100% - var(--mz-k)), var(--mz-a) var(--mz-k),
+    var(--mz-k) var(--mz-a)
+  );
 }
+/* foco desenhado por dentro */
+.mz-quem:focus-visible,
+.mz-campo:focus-within { outline: none; }
+.mz-quem:focus-visible::after,
+.mz-campo:focus-within::after { --mz-anel: 2px; --mz-anel-cor: var(--mz-foco); }
+/* no alumínio claro o anel claro some: no chaveiro e na plaqueta o foco é a tinta queimada */
+.mz-quem:focus-visible::after { --mz-anel-cor: var(--mz-foco-aluminio); }
+:is(.mz-chaveiro, .mz-abrir-p, .mz-leitura__chapa, .mz-plaqueta__chapa) :focus-visible { outline-color: var(--mz-foco-aluminio); }
+.mz-abrir-p:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: 3px; }
 
-.mz-mono {
-  font-family: var(--mz-mono);
-  font-size: 0.92em;
+/* ── marca de estado em tinta (fora do visor nada acende) ─────── */
+.mz-marca {
+  display: inline-block; flex: none;
+  width: 7px; height: 7px;
+  background: var(--mz-neutro);
 }
+.mz-marca--ok { background: var(--mz-ok); }
+.mz-marca--erro { background: var(--mz-erro); }
+.mz-marca--vazia { background: transparent; box-shadow: inset 0 0 0 1.5px var(--mz-neutro); }
+.mz-marca--espera { background: transparent; box-shadow: inset 0 0 0 1.5px var(--mz-neutro); }
 
-.mz-calado {
-  color: var(--mz-fg-calado);
-}
+/* ══ peças do sistema (dono: aparelho) ═══════════════════════════════════════════════════
+   Cada uma é um objeto de oficina com a mesma luz (de cima e da esquerda), espessura e borda.
+   Folha de espécimes: r3/oficina/aparelho/especimes.html (o mesmo CSS, cada estado lado a lado). */
 
-/* Ponto de status: o texto ao lado sempre diz o estado; a cor só reforça */
-.mz-ponto {
-  --cor: var(--mz-fg-calado);
-  position: relative;
+/* ── a lâmpada de estado ────────────────────────────────────────
+   <i class="mz-lampada" data-luz="laranja|verde|vermelho|apagada"></i>   (Lampada em Pecas.tsx)
+   Uma cúpula de 7 px num aro de metal: brilho pequeno no alto à esquerda (a luminária), halo
+   curto e parado só quando acesa. Apagada = cúpula escura, o aro continua. */
+.mz-lampada {
+  --mz-lampada-cor: var(--mz-lampada-apagada);
   display: inline-block;
   flex: none;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--cor);
+  background: radial-gradient(circle at 35% 30%, var(--mz-lampada-brilho) 0 0.8px, transparent 1.8px), var(--mz-lampada-cor);
+  box-shadow: 0 0 0 1.5px var(--mz-lampada-aro), 0 1px 0 1.5px var(--mz-sombra-30);
 }
-.mz-ponto[data-estado='ok'] {
-  --cor: var(--mz-ok);
-}
-.mz-ponto[data-estado='vazio'] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--mz-fg-calado);
-}
-.mz-ponto[data-estado='ausente'] {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--mz-fg-calado) 60%, transparent);
-}
-.mz-ponto[data-estado='ausente']::after {
-  content: '';
-  position: absolute;
-  inset: 3px 1px auto;
-  height: 1.5px;
-  background: color-mix(in srgb, var(--mz-fg-calado) 70%, transparent);
-}
-.mz-ponto[data-estado='atencao'] {
-  --cor: var(--mz-atencao);
-}
-.mz-ponto[data-estado='erro'] {
-  --cor: var(--mz-erro);
-}
-.mz-ponto[data-estado='rodando'] {
-  --cor: var(--mz-tinta, var(--mz-brasa));
-}
-.mz-ponto[data-estado='rodando']::before,
-.mz-ponto[data-estado='verificando']::before {
-  content: '';
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  border: 1.5px solid var(--cor);
-  animation: mz-pulso 1.6s var(--mz-curva) infinite;
-}
-.mz-ponto[data-estado='verificando'] {
-  animation: mz-respira 1.4s ease-in-out infinite;
+.mz-lampada[data-luz='laranja'] { --mz-lampada-cor: var(--mz-led-laranja); }
+.mz-lampada[data-luz='verde'] { --mz-lampada-cor: var(--mz-led-verde); }
+.mz-lampada[data-luz='vermelho'] { --mz-lampada-cor: var(--mz-led-vermelho); }
+.mz-lampada:not([data-luz='apagada']) {
+  box-shadow: 0 0 0 1.5px var(--mz-lampada-aro), 0 1px 0 1.5px var(--mz-sombra-30), 0 0 5px 1px color-mix(in srgb, var(--mz-lampada-cor) 45%, transparent);
 }
 
-@keyframes mz-pulso {
-  0% {
-    transform: scale(0.55);
-    opacity: 0.9;
-  }
-  100% {
-    transform: scale(1.5);
-    opacity: 0;
-  }
-}
-
-@keyframes mz-respira {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-@keyframes mz-entra {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes mz-gira {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.mz-gira {
-  animation: mz-gira 0.9s linear infinite;
-}
-
-/* Linha de esqueleto enquanto algo carrega */
-.mz-esqueleto {
-  display: block;
-  height: 10px;
-  border-radius: var(--mz-r-1);
-  background: linear-gradient(90deg, var(--mz-realce) 0%, var(--mz-realce-forte) 50%, var(--mz-realce) 100%);
-  background-size: 200% 100%;
-  animation: mz-brilho 1.4s linear infinite;
-}
-
-@keyframes mz-brilho {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
-}
-
-/* Campo de texto comum (busca, etc.) */
-.mz-campo {
-  width: 100%;
-  min-height: 28px;
-  padding: 5px 8px;
-  border-radius: var(--mz-r-2);
-  border: 1px solid var(--vscode-input-border, var(--mz-borda));
-  background: var(--vscode-input-background, var(--mz-poco));
-  color: var(--vscode-input-foreground, var(--mz-fg));
-  transition: border-color var(--mz-rapido) var(--mz-curva);
-}
-.mz-campo::placeholder {
-  color: var(--vscode-input-placeholderForeground, var(--mz-fg-calado));
-}
-.mz-campo:focus-visible {
-  outline: none;
-  border-color: var(--mz-foco);
-}
-
-/* Chip de arquivo */
-.mz-chip-arquivo {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  min-height: 26px;
-  padding: 3px 10px 3px 8px;
-  border-radius: var(--mz-r-pilula);
-  border: 1px solid var(--mz-linha-fina);
-  background: var(--mz-elevado);
-  font-size: var(--mz-t-2);
-  color: var(--mz-fg);
-  transition:
-    border-color var(--mz-rapido) var(--mz-curva),
-    background var(--mz-rapido) var(--mz-curva);
-}
-.mz-chip-arquivo:hover {
-  border-color: color-mix(in srgb, var(--mz-tinta, var(--mz-brasa)) 55%, transparent);
-  background: var(--mz-elevado-2);
-}
-.mz-chip-arquivo svg {
-  flex: none;
-  color: var(--mz-tinta-texto, var(--mz-texto-brasa));
-}
-.mz-chip-arquivo span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--mz-mono);
-  font-size: 11.5px;
-}
-.mz-chip-arquivo small {
-  color: var(--mz-fg-calado);
-  font-size: var(--mz-t-1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-  .mz-ponto[data-estado='rodando']::before,
-  .mz-ponto[data-estado='verificando']::before {
-    display: none;
-  }
-}
+/* ── o foco ───────────────────────────────────────────────────────
+   Uma regra só, três jeitos de desenhar, sempre 2 px e sempre com 3:1 contra o que está em volta:
+   - padrão: contorno de 2 px afastado 2 px (:focus-visible, acima), na cor --mz-foco;
+   - o que é chanfrado (aparelho, tecla, poço, campo, seletor): o anel por dentro do chanfro, pelo
+     ::after (--mz-anel: 2px; --mz-anel-cor), porque o clip-path cortaria o contorno;
+   - sobre alumínio claro (chaveiro, plaqueta): a cor vira --mz-foco-aluminio (tinta queimada).
+   No alto contraste vira a cor de foco do tema (--vscode-focusBorder). Nada perde o foco no hover. */

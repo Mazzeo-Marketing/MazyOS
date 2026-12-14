@@ -1,0 +1,237 @@
+/* O gaveteiro sob a bancada (dono: painel): o móvel de três gavetas no pé do painel, feito como
+   carrinho de ferramentas. Não é lista de configurações: é a continuação da bancada pra baixo.
+
+   <nav class="mz-gaveteiro">                       a caixa: laterais de aço, fresta preta entre as gavetas, rodapé
+     <button class="mz-gaveteiro__frente" data-lugar="ferramentas|planta|motores">
+       <span class="mz-gaveteiro__etiqueta"><svg class="mz-icone"/><span class="mz-gaveteiro__nome">Planta da casa</span></span>
+       <b class="mz-gaveteiro__numero">3<small> de 4</small></b>
+       <span class="mz-gaveteiro__estado [--bancada|--falta]">Identidade visual <b>em branco</b></span>
+       <span class="mz-gaveteiro__puxador"></span>          a alça de alumínio, curta, no pé da frente
+     </button> ×3
+   </nav>
+   O que diz "gaveta" a 1x (e reduzido a 50 %): a fresta preta de 4 px entre as frentes, com a sombra
+   da gaveta de cima caindo nela; a frente de chapa estampada (dobra de cima acesa, dobra de baixo
+   escura); o porta-etiqueta, uma moldura dobrada segurando uma etiqueta de alumínio com o nome; a
+   alça com volume (barra com luz em cima, os dois pés presos na chapa e a sombra que ela joga). A luz
+   é a da oficina: de cima e da esquerda. */
+
+.mz-gaveteiro {
+  --mz-gaveta-frente: 62px;
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 4px 8px 0;
+  background: var(--mz-gav-vao);
+  /* as laterais da caixa: aço pintado, com a dobra de luz na quina de dentro e a de fora */
+  box-shadow:
+    inset 7px 0 0 var(--mz-gav-caixa),
+    inset -7px 0 0 var(--mz-gav-caixa),
+    inset 8px 0 0 var(--mz-gav-labio),
+    inset 1px 0 0 var(--mz-gav-luz);
+}
+/* o rodapé da caixa: o degrau do pé e a sombra no chão */
+.mz-gaveteiro::after {
+  content: '';
+  display: block;
+  height: 12px;
+  margin: 0 -8px;
+  background: linear-gradient(180deg, var(--mz-gav-vao) 0 2px, var(--mz-gav-luz) 2px 3px, var(--mz-gav-caixa) 3px calc(100% - 2px), var(--mz-gav-labio) calc(100% - 2px));
+  box-shadow: 0 10px 14px -8px var(--mz-tampo-sombra);
+}
+
+.mz-gaveteiro__frente {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'etiqueta numero' 'estado estado';
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 5px;
+  min-width: 0;
+  min-height: var(--mz-gaveta-frente);
+  padding: 10px 12px 25px 12px;
+  color: var(--mz-texto);
+  text-align: left;
+  /* a chapa estampada: a dobra de cima acesa (2 px), a quina da esquerda pega a luz, a da direita e
+     a dobra de baixo (3 px) ficam na sombra */
+  background: linear-gradient(180deg, var(--mz-gav-frente-alta), var(--mz-gav-frente) 55%, color-mix(in srgb, var(--mz-gav-frente) 88%, var(--mz-grafite-0)));
+  box-shadow:
+    inset 0 2px 0 var(--mz-gav-luz),
+    inset 1px 0 0 var(--mz-gav-luz),
+    inset -1px 0 0 var(--mz-gav-labio),
+    inset 0 -3px 0 var(--mz-gav-labio),
+    0 3px 3px -1px var(--mz-gav-alca-sombra);
+  transition: transform var(--mz-d-curta) var(--mz-sai);
+  cursor: pointer;
+}
+/* puxar: a gaveta vem 1 px no passar do mouse e 3 px no aperto (só transform) */
+.mz-gaveteiro__frente:hover { transform: translateY(1px); }
+.mz-gaveteiro__frente:active { transform: translateY(3px); transition-duration: var(--mz-d-tecla); }
+.mz-gaveteiro__frente:hover .mz-gaveteiro__puxador::after { opacity: 1; }
+.mz-gaveteiro__frente:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: -5px; }
+
+/* o porta-etiqueta: um rebaixo estampado na chapa (mais fundo que a frente), não uma peça pregada
+   por cima. A parede de cima fica na sombra (a luz vem de cima), a borda de baixo pega a luz num
+   lábio fino; nada sobe pra fora da frente. O nome fica gravado no fundo do rebaixo. */
+.mz-gaveteiro__etiqueta {
+  grid-area: etiqueta;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  justify-self: start;
+  min-width: 0;
+  max-width: calc(100% - 3px);
+  height: 24px;
+  margin-left: 3px;
+  padding: 0 10px 0 8px;
+  color: var(--mz-gav-etiqueta-tinta);
+  /* o fundo do rebaixo: a parede de cima joga sombra nos primeiros pixels */
+  background: linear-gradient(180deg, color-mix(in srgb, var(--mz-gav-etiqueta) 70%, var(--mz-grafite-0)) 0, var(--mz-gav-etiqueta) 6px);
+  border-radius: 2px;
+  box-shadow:
+    inset 0 2px 0 var(--mz-gav-etiqueta-aro),
+    inset 1px 0 0 var(--mz-gav-etiqueta-aro),
+    0 -1px 0 var(--mz-gav-labio),
+    0 1px 0 var(--mz-gav-luz),
+    0 2px 0 color-mix(in srgb, var(--mz-gav-luz) 50%, transparent);
+}
+.mz-gaveteiro__etiqueta .mz-icone { flex: none; width: 15px; height: 15px; color: var(--mz-gav-etiqueta-tinta); }
+.mz-gaveteiro__nome { min-width: 0; font-size: var(--mz-t-texto); font-weight: 700; line-height: 18px; letter-spacing: -0.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* o número estampado: batido na chapa (sombra escura em cima, luz embaixo), algarismo de tabela */
+.mz-gaveteiro__numero {
+  grid-area: numero;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--mz-texto);
+  white-space: nowrap;
+  text-shadow: 0 -1px 0 var(--mz-gav-labio), 0 1px 0 var(--mz-gav-luz);
+}
+.mz-gaveteiro__numero small { font-size: var(--mz-t-nota); font-weight: 600; letter-spacing: 0; color: var(--mz-texto-2); }
+.mz-gaveteiro__numero { text-align: right; }
+
+.mz-gaveteiro__estado { grid-area: estado; min-width: 0; padding-left: 3px; font-size: var(--mz-t-nota); line-height: 16px; color: var(--mz-texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mz-gaveteiro__estado b { font-weight: 650; color: var(--mz-texto); }
+.mz-gaveteiro__estado em { font-style: normal; font-weight: 650; color: var(--mz-laranja-texto); }
+/* motor ligado é verde (a lâmpada do rack); laranja é só o que está na bancada */
+.mz-gaveteiro__frente[data-lugar='motores'] .mz-gaveteiro__estado em { color: var(--mz-ok); }
+.mz-gaveteiro__estado--falta { color: var(--mz-erro); font-weight: 600; }
+
+/* a alça: uma barra de alumínio presa por dois pés, no meio do pé da frente. Barra redonda (luz em
+   cima, meio-tom, sombra embaixo) e a sombra que ela joga na chapa; curta e centrada: não pode ler
+   como barra de progresso. */
+.mz-gaveteiro__puxador {
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 72px;
+  height: 14px;
+  margin-left: -36px;
+  /* os dois pés, mais escuros, presos na chapa e saindo pra fora da barra */
+  background:
+    linear-gradient(color-mix(in srgb, var(--mz-gav-alca) 55%, var(--mz-grafite-0)), color-mix(in srgb, var(--mz-gav-alca) 28%, var(--mz-grafite-0))) left / 7px 100% no-repeat,
+    linear-gradient(color-mix(in srgb, var(--mz-gav-alca) 55%, var(--mz-grafite-0)), color-mix(in srgb, var(--mz-gav-alca) 28%, var(--mz-grafite-0))) right / 7px 100% no-repeat;
+}
+/* a barra, por cima dos pés */
+.mz-gaveteiro__puxador::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: 2px;
+  height: 9px;
+  background: linear-gradient(180deg,
+    var(--mz-gav-alca-luz) 0 1px,
+    color-mix(in srgb, var(--mz-gav-alca) 70%, var(--mz-gav-alca-luz)) 1px 3px,
+    var(--mz-gav-alca) 3px 6px,
+    color-mix(in srgb, var(--mz-gav-alca) 55%, var(--mz-grafite-0)) 6px);
+  box-shadow: 0 1px 0 var(--mz-gav-alca-sombra), 0 4px 3px -1px var(--mz-gav-alca-sombra);
+}
+/* o brilho da mão chegando: uma camada que só muda de opacidade */
+.mz-gaveteiro__puxador::after {
+  content: '';
+  position: absolute;
+  inset: 2px 2px auto;
+  height: 3px;
+  background: var(--mz-gav-alca-luz);
+  opacity: 0;
+  transition: opacity var(--mz-d-curta) ease-out;
+}
+
+/* painel estreito (até 280 px): a linha de estado quebra em até duas linhas em vez de cortar no
+   meio da frase, e o que o número conta ("folhas", "ligados") desce pra baixo dele */
+@container painel (max-width: 280px) {
+  .mz-gaveteiro__estado { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+  .mz-gaveteiro__conta { display: block; margin-top: 2px; }
+}
+/* abaixo de 260 px, "Ferramentas" e "17 ferramentas" não cabem lado a lado com o emblema: o
+   emblema sai do porta-etiqueta (o nome nunca é cortado) */
+@container painel (max-width: 259px) {
+  .mz-gaveteiro__etiqueta .mz-icone { display: none; }
+  .mz-gaveteiro__etiqueta { padding-inline: 8px; }
+}
+
+/* ── a gaveta aberta: ocupa o painel inteiro, com Fechar e Esc ──────
+   <section class="mz-lugar [mz-lugar--fechando]">
+     <header class="mz-lugar__topo"><button aria-label="Fechar a gaveta (Esc)"/><h2 class="mz-lugar__titulo"/><span class="mz-lugar__dado"/></header>
+     <div class="mz-lugar__corpo"> … (ferramentas.css, planta.css, motores.css) </div>
+   </section>
+   Abrir: sobe de onde a frente estava (o componente mede). Fechar: o espelho de abrir, o mesmo
+   caminho de volta até a frente (--empurrando, feito no componente); sem a frente medida, desce e
+   some (--fechando). */
+.mz-lugar { display: flex; flex-direction: column; min-width: 0; }
+.mz-lugar__topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-left: -6px;
+  border-bottom: 1px solid var(--mz-fio-forte);
+}
+.mz-lugar__titulo { flex: 1; min-width: 0; font-size: 15px; font-weight: 650; line-height: 1.2; color: var(--mz-texto); }
+.mz-lugar__dado { flex: none; font-size: var(--mz-t-nota); font-weight: 650; font-variant-numeric: tabular-nums; color: var(--mz-texto-2); white-space: nowrap; }
+/* no painel estreito o título e o dado não cabem lado a lado: fica o número, sai o que ele conta */
+@container painel (max-width: 280px) {
+  .mz-lugar__conta { display: none; }
+}
+.mz-lugar__corpo { padding: 16px 0 24px; min-width: 0; }
+.mz-lugar--fechando { animation: mz-gaveta-fecha var(--mz-d-gaveta) var(--mz-entra) both; pointer-events: none; }
+.mz-lugar--empurrando { pointer-events: none; }
+@keyframes mz-gaveta-fecha { to { opacity: 0; transform: translateY(28px); } }
+
+/* ── alto contraste: cada frente vira contorno de 1 px; a alça, um fio ── */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-gaveteiro {
+  box-shadow: none;
+  gap: 6px;
+  padding-inline: 0;
+}
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-gaveteiro::after { display: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-gaveteiro__frente { box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-gaveteiro__frente:hover { box-shadow: inset 0 0 0 1px var(--mz-hc-ativa); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-gaveteiro__frente:focus-visible { outline-color: var(--mz-hc-ativa); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-gaveteiro__etiqueta { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-gaveteiro__numero { text-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-gaveteiro__puxador { background: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-gaveteiro__puxador::before { height: 2px; background: var(--mz-hc-borda); box-shadow: none; }
+@media (forced-colors: active) {
+  .mz-gaveteiro { box-shadow: none; background: Canvas; }
+  .mz-gaveteiro::after { display: none; }
+  .mz-gaveteiro__frente { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; }
+  .mz-gaveteiro__etiqueta { border: 1px solid ButtonText; box-shadow: none; background: ButtonFace; }
+  .mz-gaveteiro__puxador { forced-color-adjust: none; background: ButtonText; box-shadow: none; height: 2px; }
+  .mz-gaveteiro__puxador::before,
+  .mz-gaveteiro__puxador::after { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mz-gaveteiro__frente { transition: none; }
+  .mz-gaveteiro__frente:hover,
+  .mz-gaveteiro__frente:active { transform: none; }
+  .mz-lugar--fechando { animation: none; }
+}
+body.vscode-reduce-motion .mz-gaveteiro__frente { transition: none; }
+body.vscode-reduce-motion .mz-gaveteiro__frente:is(:hover, :active) { transform: none; }
+body.vscode-reduce-motion .mz-lugar--fechando { animation: none; }

@@ -1,7 +1,7 @@
 // O coração do host: guarda o estado (workspace, skills, agentes, configuração),
 // manda fotos completas pras webviews e executa as intenções que elas mandam.
 import { readFileSync } from 'node:fs'
-import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, realpath, rm, stat, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -13,7 +13,9 @@ import { lerModelosCodex } from './agentes/codex'
 import { limparCacheBinarios, rodarCurto } from './agentes/processo'
 import type { Agente, ContextoAgente, RequisicaoExecucao, Shell } from './agentes/tipos'
 import { type ExecucaoManager, type Preparo } from './execucoes'
+import { comoAbrir, dentroDaRaiz } from './nucleo/arquivos'
 import { lerCatalogo } from './nucleo/catalogo'
+import { cobrancaDe, mensagemValida, quemFazOEnvio } from './nucleo/envio'
 import { lerWorkspace, workspaceSemPasta } from './nucleo/memoria'
 import { prepararPedido } from './nucleo/pedido'
 import type {
@@ -35,7 +37,11 @@ const CACHE_AGENTES_MS = 60_000
 
 export type Destinos = {
   painel: { postar(m: ParaWebview): void; readonly visivel: boolean }
-  console: { postar(m: ParaWebview): void; mostrar(id?: string, preservarFoco?: boolean): void }
+  /**
+   * `recarregar` false: a execução é nova e a interface do console já vai pra ela sozinha
+   * (a mensagem `execucao` chegou antes); o host só traz o console pra frente.
+   */
+  console: { postar(m: ParaWebview): void; mostrar(id?: string, preservarFoco?: boolean, recarregar?: boolean): void }
 }
 
 function mensagemDeErro(erro: unknown): string {
@@ -200,6 +206,16 @@ export class Host implements vscode.Disposable {
     this.destinos?.console.postar(mensagem)
   }
 
+  /**
+   * O console mostrou a OS `id` à vista. Se ela já saiu da bancada, a pessoa viu o desfecho: o painel
+   * tira a OS do "pronta, pode buscar" (ninguém busca o que já está na frente).
+   */
+  vistoNoConsole(id: string): void {
+    const execucao = this.execucoes.buscar(id)
+    if (execucao === undefined || execucao.estado === 'rodando') return
+    this.destinos?.painel.postar({ tipo: 'visto', id })
+  }
+
   /** Manda a foto completa pras duas webviews e avisa a barra de status. */
   enviarEstado(): void {
     this.postar({ tipo: 'estado', estado: this.estado() })
@@ -212,7 +228,7 @@ export class Host implements vscode.Disposable {
 
   /** Erro curto: notificação do editor e aviso na interface. */
   erro(texto: string): void {
-    void vscode.window.showErrorMessage(`MazyOS: ${texto}`)
+    void vscode.window.showErrorMessage(texto)
     this.avisar(texto, 'erro')
   }
 
@@ -263,7 +279,7 @@ export class Host implements vscode.Disposable {
         agente.modelos(ctx, deteccao.binario).catch(() => []),
         this.chave(id),
       ])
-      info.auth = chave !== undefined ? { estado: 'conectado', metodo: 'chave', detalhe: 'Chave da API' } : auth
+      info.auth = chave !== undefined ? { estado: 'conectado', metodo: 'chave', detalhe: id === 'claude' ? 'Chave da Anthropic' : 'Chave da OpenAI' } : auth
       info.modelos = modelos
     } catch {
       info.auth = { estado: 'desconectado' }
@@ -284,6 +300,9 @@ export class Host implements vscode.Disposable {
   // Mensagens das webviews
 
   async tratar(mensagem: ParaExtensao): Promise<void> {
+    // A interface é nossa, mas o que chega pelo canal é conferido: campo que vira caminho,
+    // endereço ou comando tem de ser texto.
+    if (!mensagemValida(mensagem)) return
     try {
       await this.tratarSemProteger(mensagem)
     } catch (erro) {
@@ -304,7 +323,7 @@ export class Host implements vscode.Disposable {
         await this.conversar('instalar')
         return
       case 'rodar':
-        await this.rodar(m.pedido, m.skill)
+        await this.rodar(m.pedido, m.skill, { agente: m.agente, modelo: m.modelo })
         return
       case 'conversar':
         await this.conversar(m.skill)
@@ -319,7 +338,7 @@ export class Host implements vscode.Disposable {
         this.destinos?.console.mostrar(m.id ?? this.execucoes.lista()[0]?.id, false)
         return
       case 'abrirArquivo':
-        await this.abrirArquivo(m.caminho)
+        await this.abrirArquivo(m.caminho, m.modo)
         return
       case 'abrirPasta':
         await this.abrirPasta(m.caminho)
@@ -357,7 +376,8 @@ export class Host implements vscode.Disposable {
         const raiz = this.exigirRaiz()
         if (raiz === undefined) return
         const salvo = await this.execucoes.salvarSaida(m.id, raiz)
-        this.avisar(`Salvo em ${salvo}.`, 'ok')
+        // A pasta como a pessoa vê no Finder ("na pasta saidas"), e o nome pra achar o arquivo.
+        this.avisar(`Guardado na pasta ${path.posix.dirname(salvo)}: ${path.posix.basename(salvo)}.`, 'ok')
         return
       }
       case 'configurar':
@@ -412,7 +432,7 @@ export class Host implements vscode.Disposable {
 
   private exigirRaiz(): string | undefined {
     const raiz = this.raiz
-    if (raiz === null) this.erro('Abra a pasta do seu negócio no editor antes (Arquivo > Abrir pasta).')
+    if (raiz === null) this.erro('Primeiro abre a pasta do seu negócio (Arquivo > Abrir pasta).')
     return raiz ?? undefined
   }
 
@@ -424,12 +444,12 @@ export class Host implements vscode.Disposable {
       info = this.agentes[id]
     }
     if (!info.instalado || info.binario === undefined) {
-      const instalar = 'Instalar'
+      const instalar = `Instalar o ${info.nome}`
       const escolha = await vscode.window.showWarningMessage(
-        `MazyOS: o ${info.nome} não está instalado neste computador.`,
+        `Falta instalar o ${info.nome} neste computador: sem ele, o motor ${MARCAS[id].marca} não liga.`,
         instalar,
       )
-      this.avisar(`O ${info.nome} não está instalado.`, 'erro')
+      this.avisar(`Falta instalar o ${info.nome}.`, 'erro')
       if (escolha === instalar) await this.instalarAgente(id)
       return undefined
     }
@@ -468,27 +488,46 @@ export class Host implements vscode.Disposable {
     }
   }
 
-  /** Roda um pedido (com ou sem skill). Skill de modo `conversa` abre o terminal. */
-  async rodar(pedido: string, skillPedida?: string): Promise<Execucao | undefined> {
+  /** Como a conta do agente está ligada agora, pra gravar na execução que começa. */
+  private async cobranca(id: AgenteId): Promise<Execucao['cobranca']> {
+    return cobrancaDe(this.agentes[id].auth, (await this.chave(id)) !== undefined)
+  }
+
+  /**
+   * Roda um pedido (com ou sem skill). Skill de modo `conversa` abre o terminal. `so` traz o
+   * agente e o modelo que valem só pra este envio; sem eles, o padrão da casa.
+   */
+  async rodar(
+    pedido: string,
+    skillPedida?: string,
+    so: { agente?: AgenteId; modelo?: string | null } = {},
+  ): Promise<Execucao | undefined> {
     const raiz = this.exigirRaiz()
     if (raiz === undefined) return undefined
     const skill = skillPedida !== undefined && skillPedida.trim() !== '' ? skillPedida.trim() : undefined
     const meta = skill !== undefined ? this.skills.find(s => s.nome === skill) : undefined
-    if (skill !== undefined && meta === undefined) throw new Error(`A skill "${skill}" não existe.`)
+    if (skill !== undefined && meta === undefined) throw new Error(`A ferramenta "${skill}" não está no gaveteiro.`)
     if (meta?.modo === 'conversa') {
       await this.conversar(meta.nome, pedido)
       return undefined
     }
     if (pedido.trim() === '' && skill === undefined) {
-      this.avisar('Escreva o que você precisa antes de pedir.', 'info')
+      this.avisar('Qual é o serviço? Escreve o que você precisa antes de abrir a OS.', 'info')
       return undefined
     }
-    const id = this.config().agente
+    const { agente: id, modelo } = quemFazOEnvio(so, this.config().agente, agente => this.modeloDe(agente))
     const pronto = await this.agentePronto(id)
     if (pronto === undefined) return undefined
 
     const execucao = this.execucoes.iniciar(
-      { agente: id, modelo: this.modeloDe(id) ?? undefined, skill: meta?.nome, pedido },
+      {
+        agente: id,
+        modelo: modelo ?? undefined,
+        skill: meta?.nome,
+        pedido,
+        cobranca: await this.cobranca(id),
+        pasta: raiz,
+      },
       async () => {
         const { prompt } = await prepararPedido({
           raiz,
@@ -498,10 +537,10 @@ export class Host implements vscode.Disposable {
           pedido,
           modo: 'tarefa',
         })
-        return this.preparo(pronto.agente, await this.requisicao(id, pronto.binario, prompt, raiz))
+        return this.preparo(pronto.agente, await this.requisicao(id, pronto.binario, prompt, raiz, undefined, modelo))
       },
     )
-    if (this.config().abrirConsoleAoRodar) this.destinos?.console.mostrar(execucao.id)
+    if (this.config().abrirConsoleAoRodar) this.destinos?.console.mostrar(execucao.id, true, false)
     return execucao
   }
 
@@ -510,7 +549,7 @@ export class Host implements vscode.Disposable {
     const raiz = this.exigirRaiz()
     if (raiz === undefined) return
     const anterior = this.execucoes.buscar(id)
-    if (anterior === undefined) throw new Error('Essa execução não está mais no histórico.')
+    if (anterior === undefined) throw new Error('Essa OS não está mais no histórico.')
     if (pedido.trim() === '') return
     const pronto = await this.agentePronto(anterior.agente)
     if (pronto === undefined) return
@@ -523,6 +562,9 @@ export class Host implements vscode.Disposable {
         skill: anterior.skill,
         pedido,
         sessao: retoma ? anterior.sessao : undefined,
+        continuaDe: anterior.id,
+        cobranca: await this.cobranca(anterior.agente),
+        pasta: raiz,
       },
       async () => {
         let prompt = pedido
@@ -535,7 +577,7 @@ export class Host implements vscode.Disposable {
             pedido: [
               'Continuação de uma conversa anterior.',
               '',
-              `Pedido anterior: ${anterior.pedido}`,
+              `Serviço anterior: ${anterior.pedido}`,
               '',
               `Sua resposta anterior:\n${anterior.resposta ?? '(sem resposta)'}`,
               '',
@@ -557,7 +599,7 @@ export class Host implements vscode.Disposable {
         return this.preparo(pronto.agente, req)
       },
     )
-    if (this.config().abrirConsoleAoRodar) this.destinos?.console.mostrar(execucao.id)
+    if (this.config().abrirConsoleAoRodar) this.destinos?.console.mostrar(execucao.id, true, false)
   }
 
   /** Abre o CLI interativo num terminal com a skill carregada (skills que entrevistam). */
@@ -588,7 +630,7 @@ export class Host implements vscode.Disposable {
         : undefined,
       () => void this.recarregarWorkspace(),
     )
-    this.avisar(`A skill ${meta?.rotulo ?? skill} abriu no terminal com o ${MARCAS[id].nome}.`, 'info')
+    this.avisar(`${meta?.rotulo ?? skill}: a conversa abriu aqui embaixo, no editor, com o motor ${MARCAS[id].marca}. Responde as perguntas por lá.`, 'info')
   }
 
   private async gravarPromptTemporario(prompt: string): Promise<string> {
@@ -627,18 +669,41 @@ export class Host implements vscode.Disposable {
   // -------------------------------------------------------------------------
   // Arquivos
 
-  private resolver(caminho: string): string | undefined {
-    if (path.isAbsolute(caminho)) return caminho
+  /**
+   * O caminho absoluto, só se ele fica dentro da pasta do negócio (link da resposta do agente é
+   * texto influenciável: não abre `~/.ssh` nem a pasta de outro cliente). Avisa e devolve
+   * undefined quando não dá.
+   */
+  private async resolver(caminho: string): Promise<string | undefined> {
     const raiz = this.raiz
-    return raiz === null ? undefined : path.join(raiz, caminho)
+    if (raiz === null) {
+      this.erro('Abre uma pasta no editor antes.')
+      return undefined
+    }
+    const alvo = dentroDaRaiz(raiz, caminho)
+    // Atalho (link simbólico) que aponta pra fora também não vale.
+    const real = alvo === undefined ? undefined : await realpath(alvo).catch(() => alvo)
+    const raizReal = await realpath(raiz).catch(() => raiz)
+    if (alvo === undefined || real === undefined || dentroDaRaiz(raizReal, real) === undefined) {
+      this.erro('Esse caminho fica fora da pasta do negócio.')
+      return undefined
+    }
+    return alvo
   }
 
-  async abrirArquivo(caminho: string): Promise<void> {
-    const alvo = this.resolver(caminho)
-    if (alvo === undefined) {
-      this.erro('Abra uma pasta no editor antes.')
-      return
+  /** Mostra no gerenciador de arquivos do sistema (Finder, Explorador); sem ele, no do editor. */
+  private async mostrarNoSistema(uri: vscode.Uri): Promise<void> {
+    try {
+      await vscode.commands.executeCommand('revealFileInOS', uri)
+    } catch {
+      await vscode.commands.executeCommand('revealInExplorer', uri)
     }
+  }
+
+  /** `modo` 'ver' (o padrão) abre do jeito de quem vai usar; 'editar', no editor de texto. */
+  async abrirArquivo(caminho: string, modo: 'ver' | 'editar' = 'ver'): Promise<void> {
+    const alvo = await this.resolver(caminho)
+    if (alvo === undefined) return
     const s = await stat(alvo).catch(() => undefined)
     if (s === undefined) {
       this.erro(`${caminho} não existe.`)
@@ -646,33 +711,48 @@ export class Host implements vscode.Disposable {
     }
     const uri = vscode.Uri.file(alvo)
     if (s.isDirectory()) {
-      await vscode.commands.executeCommand('revealInExplorer', uri)
+      if (modo === 'ver') await this.mostrarNoSistema(uri)
+      else await vscode.commands.executeCommand('revealInExplorer', uri)
       return
+    }
+    switch (comoAbrir(alvo, modo)) {
+      case 'navegador':
+      case 'programa':
+        // No editor remoto (ou sem programa pra esse tipo) o sistema recusa: cai no editor.
+        if (await vscode.env.openExternal(uri).then(ok => ok, () => false)) return
+        break
+      case 'previa-markdown':
+        try {
+          await vscode.commands.executeCommand('markdown.showPreview', uri)
+          return
+        } catch {
+          break
+        }
+      case 'editor':
+        break
     }
     await vscode.commands.executeCommand('vscode.open', uri, { preview: false })
   }
 
+  /** Mostra a pasta no gerenciador de arquivos do sistema. */
   async abrirPasta(caminho: string): Promise<void> {
-    const alvo = this.resolver(caminho)
-    if (alvo === undefined) {
-      this.erro('Abra uma pasta no editor antes.')
-      return
-    }
+    const alvo = await this.resolver(caminho)
+    if (alvo === undefined) return
     const s = await stat(alvo).catch(() => undefined)
     if (s === undefined) {
-      this.avisar(`A pasta ${caminho} ainda não existe.`, 'info')
+      this.avisar(`A pasta ${caminho.replace(/[\\/]+$/, '')} ainda não existe.`, 'info')
       return
     }
-    await vscode.commands.executeCommand('revealInExplorer', vscode.Uri.file(alvo))
+    await this.mostrarNoSistema(vscode.Uri.file(alvo))
   }
 
   async abrirMemoria(): Promise<void> {
     const raiz = this.exigirRaiz()
     if (raiz === undefined) return
     if (!this.workspace.instalado) {
-      const ligar = 'Ligar o MazyOS aqui'
+      const ligar = 'Abrir a oficina'
       const escolha = await vscode.window.showInformationMessage(
-        'MazyOS: esta pasta ainda não tem a memória do negócio (_memoria/).',
+        'A oficina tá fechada nesta pasta: ainda não tem a planta da casa. Antes da primeira OS, o Mazy conhece a casa e desenha a planta numa conversa.',
         ligar,
       )
       if (escolha === ligar) await this.conversar('instalar')
@@ -683,7 +763,7 @@ export class Host implements vscode.Disposable {
       const documento = await vscode.workspace.openTextDocument(vscode.Uri.file(path.join(raiz, arquivo.caminho)))
       await vscode.window.showTextDocument(documento, { preview: false, preserveFocus: true })
     }
-    if (existentes.length === 0) this.avisar('Nenhum arquivo de memória encontrado.', 'info')
+    if (existentes.length === 0) this.avisar('A planta da casa ainda não tem nenhuma folha nesta pasta.', 'info')
   }
 
   // -------------------------------------------------------------------------
@@ -699,10 +779,10 @@ export class Host implements vscode.Disposable {
     )
     if (id === 'antigravity') {
       void vscode.window.showInformationMessage(
-        'MazyOS: o Antigravity abre o login da conta Google no navegador quando o agy começa. Depois de entrar, feche o agy (/quit) e o MazyOS confere a conta.',
+        'O login da conta Google abre no navegador. Entrou? Fecha a janela do Antigravity aqui embaixo, no editor, que o MazyOS confere o motor.',
       )
     } else {
-      this.avisar(`Siga o login do ${MARCAS[id].nome} no terminal. Quando terminar, feche o terminal.`, 'info')
+      this.avisar(`O login do motor ${MARCAS[id].marca} abriu aqui embaixo, no editor. Terminou? Fecha essa janela que o MazyOS confere o motor.`, 'info')
     }
   }
 
@@ -712,7 +792,7 @@ export class Host implements vscode.Disposable {
     const spec = pronto.agente.comandoLogout(pronto.binario)
     if (spec === null) {
       void vscode.window.showInformationMessage(
-        'MazyOS: no Antigravity, a saída da conta é pelo comando /logout dentro do agy.',
+        'Pra sair da conta do Antigravity, escreve /logout na janela dele aqui embaixo, no editor, e aperta Enter.',
       )
       this.abrirTerminal('MazyOS · Antigravity', pronto.agente.comandoLogin(pronto.binario, shellDoTerminal()), this.raiz ?? undefined, undefined, () =>
         void this.recarregarAgentes(true),
@@ -721,45 +801,45 @@ export class Host implements vscode.Disposable {
     }
     const r = await rodarCurto(spec, 15_000)
     await this.recarregarAgentes(true)
-    if (r.codigo === 0) this.avisar(`Você saiu da conta do ${MARCAS[id].nome}.`, 'ok')
-    else this.erro(`Não deu pra sair da conta do ${MARCAS[id].nome}.`)
+    if (r.codigo === 0) this.avisar(`Você saiu da conta do ${MARCAS[id].marca}.`, 'ok')
+    else this.erro(`Não deu pra sair da conta do ${MARCAS[id].marca}.`)
   }
 
   async definirChave(id: AgenteId): Promise<void> {
     const agente = AGENTES[id]
     if (!agente.aceitaChave) {
       void vscode.window.showInformationMessage(
-        'MazyOS: o Antigravity usa o login da conta Google e não aceita chave de API.',
+        'O Antigravity entra pela conta Google e não aceita chave.',
       )
       return
     }
     const fabricante = id === 'claude' ? 'da Anthropic (começa com sk-ant-)' : 'da OpenAI (começa com sk-)'
     const chave = await vscode.window.showInputBox({
-      title: `Chave de API pro ${agente.nome}`,
-      prompt: `Cole a chave da API ${fabricante}. Ela fica no cofre do editor e só entra no processo do ${agente.nome}.`,
+      title: `Chave do motor ${MARCAS[id].marca}`,
+      prompt: `Cola a chave ${fabricante}. Ela fica guardada no cofre do editor e só o motor ${MARCAS[id].marca} usa.`,
       password: true,
       ignoreFocusOut: true,
-      validateInput: valor => (valor.trim() === '' ? 'A chave não pode ficar vazia.' : undefined),
+      validateInput: valor => (valor.trim() === '' ? 'Cola a chave antes de dar Enter.' : undefined),
     })
     if (chave === undefined) return
     await this.contexto.secrets.store(`mazyos.chave.${id}`, chave.trim())
     await this.verificarAgente(id)
     this.enviarEstado()
-    this.avisar(`Chave do ${agente.nome} guardada no cofre do editor.`, 'ok')
+    this.avisar(`Chave do ${MARCAS[id].marca} guardada no cofre do editor.`, 'ok')
   }
 
   async removerChave(id: AgenteId): Promise<void> {
     await this.contexto.secrets.delete(`mazyos.chave.${id}`)
     await this.verificarAgente(id)
     this.enviarEstado()
-    this.avisar(`Chave do ${AGENTES[id].nome} removida.`, 'ok')
+    this.avisar(`Chave do ${MARCAS[id].marca} removida.`, 'ok')
   }
 
   async instalarAgente(id: AgenteId): Promise<void> {
     const agente = AGENTES[id]
     if (/^https?:/i.test(agente.comandoInstalar)) {
       await vscode.env.openExternal(vscode.Uri.parse(agente.comandoInstalar))
-      this.avisar(`Baixe o ${agente.nome} pelo instalador oficial e depois clique em Recarregar.`, 'info')
+      this.avisar(`Baixa o ${agente.nome} pelo instalador oficial. Instalou? Clica em conferir (as duas setas), no topo da oficina.`, 'info')
       return
     }
     this.abrirTerminal(`MazyOS · instalar o ${agente.nome}`, agente.comandoInstalar, this.raiz ?? undefined, undefined, () =>

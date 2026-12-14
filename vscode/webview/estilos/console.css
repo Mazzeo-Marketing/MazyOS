@@ -1,498 +1,1150 @@
-/* O console do Mazy: uma página de leitura. */
+/* O console do Mazy (dono: console). Aba de 600 a 1400 px, uma OS por vez, na altura da janela.
+
+   <main class="mz-console mz-console--rodando|pronto|voltou|cancelado|vazio [--chamada] [--com-bancada]">
+     <header class="mz-console__topo"> letreiro · quadro de OS · Abrir OS </header>
+     .mz-aparelho (o aparelho de LED: grande na bancada, faixa no resto, livre no vazio)
+     <div class="mz-console__meio --bancada|--lendo|--abrir|--porta">   rola por dentro
+       --bancada (na bancada, parado): .mz-folhas | .mz-parou  +  .mz-console__maquina (a leitura)
+       --lendo (pronto, pane): .mz-console__resposta | .mz-pane  +  .mz-console__lado (a plaqueta)
+     </div>
+     <section class="mz-console__bancada">  .mz-console__mazy · .mz-console__prateleira · .mz-console__ajuste </section>
+   </main>  ::after = o tampo de aço da bancada, de lado a lado da janela
+
+   A bancada do pé é o móvel de verdade: o Mazy em pé atrás do tampo, e em cima dele a prateleira e
+   a unidade de ajuste, assentadas na mesma linha. O tampo (superfície, quina com o fio de luz,
+   frente com espessura, lábio) atravessa a janela inteira, por baixo de tudo.
+   Abaixo de 700 px a página volta a rolar inteira e nada fica com vão.
+   Pouca altura (até 820 px): a bancada encolhe pra resposta ficar com mais da metade da tela. */
 
 .mz-console {
-  container-type: inline-size;
-  height: 100vh;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  background: var(--mz-fundo-editor);
-}
-
-.mz-console-barra {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mz-3);
-  min-height: 42px;
-  padding: 6px 16px;
-  border-bottom: 1px solid var(--mz-linha-fina);
-}
-.mz-console-nome {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--mz-t-2);
-  font-weight: 600;
-  color: var(--mz-fg-calado);
-}
-
-.mz-console-corpo {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 0;
-}
-
-.mz-console-carregando {
-  display: grid;
-  gap: 12px;
-  padding: 48px 24px;
-}
-
-/* Lista lateral de execuções (só no console largo) */
-.mz-trilho {
-  display: none;
-  overflow-y: auto;
-  padding: 16px 10px;
-  border-right: 1px solid var(--mz-linha-fina);
-  background: color-mix(in oklab, var(--mz-fundo-editor) 94%, var(--mz-quente));
-}
-.mz-trilho-titulo {
-  margin: 2px 8px 12px;
-  font-family: var(--mz-serifa);
-  font-weight: 400;
-  font-size: var(--mz-s-2);
-  line-height: 1;
-}
-.mz-trilho ol {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 2px;
-}
-.mz-trilho-item {
+  --mz-console-pad: 32px;
+  --mz-console-quina: 4px;            /* a face de cima do tampo: a quina iluminada */
+  --mz-console-frente: 38px;          /* o tampo do pé: a quina (4) e a face da frente (34) */
+  --mz-console-pes: 24px;             /* o vão embaixo do tampo: os pés de aço descem até o chão */
+  --mz-console-pe-w: 20px;            /* a largura de cada pé */
+  --mz-folhas-w: 320px;               /* a coluna das folhas da planta e do parado */
+  --mz-console-leitura-w: 720px;      /* a chapa da leitura no console */
+  --mz-console-mazy: 136px;
+  container: console / inline-size;
   position: relative;
   display: grid;
-  gap: 3px;
-  width: 100%;
-  padding: 8px 10px 8px 12px;
-  border-radius: var(--mz-r-3);
-  text-align: left;
-  transition: background var(--mz-rapido) var(--mz-curva);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  height: 100vh;
+  height: 100dvh;
+  padding: 0 var(--mz-console-pad) 20px;
+  overflow: hidden;
 }
-.mz-trilho-item:hover {
-  background: var(--mz-realce);
+.mz-console > * { width: 100%; max-width: 1240px; margin-inline: auto; min-width: 0; }
+.mz-console--com-bancada { padding-bottom: calc(var(--mz-console-frente) + var(--mz-console-pes)); }
+
+/* ── a bancada do pé: um móvel de aço ─────────────────────────────
+   A mesma bancada do painel (tokens --mz-bancada-*): aço dobrado e maciço. Em cima, a face de cima
+   vista de quina (4 px, acesa pela luz que vem de cima: o fio mais claro da tela fora do aparelho);
+   logo embaixo, a dobra (o fio escuro onde a chapa vira pra baixo); a face da frente de 34 px,
+   mais clara no alto (a luz bate) e escurecendo até o lábio. O tampo tem pontas: termina na margem
+   do console, com a quina arredondada da chapa dobrada, e fica em pé sobre dois pés de aço que
+   descem até o fim da janela, com a sombra deles e a do tampo no chão. O que está em cima dele
+   joga sombra de contato na quina.
+   --mz-tampo-ponta: onde o tampo termina (um tico pra fora da coluna do conteúdo, nunca na borda). */
+.mz-console--com-bancada {
+  --mz-tampo-ponta: max(10px, calc(var(--mz-console-pad) - 14px), calc((100% - 1240px) / 2 - 14px));
 }
-.mz-trilho-item[aria-current] {
-  background: var(--mz-elevado-2);
-  box-shadow: var(--mz-sombra-1);
-}
-.mz-trilho-item::before {
+.mz-console--com-bancada::after {
   content: '';
   position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--mz-tinta);
-  opacity: 0;
-  transition: opacity var(--mz-rapido) var(--mz-curva);
+  z-index: 0;
+  left: var(--mz-tampo-ponta);
+  right: var(--mz-tampo-ponta);
+  bottom: var(--mz-console-pes);
+  height: var(--mz-console-frente);
+  pointer-events: none;
+  /* a chapa dobrada: as pontas arredondam na quina e na frente */
+  border-radius: 5px 5px 3px 3px;
+  /* a sombra que o tampo joga pra baixo: um degrau curto e duro e o esfumado no vão dos pés */
+  box-shadow:
+    0 2px 0 var(--mz-tampo-sombra),
+    0 10px 14px -6px var(--mz-tampo-sombra);
+  /* o mesmo desenho de .mz-bancada__tampo (bancada.css), camada por camada: a quina, o veio do dia
+     e a frente com o lábio da dobra embaixo. */
+  background:
+    /* a quina: o fio de luz da dobra e a curva que desce pra frente */
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--mz-bancada-quina) 70%, var(--mz-aluminio-100)) 0 1px,
+      var(--mz-bancada-quina) 1px,
+      color-mix(in srgb, var(--mz-bancada-quina) 45%, var(--mz-bancada-frente)) var(--mz-console-quina),
+      transparent var(--mz-console-quina)
+    ),
+    /* de dia, o escovado da frente (à noite, nada: aço pintado) */
+    var(--mz-tampo-veio),
+    /* a frente: a luz de cima esmorece até o pé; embaixo, o lábio da dobra pra dentro */
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--mz-bancada-frente) 90%, var(--mz-bancada-quina)) var(--mz-console-quina),
+      var(--mz-bancada-frente) 30%,
+      color-mix(in srgb, var(--mz-bancada-frente) 88%, var(--mz-grafite-0)) calc(100% - 3px),
+      color-mix(in srgb, var(--mz-bancada-frente) 45%, var(--mz-grafite-0)) calc(100% - 3px) calc(100% - 1px),
+      var(--mz-bancada-borda) calc(100% - 1px)
+    );
 }
-.mz-trilho-item[aria-current]::before {
-  opacity: 1;
-}
-.mz-trilho-item-titulo {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12.5px;
-  font-weight: 500;
-}
-.mz-trilho-item-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--mz-t-1);
-  color: var(--mz-fg-calado);
-  font-variant-numeric: tabular-nums;
-}
-.mz-trilho-item-quando {
-  margin-left: auto;
-}
-
-@container (min-width: 820px) {
-  /* Só vira duas colunas quando a lista lateral existe (2+ execuções). */
-  .mz-console-corpo:has(.mz-trilho) {
-    grid-template-columns: 240px minmax(0, 1fr);
-  }
-  .mz-trilho {
-    display: block;
-  }
-  .mz-seletor {
-    display: none;
-  }
-}
-
-/* Seletor de execução (console estreito) */
-.mz-seletor {
-  position: relative;
-}
-.mz-seletor-botao {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding: 4px 10px;
-  border-radius: var(--mz-r-2);
-  border: 1px solid var(--mz-linha-fina);
-  font-size: var(--mz-t-2);
-  color: var(--mz-fg-calado);
-  transition: background var(--mz-rapido) var(--mz-curva);
-}
-.mz-seletor-botao:hover,
-.mz-seletor-botao[aria-expanded='true'] {
-  background: var(--mz-realce);
-  color: var(--mz-fg);
-}
-.mz-seletor-lista {
+/* os pés: dois montantes de aço dobrado (a face acesa à esquerda, a sombra à direita), recuados das
+   pontas, do tampo até o chão; embaixo de cada um a sombra de contato, e a do tampo inteiro no chão */
+.mz-console--com-bancada::before {
+  --mz-pe-recuo: clamp(18px, 5%, 64px);
+  --mz-pe: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--mz-bancada-quina) 40%, var(--mz-bancada-frente)) 0 2px,
+    var(--mz-bancada-frente) 2px,
+    color-mix(in srgb, var(--mz-bancada-frente) 70%, var(--mz-grafite-0)) calc(100% - 3px),
+    var(--mz-bancada-borda) calc(100% - 1px)
+  );
+  content: '';
   position: absolute;
-  right: 0;
-  top: calc(100% + 6px);
-  z-index: 20;
-  width: min(340px, calc(100vw - 32px));
-  max-height: 60vh;
-  overflow-y: auto;
-  margin: 0;
-  padding: 4px;
-  list-style: none;
-  border-radius: var(--mz-r-3);
-  background: var(--vscode-menu-background, var(--mz-elevado-2));
-  color: var(--vscode-menu-foreground, var(--mz-fg));
-  border: 1px solid var(--vscode-menu-border, var(--mz-linha-fina));
-  box-shadow: var(--mz-sombra-3);
-  animation: mz-entra var(--mz-rapido) var(--mz-curva) both;
+  z-index: 0;
+  left: var(--mz-tampo-ponta);
+  right: var(--mz-tampo-ponta);
+  bottom: 0;
+  height: calc(var(--mz-console-pes) + 2px);
+  pointer-events: none;
+  background:
+    /* a sombra que o pé joga no chão, onde ele pisa */
+    radial-gradient(closest-side, var(--mz-sombra-contato), transparent) var(--mz-pe-recuo) 100% / calc(var(--mz-console-pe-w) * 2.4) 8px no-repeat,
+    radial-gradient(closest-side, var(--mz-sombra-contato), transparent) calc(100% - var(--mz-pe-recuo)) 100% / calc(var(--mz-console-pe-w) * 2.4) 8px no-repeat,
+    /* os dois pés */
+    var(--mz-pe) calc(var(--mz-pe-recuo) + var(--mz-console-pe-w) * 0.7) 0 / var(--mz-console-pe-w) 100% no-repeat,
+    var(--mz-pe) calc(100% - var(--mz-pe-recuo) - var(--mz-console-pe-w) * 0.7) 0 / var(--mz-console-pe-w) 100% no-repeat,
+    /* o vão embaixo do tampo é mais escuro que o chão em volta: a sombra do móvel */
+    linear-gradient(180deg, color-mix(in srgb, var(--mz-tampo-sombra) 70%, transparent), transparent 85%) 0 0 / 100% 100% no-repeat;
 }
-.mz-seletor-lista:focus-visible {
-  outline: none;
-}
-.mz-seletor-opcao {
+
+/* ── o cabeçalho ───────────────────────────────────────────────── */
+.mz-console__topo {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  padding: 6px 10px;
-  border-radius: var(--mz-r-2);
-  font-size: 12.5px;
+  column-gap: 28px;
+  min-height: 84px;
+  padding: 6px 0 4px;
+}
+/* uma assinatura só, em todas as larguras: os olhos à esquerda do nome, em linha */
+.mz-console__topo .mz-letreiro {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  justify-self: start;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 3px;
+}
+.mz-console__topo .mz-letreiro small { grid-column: 2; }
+.mz-console__topo .mz-quadro { align-self: start; padding-top: 6px; }
+.mz-console__topo .mz-quadro::before { left: -14px; right: -14px; }
+
+/* ── o aparelho ───────────────────────────────────────────────── */
+.mz-console > .mz-aparelho { margin-top: 14px; }
+
+/* ══ o meio ══════════════════════════════════════════════════════ */
+.mz-console__meio {
+  position: relative;
+  min-height: 0;
+  margin-top: 18px;
+}
+
+/* na bancada e no parado: a coluna da esquerda (as folhas, ou quem parou) e a leitura presa sob o
+   aparelho, na altura inteira do meio. As duas linhas usam a mesma grade: parar não mexe a leitura. */
+.mz-console__meio--bancada {
+  display: grid;
+  grid-template-columns: minmax(0, var(--mz-folhas-w)) minmax(0, var(--mz-console-leitura-w));
+  grid-template-rows: minmax(0, 1fr);
+  justify-content: center;
+  column-gap: 44px;
+  padding-bottom: 14px;
+  overflow: hidden;
+}
+.mz-console__meio--bancada > :first-child:not(.mz-confirmar),
+.mz-console__meio--bancada > .mz-confirmar + * { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.mz-console__meio--bancada { margin-top: 0; padding-top: 20px; }
+/* parado: quando a coluna não cabe (janela baixa), o pé esmaece como o das folhas: tem mais embaixo */
+.mz-console__meio--bancada > .mz-parou {
+  padding-bottom: 22px;
+  -webkit-mask-image: linear-gradient(180deg, var(--mz-mascara) calc(100% - 22px), transparent);
+  mask-image: linear-gradient(180deg, var(--mz-mascara) calc(100% - 22px), transparent);
+}
+.mz-console__maquina { display: flex; min-width: 0; min-height: 0; }
+/* a chapa vai do aparelho até a bancada: é um módulo preso, não um cartão do tamanho do texto */
+.mz-console__maquina > .mz-leitura { max-width: none; height: 100%; }
+.mz-console__maquina > .mz-leitura > .mz-leitura__chapa { flex: 1 1 auto; }
+/* parado, a máquina não trabalha mais: a chapa tem a altura do que ela leu (o chão embaixo é do Mazy) */
+.mz-console--cancelado .mz-console__maquina { align-self: start; max-height: 100%; }
+.mz-console--cancelado .mz-console__maquina > .mz-leitura { height: auto; }
+.mz-console--cancelado .mz-console__maquina > .mz-leitura > .mz-leitura__chapa { flex: 0 1 auto; }
+
+/* pronto e pane: uma coluna de leitura de 60 a 72 caracteres e a plaqueta no lado; o meio inteiro
+   rola, a plaqueta fica parada no alto do lado. O pé do meio esmaece: tem mais embaixo. */
+.mz-console__meio--lendo {
+  display: grid;
+  grid-template-columns: minmax(0, 68ch) minmax(272px, 340px);
+  justify-content: center;
+  align-items: start;
+  column-gap: 56px;
+  padding: 20px 4px 44px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  font-size: var(--mz-t-leitura);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, var(--mz-mascara) 14px, var(--mz-mascara) calc(100% - 36px), transparent);
+  mask-image: linear-gradient(180deg, transparent 0, var(--mz-mascara) 14px, var(--mz-mascara) calc(100% - 36px), transparent);
+}
+.mz-console__meio--lendo:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: -2px; }
+.mz-console__lado { position: sticky; top: 4px; display: grid; gap: 14px; min-width: 0; }
+.mz-console__maquina-inteira .mz-leitura { max-width: none; }
+
+/* a resposta: a protagonista */
+.mz-console__resposta { min-width: 0; }
+.mz-console__sem-texto { max-width: 52ch; font-size: var(--mz-t-leitura); line-height: 1.55; color: var(--mz-texto-2); }
+
+/* a passagem pra pronto (ou pane): a leitura desce e sai; a resposta e a plaqueta entram */
+.mz-console__saindo {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, var(--mz-folhas-w)) minmax(0, var(--mz-console-leitura-w));
+  justify-content: center;
+  column-gap: 44px;
+  max-height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  animation: mz-console-sai 300ms var(--mz-entra) both;
+}
+@keyframes mz-console-sai { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(36px); } }
+@keyframes mz-console-entra { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes mz-console-lado { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+:is(.mz-console__meio--pronto-agora, .mz-console__meio--pane-agora) > :is(.mz-console__resposta, .mz-pane) { animation: mz-console-entra 460ms var(--mz-sai) 300ms both; }
+:is(.mz-console__meio--pronto-agora, .mz-console__meio--pane-agora) > .mz-console__lado { animation: mz-console-lado 420ms var(--mz-sai) 440ms both; }
+.mz-console__meio--parou-agora > .mz-parou { animation: mz-console-entra 420ms var(--mz-sai) 360ms both; }
+
+/* ── a confirmação de parar: desce do aparelho, embaixo da tecla; o mesmo vidro dele ── */
+.mz-confirmar {
+  --mz-c: var(--mz-chanfro);
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  right: 0;
+  width: min(360px, 100%);
+  padding: 14px 16px 16px;
+  color: var(--mz-visor-texto);
+  background: linear-gradient(180deg, var(--mz-visor-vidro-alto), var(--mz-visor-vidro));
+  clip-path: polygon(var(--mz-c) 0, calc(100% - var(--mz-c)) 0, 100% var(--mz-c), 100% calc(100% - var(--mz-c)), calc(100% - var(--mz-c)) 100%, var(--mz-c) 100%, 0 calc(100% - var(--mz-c)), 0 var(--mz-c));
+  box-shadow: inset 0 1px 0 var(--mz-visor-caixa-luz), inset 0 0 0 1px var(--mz-visor-fio);
+  animation: mz-console-desce 220ms var(--mz-sai) both;
+}
+.mz-confirmar::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--mz-led-laranja);
+  opacity: 0.9;
+}
+.mz-confirmar__titulo { margin: 0; font-size: 16px; font-weight: 650; line-height: 1.25; }
+.mz-confirmar__texto { margin: 5px 0 0; font-size: var(--mz-t-nota); line-height: 1.45; color: var(--mz-visor-texto-2); }
+.mz-confirmar__teclas { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+@keyframes mz-console-desce { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+/* ══ as folhas da planta em miniatura ══════════════════════════════
+   A capa deitada em cima (o negócio), as Folhas 1 a 4 em pé, duas a duas. Cada folha é um desenho
+   técnico pequeno: a moldura da margem, os riscos (só se a folha tem desenho) e o carimbo no canto;
+   a lâmpada presa na quina de cima. */
+.mz-folhas {
+  align-self: start;
+  max-height: 100%;
+  padding: 6px 4px 24px 6px;
+  /* quando a parede não cabe, o pé esmaece: tem mais folha embaixo (rola) */
+  -webkit-mask-image: linear-gradient(180deg, var(--mz-mascara) calc(100% - 22px), transparent);
+  mask-image: linear-gradient(180deg, var(--mz-mascara) calc(100% - 22px), transparent);
+}
+.mz-folhas--sem { padding: 0; }
+.mz-folhas__titulo {
+  margin: 0 0 14px;
+  font-size: var(--mz-t-nota);
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--mz-texto-2);
+}
+.mz-folhas__parede {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mz-mini-folha {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  column-gap: 11px;
+  align-items: start;
+}
+.mz-mini-folha--capa { grid-column: 1 / -1; grid-template-columns: 96px minmax(0, 1fr); align-items: center; }
+.mz-mini-folha__desenho {
+  position: relative;
+  width: 52px;
+  height: 70px;
+  background:
+    /* os riscos do desenho (escondidos na folha em branco) */
+    linear-gradient(var(--mz-folha-traco), var(--mz-folha-traco)) 9px 13px / 58% 2px no-repeat,
+    linear-gradient(var(--mz-folha-traco), var(--mz-folha-traco)) 9px 19px / 44% 2px no-repeat,
+    linear-gradient(var(--mz-folha-traco), var(--mz-folha-traco)) 9px 25px / 52% 2px no-repeat,
+    linear-gradient(var(--mz-folha-risco), var(--mz-folha-risco)) 9px 33px / 30% 8px no-repeat,
+    linear-gradient(var(--mz-folha-traco), var(--mz-folha-traco)) 26px 34px / 24% 1px no-repeat,
+    linear-gradient(var(--mz-folha-traco), var(--mz-folha-traco)) 26px 38px / 18% 1px no-repeat,
+    var(--mz-folha-face);
+  box-shadow: 0 0 0 1px var(--mz-chapa-borda), 0 5px 8px -5px var(--mz-chapa-sombra);
+}
+.mz-mini-folha--capa .mz-mini-folha__desenho {
+  width: 96px;
+  height: 64px;
+  background:
+    linear-gradient(var(--mz-folha-traco), var(--mz-folha-traco)) 10px 12px / 48% 4px no-repeat,
+    linear-gradient(var(--mz-folha-traco), var(--mz-folha-traco)) 10px 21px / 64% 2px no-repeat,
+    linear-gradient(var(--mz-folha-traco), var(--mz-folha-traco)) 10px 27px / 56% 2px no-repeat,
+    linear-gradient(var(--mz-folha-traco), var(--mz-folha-traco)) 10px 33px / 40% 2px no-repeat,
+    var(--mz-folha-face);
+}
+.mz-mini-folha[data-situacao='branco'] .mz-mini-folha__desenho { background: var(--mz-folha-face); }
+/* a moldura da margem e o carimbo */
+.mz-mini-folha__desenho::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  box-shadow: inset 0 0 0 1px var(--mz-folha-risco);
+}
+.mz-mini-folha__desenho::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 46%;
+  height: 10px;
+  box-shadow: inset 0 0 0 1px var(--mz-folha-risco);
+  background: linear-gradient(90deg, transparent 60%, var(--mz-folha-risco) 60% calc(60% + 1px), transparent calc(60% + 1px));
+}
+/* a lâmpada presa na quina: apagada (ainda não), acesa verde (lida); a luz é uma camada */
+.mz-mini-folha__lampada {
+  position: absolute;
+  z-index: 1;
+  top: -5px;
+  right: -5px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, var(--mz-aco), var(--mz-aco-sombra) 70%);
+  box-shadow: 0 0 0 2px var(--mz-chao), 0 1px 2px var(--mz-sombra-60);
+}
+.mz-mini-folha__lampada::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, var(--mz-luz-85) 0 0.8px, var(--mz-led-verde) 2.4px, color-mix(in srgb, var(--mz-led-verde) 70%, var(--mz-grafite-0)));
+  box-shadow: 0 0 7px 1px color-mix(in srgb, var(--mz-led-verde) 50%, transparent);
+  opacity: 0;
+  transition: opacity 240ms var(--mz-sai);
+}
+.mz-mini-folha[data-situacao='lido'] .mz-mini-folha__lampada::after { opacity: 1; }
+.mz-mini-folha[data-situacao='branco'] .mz-mini-folha__lampada { background: var(--mz-chao); box-shadow: 0 0 0 2px var(--mz-chao), inset 0 0 0 1.5px var(--mz-aco); }
+
+/* janela alta e larga: as folhas crescem até a parede fechar a coluna (sem vão embaixo delas) */
+@media (min-height: 901px) {
+  @container console (min-width: 901px) {
+    .mz-folhas__parede { gap: 26px 14px; }
+    .mz-mini-folha { grid-template-columns: 54px minmax(0, 1fr); column-gap: 9px; }
+    .mz-mini-folha__desenho { width: 54px; height: 74px; background-size: 58% 2px, 44% 2px, 52% 2px, 30% 10px, 24% 1px, 18% 1px, auto; background-position: 9px 14px, 9px 21px, 9px 28px, 9px 37px, 29px 38px, 29px 43px, 0 0; }
+    .mz-mini-folha--capa { grid-template-columns: 124px minmax(0, 1fr); }
+    .mz-mini-folha--capa .mz-mini-folha__desenho { width: 124px; height: 82px; background-size: 48% 5px, 64% 2px, 56% 2px, 40% 2px, auto; background-position: 12px 15px, 12px 27px, 12px 34px, 12px 41px, 0 0; }
+    .mz-mini-folha__nome { overflow-wrap: break-word; }
+  }
+}
+.mz-mini-folha__legenda { display: grid; gap: 1px; min-width: 0; padding-top: 1px; }
+.mz-mini-folha__numero { font-size: var(--mz-t-micro); line-height: 14px; color: var(--mz-texto-3); }
+.mz-mini-folha__nome { font-size: 13px; font-weight: 650; line-height: 1.25; color: var(--mz-texto); overflow-wrap: anywhere; }
+.mz-mini-folha__estado { font-size: var(--mz-t-nota); line-height: 1.35; color: var(--mz-texto-3); }
+.mz-mini-folha__estado time { font-family: var(--mz-fonte-maquina); font-size: var(--mz-t-micro); color: var(--mz-texto-3); }
+.mz-mini-folha[data-situacao='lido'] .mz-mini-folha__estado { color: var(--mz-ok); font-weight: 600; }
+.mz-mini-folha[data-situacao='branco'] .mz-mini-folha__estado { color: var(--mz-texto-2); font-style: italic; }
+.mz-mini-folha[data-situacao='nao-abriu'] .mz-mini-folha__nome { color: var(--mz-texto-2); font-weight: 500; }
+
+/* ══ deu pane ═════════════════════════════════════════════════════ */
+.mz-pane { display: grid; gap: 16px; justify-items: start; min-width: 0; }
+.mz-pane__etiqueta {
+  display: inline-flex;
+  align-items: stretch;
+  margin: 0 0 2px;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  box-shadow: inset 0 0 0 1px var(--mz-chapa-borda), 0 1px 0 var(--mz-chapa-luz);
+}
+.mz-pane__etiqueta > span:not(.mz-pane__lampada) { display: inline-flex; align-items: center; padding: 7px 11px 6px; }
+.mz-pane__etiqueta > span:nth-child(2) { color: var(--mz-tinta-brasa-97); background: linear-gradient(180deg, var(--mz-pane-45), var(--mz-pane-41)); box-shadow: inset 0 1px 0 var(--mz-luz-quente-22); }
+.mz-pane__onde { color: var(--mz-texto-2); background: var(--mz-chapa); letter-spacing: 0.06em; text-transform: none; font-weight: 600; }
+.mz-pane__lampada { display: none; }
+.mz-pane__titulo {
+  margin: 0;
+  max-width: 24ch;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--mz-texto);
+}
+.mz-pane__titulo:focus { outline: none; }
+.mz-pane__titulo:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: 4px; }
+.mz-pane__texto { margin: 0; font-size: 17px; line-height: 1.55; color: var(--mz-texto-2); text-wrap: pretty; }
+.mz-pane__pasta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: var(--mz-t-texto);
+  font-weight: 650;
+  color: var(--mz-texto);
+}
+.mz-pane__marca,
+.mz-parou__lampada {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: var(--mz-ok);
+  clip-path: polygon(2px 0, 100% 0, 100% calc(100% - 2px), calc(100% - 2px) 100%, 0 100%, 0 2px);
+}
+.mz-pane__saidas { display: grid; gap: 12px; justify-items: start; margin-top: 6px; }
+.mz-pane__teclas { display: flex; flex-wrap: wrap; gap: 12px; margin: 0; }
+.mz-pane__modelos { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: var(--mz-t-nota); color: var(--mz-texto-2); }
+.mz-pane__modelos > span { margin-right: 4px; }
+.mz-pane__nota { margin: 0; font-size: var(--mz-t-nota); line-height: 1.4; color: var(--mz-texto-3); }
+/* o modelo que a tecla usa, numa linha pequena; "Escolher outro" abre a lista fechada */
+.mz-pane__vai { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: -2px 0 0; font-size: var(--mz-t-nota); line-height: 1.4; color: var(--mz-texto-2); }
+.mz-pane__escolher {
+  padding: 2px 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--mz-texto);
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--mz-fio-forte);
+  text-underline-offset: 3px;
   cursor: pointer;
 }
-.mz-seletor-opcao[data-ativo] {
-  background: var(--vscode-menu-selectionBackground, var(--mz-realce-forte));
-  color: var(--vscode-menu-selectionForeground, inherit);
-}
-.mz-seletor-opcao[aria-selected='true'] .mz-seletor-opcao-titulo {
-  font-weight: 600;
-}
-.mz-seletor-opcao-titulo {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.mz-seletor-opcao-meta {
-  font-size: var(--mz-t-1);
-  color: var(--mz-fg-calado);
-}
+.mz-pane__escolher:hover { text-decoration-color: currentColor; }
+.mz-pane__escolher:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: 2px; }
 
-/* Coluna de leitura */
-.mz-coluna {
-  position: relative;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  min-height: 0;
-  min-width: 0;
+/* o texto cru do CLI: detalhe técnico, embaixo de tudo. Uma etiqueta de dados gravada na chapa
+   (rebaixada, sem luz própria): legível de perto, quieta de longe; quem chama é o título */
+.mz-pane__cli {
+  width: 100%;
+  max-width: 68ch;
+  margin: 10px 0 0;
+  padding: 9px 14px 11px;
+  color: var(--mz-texto-2);
+  background: var(--mz-escovado), var(--mz-chapa-baixa);
+  box-shadow: inset 0 2px 3px -1px var(--mz-poco-sombra), inset 0 0 0 1px var(--mz-chapa-borda), 0 1px 0 var(--mz-chapa-luz);
 }
-.mz-rolagem {
-  min-height: 0;
-  overflow-y: auto;
-  padding: 28px 20px 32px;
-}
-.mz-leitura {
-  max-width: 740px;
-  margin: 0 auto;
-}
-
-.mz-ex-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: 11.5px;
-}
-.mz-ex-agente {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 22px;
-  padding: 2px 10px 2px 8px;
-  border-radius: var(--mz-r-pilula);
-  background: color-mix(in srgb, var(--mz-tinta) 15%, transparent);
-  color: var(--mz-tinta-texto);
-  font-weight: 600;
-}
-.mz-ex-agente-ponto {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--mz-tinta);
-}
-.mz-ex-etiqueta {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 22px;
-  padding: 2px 9px;
-  border-radius: var(--mz-r-pilula);
-  border: 1px solid var(--mz-linha-fina);
-  color: var(--mz-fg-calado);
-}
-.mz-ex-estado {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin-left: auto;
-  color: var(--mz-fg-calado);
-  font-variant-numeric: tabular-nums;
-}
-.mz-ex-estado[data-estado='rodando'] {
-  color: var(--mz-tinta-texto);
-  font-weight: 600;
-}
-.mz-ex-estado[data-estado='ok'] {
-  color: var(--mz-ok);
-}
-.mz-ex-estado[data-estado='erro'] {
-  color: var(--mz-erro);
-}
-
-.mz-ex-pedido {
-  margin: 18px 0 8px;
-  font-family: var(--mz-serifa);
-  font-weight: 400;
-  font-size: clamp(28px, 4.6cqi, 44px);
-  line-height: 1.06;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-  overflow-wrap: anywhere;
-  animation: mz-assenta var(--mz-lento) var(--mz-curva) both;
-}
-.mz-ex-pedido-cortado {
-  display: -webkit-box;
-  -webkit-line-clamp: 4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.mz-ex-pedido-mais {
-  margin: -2px 0 6px -8px;
-}
-.mz-ex-sob {
+.mz-pane__cli-cabeca {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--mz-3);
-  min-height: 28px;
-  font-size: var(--mz-t-2);
-}
-
-.mz-ex-pensando {
-  display: flex;
-  align-items: center;
   gap: 12px;
-  margin: 28px 0 0 8px;
-  font-size: var(--mz-t-3);
-  color: var(--mz-fg-calado);
-}
-
-.mz-resposta {
-  margin-top: 28px;
-  padding-top: 22px;
-  border-top: 1px solid var(--mz-linha-fina);
-}
-.mz-resposta-quem {
-  margin: 0 0 14px;
-  font-size: 11.5px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--mz-fio);
+  font-size: var(--mz-t-mini);
   font-weight: 600;
-  color: var(--mz-tinta-texto);
+  color: var(--mz-texto-2);
 }
-.mz-resposta-quem .mz-calado {
-  font-weight: 400;
-}
-.mz-resposta > .mz-md {
-  max-width: 72ch;
-  font-size: 14px;
-  line-height: 1.68;
-}
-.mz-resposta-acoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 20px;
-}
-
-.mz-ex-arquivos {
-  margin-top: 28px;
-}
-.mz-ex-arquivos-titulo {
-  margin: 0 0 10px;
-  font-family: var(--mz-serifa);
-  font-weight: 400;
-  font-size: var(--mz-s-2);
-  line-height: 1.1;
-}
-.mz-ex-arquivos-lista {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.mz-falha {
-  margin-top: 28px;
-  padding: 16px 18px;
-  border-radius: var(--mz-r-3);
-  border: 1px solid color-mix(in srgb, var(--mz-erro) 40%, transparent);
-  background: color-mix(in srgb, var(--mz-erro) 6%, transparent);
-}
-.mz-falha-titulo {
-  margin: 0 0 6px;
-  font-family: var(--mz-serifa);
-  font-weight: 400;
-  font-size: var(--mz-s-3);
-  line-height: 1.05;
-}
-.mz-falha p {
+.mz-pane__cli .mz-botao-icone { width: 28px; height: 28px; margin: -6px -6px -6px 0; color: var(--mz-texto-2); }
+.mz-pane__cli .mz-botao-icone:hover { color: var(--mz-texto); background: color-mix(in srgb, var(--mz-texto) 8%, transparent); }
+.mz-pane__cli .mz-botao-icone:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: 0; }
+.mz-pane__mensagem {
   margin: 0;
-  max-width: 62ch;
-  font-size: var(--mz-t-3);
-  line-height: 1.5;
-}
-.mz-falha-modelos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
-}
-.mz-falha-modelo {
-  min-height: 28px;
-  padding: 3px 12px;
-  border-radius: var(--mz-r-pilula);
-  border: 1px solid var(--mz-borda);
-  font-size: var(--mz-t-2);
-  transition:
-    background var(--mz-rapido) var(--mz-curva),
-    border-color var(--mz-rapido) var(--mz-curva);
-}
-.mz-falha-modelo:hover {
-  background: var(--mz-realce);
-}
-.mz-falha-modelo[aria-pressed='true'] {
-  background: var(--mz-tinta);
-  border-color: var(--mz-tinta);
-  color: var(--mz-sobre-tinta);
-  font-weight: 600;
-}
-.mz-falha-acoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 14px;
-}
-.mz-falha-detalhe {
-  margin-top: 14px;
-  font-size: var(--mz-t-2);
-}
-.mz-falha-detalhe summary {
-  cursor: pointer;
-  color: var(--mz-fg-calado);
-  min-height: 24px;
-}
-.mz-falha-detalhe pre {
-  margin: 8px 0 0;
-  padding: 10px 12px;
-  border-radius: var(--mz-r-2);
-  background: var(--mz-poco);
+  font-family: var(--mz-fonte-maquina);
+  font-size: 12.5px;
+  line-height: 1.55;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font-size: 11.5px !important;
-  line-height: 1.5;
+  color: var(--mz-texto-2);
 }
 
-.mz-cancelado {
+/* ══ parado ══════════════════════════════════════════════════════ */
+.mz-parou { display: grid; gap: 12px; justify-items: start; align-content: start; }
+.mz-parou__etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--mz-t-nota);
+  font-weight: 650;
+  color: var(--mz-texto-2);
+}
+.mz-parou__lampada { border-radius: 50%; clip-path: none; background: var(--mz-chao-3); box-shadow: inset 0 0 0 1.5px var(--mz-aco); }
+.mz-parou__titulo { margin: 0; font-size: 26px; font-weight: 700; line-height: 1.15; letter-spacing: -0.016em; text-wrap: balance; color: var(--mz-texto); }
+.mz-parou__titulo:focus { outline: none; }
+.mz-parou__titulo:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: 4px; }
+.mz-parou__texto { margin: 0; font-size: 15px; line-height: 1.55; color: var(--mz-texto-2); text-wrap: pretty; }
+.mz-parou__teclas { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 10px; }
+
+/* ══ vazio e oficina fechada ═════════════════════════════════════ */
+/* no livre e no vazio o aparelho tem a forma da faixa (a do pronto, com os dígitos apagados): o
+   portal grande é de quando há OS na bancada. A altura que sobra vai pra composição do meio e do pé. */
+.mz-console--vazio .mz-visor--livre .mz-visor__vidro { padding: 12px 18px; }
+.mz-console--vazio .mz-visor__repouso { gap: 20px; }
+.mz-console--vazio .mz-visor__repouso .mz-digitos { font-size: 44px; }
+.mz-console--vazio .mz-visor__repouso p { padding-left: 20px; font-size: var(--mz-t-nota); line-height: 1.35; }
+.mz-console--vazio .mz-visor__repouso b { margin-bottom: 3px; font-size: 17px; font-weight: 600; line-height: 1.3; }
+.mz-console__meio--abrir,
+.mz-console__meio--porta {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  overflow-y: auto;
+  padding: 8px 0 18px;
+}
+/* abrir OS: a plaqueta e o poço; do lado, as ferramentas à mão. Quando a janela não comporta tudo,
+   o pé do meio esmaece no vão de baixo: o que rola mostra que rola (nada é cortado seco) */
+.mz-console__meio--abrir {
+  grid-template-columns: minmax(0, 620px) minmax(240px, 300px);
+  justify-content: center;
+  align-items: start;
+  align-content: start;
+  column-gap: 48px;
+  padding-top: 30px;
+  -webkit-mask-image: linear-gradient(180deg, var(--mz-mascara) calc(100% - 18px), transparent);
+  mask-image: linear-gradient(180deg, var(--mz-mascara) calc(100% - 18px), transparent);
+}
+.mz-console__abrir { width: 100%; }
+
+.mz-namao { display: grid; gap: 10px; align-content: start; width: 100%; padding-top: 2px; }
+.mz-namao__titulo { margin: 0; font-size: var(--mz-t-nota); font-weight: 650; line-height: 1.3; color: var(--mz-texto-2); }
+.mz-namao__lista { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.mz-namao__ferramenta {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 5px 10px 5px 5px;
+  text-align: left;
+  color: var(--mz-texto);
+  background: linear-gradient(180deg, var(--mz-chapa-alta), var(--mz-chapa));
+  box-shadow: inset 0 1px 0 var(--mz-chapa-luz), inset 0 0 0 1px var(--mz-chapa-borda), 0 3px 6px -4px var(--mz-chapa-sombra);
+}
+.mz-namao__ferramenta:hover { background: linear-gradient(180deg, color-mix(in srgb, var(--mz-chapa-alta) 92%, var(--mz-texto)), var(--mz-chapa-alta)); }
+.mz-namao__ferramenta:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: 2px; }
+.mz-namao__ferramenta[aria-pressed='true'] { box-shadow: inset 0 1px 0 var(--mz-chapa-luz), inset 0 0 0 1px var(--mz-chapa-borda), inset 3px 0 0 var(--mz-laranja); }
+/* o emblema mora num recorte da espuma, como na gaveta */
+.mz-namao__emblema {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: var(--mz-texto);
+  background: var(--mz-espuma);
+  box-shadow: inset 0 2px 4px var(--mz-espuma-recorte), inset 0 0 0 1px var(--mz-chapa-borda);
+}
+body.vscode-light .mz-namao__emblema { color: var(--mz-tinta-aluminio-89); }
+.mz-namao__nome { min-width: 0; font-size: var(--mz-t-texto); font-weight: 650; line-height: 1.2; }
+.mz-namao__modo { font-size: var(--mz-t-micro); color: var(--mz-texto-2); }
+.mz-namao__nota { margin: 2px 0 0; font-size: var(--mz-t-mini); line-height: 1.4; color: var(--mz-texto-3); }
+/* as três a mais só entram onde a coluna tem altura pra elas (janela alta e larga) */
+.mz-namao__a-mais { display: none; }
+@media (min-height: 941px) {
+  @container console (min-width: 1081px) { .mz-namao__a-mais { display: list-item; } }
+}
+.mz-console__meio--porta > .mz-bancada { width: min(520px, 100%); }
+.mz-console__meio--porta .mz-bancada__fala b { font-size: 24px; }
+.mz-console__meio--porta .mz-bancada__fala span { font-size: var(--mz-t-texto); }
+.mz-console__porta { padding-top: 22px; }
+.mz-console__voltar { margin: 14px 0 0; font-size: var(--mz-t-nota); color: var(--mz-texto-3); }
+
+/* ══ a bancada do pé ═════════════════════════════════════════════
+   Três coisas na mesma linha de base, em cima do tampo: o Mazy (atrás), a prateleira e o ajuste. */
+.mz-console__bancada {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  /* a prateleira tem a largura das peças que existem; o ajuste fica com o resto do tampo (sem vão no
+     meio). Como a coluna dela é do tamanho das peças, quem diz quanto lugar há é a bancada: a
+     Prateleira lê --mz-prateleira-lugar e --mz-ajuste-min */
+  --mz-ajuste-min: 340px;
+  --mz-prateleira-lugar: tampo;
+  grid-template-columns: var(--mz-console-mazy) minmax(0, auto) minmax(var(--mz-ajuste-min), 1fr);
+  grid-template-areas: 'mazy prateleira ajuste';
+  align-items: end;
+  column-gap: 20px;
+  padding-top: 12px;
+}
+/* sem ajuste ao lado, no livre e com o Mazy de presença a coluna da prateleira é fixa: o lugar é o dela */
+.mz-console__bancada--sem-ajuste,
+.mz-console__bancada--livre,
+.mz-console__bancada--presenca { --mz-prateleira-lugar: coluna; }
+/* na coluna do tamanho das peças a estante de uma peça só não fica mais estreita que a própria cabeça
+   ("Peças prontas" e "Abrir a pasta" na mesma linha) */
+.mz-console__bancada:not(.mz-console__bancada--sem-ajuste, .mz-console__bancada--livre, .mz-console__bancada--presenca) .mz-prateleira:not(.mz-prateleira--linha) { min-width: 280px; }
+.mz-console__bancada--sem-ajuste { grid-template-columns: var(--mz-console-mazy) minmax(0, 1fr); grid-template-areas: 'mazy prateleira'; }
+.mz-console__bancada--livre:has(.mz-console__como) { grid-template-columns: var(--mz-console-mazy) minmax(0, 1fr) minmax(300px, 380px); grid-template-areas: 'mazy . como'; }
+.mz-console__bancada--livre:not(:has(.mz-console__como)) { grid-template-columns: var(--mz-console-mazy) minmax(0, 1fr); grid-template-areas: 'mazy .'; }
+.mz-console__mazy { grid-area: mazy; align-self: end; }
+.mz-console__prateleira { grid-area: prateleira; min-width: 0; }
+.mz-console__ajuste { grid-area: ajuste; min-width: 0; }
+/* em janela alta o ajuste tem a altura da prateleira ao lado (os dois topos na mesma linha): quem
+   cresce é o poço de escrever */
+@media (min-height: 821px) {
+  .mz-console__bancada:not(.mz-console__bancada--presenca) > .mz-console__ajuste { display: grid; align-self: stretch; }
+  .mz-console__bancada:not(.mz-console__bancada--presenca) > .mz-console__ajuste > .mz-ajuste { grid-template-rows: auto minmax(0, 1fr) auto; }
+}
+
+/* o Mazy: no canto, do mesmo tamanho nos estados de trabalho (ele só troca de pose: abaixa e
+   volta); o tampo dele é o do console, então o da Bancada fica só com a sombra de contato */
+.mz-console__mazy .mz-bancada { --mz-mazy-w: var(--mz-console-mazy); --mz-corte: 0.047; --mz-mazy-x: 0px; }
+.mz-console__mazy .mz-bancada__tampo { height: 0; background: none; box-shadow: none; }
+.mz-console__mazy .mz-bancada__tampo::before { top: -3px; }
+
+/* os estados quietos (pane, parado, pronto sem peça): a prateleira é uma linha, pousada no tampo */
+.mz-console__bancada--quieta .mz-console__prateleira { align-self: end; }
+
+/* ── o Mazy de presença ──────────────────────────────────────────
+   Nos estados quietos sobra chão: ele sai do canto e fica em pé atrás do tampo, grande, na coluna
+   que o meio deixou livre (embaixo da plaqueta na pane e no pronto sem peça, embaixo da leitura no
+   parado, embaixo de Abrir OS no vazio). O pé usa as mesmas colunas do meio, pra ele cair no lugar
+   certo; e ele sobe por cima do chão do meio sem ocupar altura no pé (a margem negativa é a altura
+   dele): o pé fica com a altura do que está pousado no tampo. Sem altura pra isso (até 820 px) ou
+   sem coluna livre, ele volta pro canto. A luz dele (o radial preso no tampo) cresce junto. */
+.mz-console__bancada {
+  --mz-presenca: 300px;
+  --mz-presenca-sobe: 0.928;   /* a fração do palco que sobe por cima do meio (o palco é 0,928 do lado) */
+}
+@container console (min-width: 1300px) { .mz-console__bancada { --mz-presenca: 340px; } }
+@container console (max-width: 1080px) { .mz-console__bancada { --mz-presenca: 260px; } }
+@media (max-height: 940px) { .mz-console__bancada { --mz-presenca: 260px; } }
+@media (min-height: 821px) and (min-width: 701px) {
+  .mz-console__mazy--presente {
+    --mz-console-mazy: var(--mz-presenca);
+    width: var(--mz-presenca);
+    justify-self: center;
+    margin-top: calc(var(--mz-presenca) * var(--mz-presenca-sobe) * -1);
+    pointer-events: none;
+  }
+  .mz-console__mazy--presente .mz-bancada__palco::before { width: calc(var(--mz-mazy-w) * 1.7); right: calc(var(--mz-mazy-w) * -0.35); height: calc(var(--mz-mazy-w) * 0.7); }
+
+  /* pane: a explicação e, embaixo dela, a prateleira em linha; o Mazy embaixo da plaqueta */
+  .mz-console--voltou .mz-console__bancada--presenca {
+    grid-template-columns: minmax(0, 68ch) minmax(272px, 340px);
+    grid-template-areas: 'prateleira mazy';
+    justify-content: center;
+    column-gap: 56px;
+    padding-inline: 4px;
+    font-size: var(--mz-t-leitura);   /* o ch das colunas é o mesmo do meio */
+  }
+  /* pronto sem peça: embaixo da resposta, a tábua da prateleira (presa na parede) e o ajuste de
+     lado a lado da coluna, pousado no tampo; o Mazy embaixo da plaqueta, com a peça na mão */
+  .mz-console--pronto .mz-console__bancada--presenca {
+    grid-template-columns: minmax(0, 68ch) minmax(272px, 340px);
+    grid-template-areas: 'prateleira mazy' 'ajuste mazy';
+    justify-content: center;
+    column-gap: 56px;
+    row-gap: 10px;
+    padding-inline: 4px;
+    font-size: var(--mz-t-leitura);
+  }
+  .mz-console--pronto .mz-console__bancada--presenca .mz-console__mazy { grid-row: 1 / -1; }
+  @container console (min-width: 1081px) {
+    .mz-console--pronto .mz-console__bancada--presenca .mz-ajuste { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); grid-template-areas: 'plaqueta poco' 'pe poco'; column-gap: 14px; }
+    .mz-console--pronto .mz-console__bancada--presenca .mz-ajuste__plaqueta { grid-area: plaqueta; }
+    .mz-console--pronto .mz-console__bancada--presenca .mz-ajuste__poco { grid-area: poco; margin-top: 0; }
+    .mz-console--pronto .mz-console__bancada--presenca .mz-ajuste__pe { grid-area: pe; flex-direction: column; align-items: stretch; gap: 8px; }
+    .mz-console--pronto .mz-console__bancada--presenca .mz-ajuste__pe .mz-tecla { align-self: start; }
+  }
+  /* parado: quem parou (e a plaqueta) à esquerda, a prateleira em linha embaixo; a leitura à
+     direita, na altura do que tem, e o Mazy embaixo dela */
+  .mz-console--cancelado .mz-console__bancada--presenca {
+    --mz-presenca: max(300px, min(340px, 30cqi));
+    grid-template-columns: minmax(0, var(--mz-folhas-w)) minmax(0, var(--mz-console-leitura-w));
+    grid-template-areas: 'prateleira mazy';
+    justify-content: center;
+    column-gap: 44px;
+  }
+}
+/* sem a coluna do lado (a plaqueta desce pro fim da resposta), a pane e o pronto sem peça não têm
+   chão livre: o Mazy fica no canto */
+@container console (max-width: 1080px) {
+  .mz-console--voltou .mz-console__bancada .mz-console__mazy--presente,
+  .mz-console--pronto .mz-console__bancada .mz-console__mazy--presente { --mz-console-mazy: 112px; width: 112px; margin-top: 0; justify-self: auto; grid-row: auto; }
+  .mz-console--voltou .mz-console__bancada--presenca,
+  .mz-console--pronto .mz-console__bancada--presenca { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; grid-template-areas: 'mazy prateleira ajuste'; justify-content: stretch; column-gap: 14px; padding-inline: 0; font-size: inherit; }
+  .mz-console--voltou .mz-console__bancada--presenca { grid-template-columns: 112px minmax(0, 1fr); grid-template-areas: 'mazy prateleira'; }
+  .mz-console--pronto .mz-console__bancada--presenca .mz-console__ajuste { margin-right: 0; width: min(360px, 46cqi); }
+  .mz-console--cancelado .mz-console__bancada--presenca { column-gap: 28px; }
+}
+/* ── o vazio: Abrir OS e as ferramentas em cima, o Mazy mestre atrás do tampo ──
+   Duas colunas (a partir de 1081 px): o Mazy embaixo de Abrir OS, a placa da estreia embaixo das
+   ferramentas, nas mesmas colunas do meio. O tamanho dele é o chão que sobra embaixo de Abrir OS na
+   altura da janela (--mz-vazio-ocupa: até onde Abrir OS desce, mais o tampo e os pés), nunca mais
+   que 340 px; na janela baixa ele encolhe, mas fica de pé atrás do tampo. Numa coluna só (até
+   1080 px) Abrir OS e a lista ocupam a altura: ele fica do tamanho que sobra, ao lado da placa, na
+   largura da coluna; sem chão (janela baixa), fica pequeno no canto, no tampo. */
+@media (min-width: 701px) {
+  .mz-console__bancada--livre {
+    --mz-vazio-ocupa: 570px;
+    --mz-presenca: clamp(96px, calc((100dvh - var(--mz-vazio-ocupa)) / var(--mz-presenca-sobe)), 380px);
+  }
+  .mz-console__bancada--livre .mz-console__mazy--presente {
+    --mz-console-mazy: var(--mz-presenca);
+    width: var(--mz-presenca);
+    justify-self: center;
+    margin-top: calc(var(--mz-presenca) * var(--mz-presenca-sobe) * -1);
+    pointer-events: none;
+  }
+  .mz-console__bancada--livre .mz-console__mazy--presente .mz-bancada__palco::before { width: calc(var(--mz-mazy-w) * 1.7); right: calc(var(--mz-mazy-w) * -0.35); height: calc(var(--mz-mazy-w) * 0.7); }
+  .mz-console__bancada--livre.mz-console__bancada--presenca,
+  .mz-console__bancada--livre.mz-console__bancada--presenca:has(.mz-console__como),
+  .mz-console__bancada--livre.mz-console__bancada--presenca:not(:has(.mz-console__como)) {
+    grid-template-columns: minmax(0, 620px) minmax(240px, 300px);
+    grid-template-areas: 'mazy como';
+    justify-content: center;
+    column-gap: 48px;
+  }
+  @container console (max-width: 1080px) {
+    .mz-console__bancada--livre { --mz-vazio-ocupa: 760px; --mz-presenca: clamp(84px, calc((100dvh - var(--mz-vazio-ocupa)) / var(--mz-presenca-sobe)), 250px); }
+    /* a placa e o Mazy na largura de Abrir OS: a placa termina na borda da coluna */
+    .mz-console__bancada--livre.mz-console__bancada--presenca,
+    .mz-console__bancada--livre.mz-console__bancada--presenca:has(.mz-console__como),
+    .mz-console__bancada--livre.mz-console__bancada--presenca:not(:has(.mz-console__como)) {
+      max-width: 620px;
+      grid-template-columns: var(--mz-presenca) minmax(0, 1fr);
+      justify-content: stretch;
+      column-gap: 28px;
+    }
+    .mz-console__bancada--livre .mz-console__mazy--presente { justify-self: start; }
+    .mz-console__bancada--livre .mz-console__como { align-self: end; }
+  }
+}
+/* janela baixa: a placa da estreia sai (o aparelho já diz "Nenhuma OS aberta ainda.") e a lista
+   fica com as seis; o Mazy fica embaixo de Abrir OS, do tamanho do chão que sobra */
+/* parado e pane em janela baixa e larga: o lado (a leitura que parou cedo, até quatro linhas; a
+   plaqueta da pane) deixa chão embaixo; o Mazy fica ali, atrás do tampo, do tamanho do que sobra.
+   Leitura comprida: ele fica no canto */
+@media (max-height: 820px) and (min-width: 701px) {
+  @container console (min-width: 1081px) {
+    .mz-console--cancelado:not(:has(.mz-leitura__linhas > li:nth-child(5))) .mz-console__bancada--presenca {
+      --mz-presenca: clamp(84px, calc((100dvh - 530px) / var(--mz-presenca-sobe)), 240px);
+      grid-template-columns: minmax(0, var(--mz-folhas-w)) minmax(0, var(--mz-console-leitura-w));
+      grid-template-areas: 'prateleira mazy';
+      justify-content: center;
+      column-gap: 44px;
+    }
+    /* pane: embaixo da plaqueta sobra chão (a explicação rola à esquerda) */
+    .mz-console--voltou .mz-console__bancada--presenca {
+      --mz-presenca: clamp(84px, calc((100dvh - 550px) / var(--mz-presenca-sobe)), 220px);
+      grid-template-columns: minmax(0, 68ch) minmax(272px, 340px);
+      grid-template-areas: 'prateleira mazy';
+      justify-content: center;
+      column-gap: 56px;
+      padding-inline: 4px;
+      font-size: var(--mz-t-leitura);
+    }
+    .mz-console--voltou .mz-console__mazy--presente,
+    .mz-console--cancelado:not(:has(.mz-leitura__linhas > li:nth-child(5))) .mz-console__mazy--presente {
+      --mz-console-mazy: var(--mz-presenca);
+      width: var(--mz-presenca);
+      justify-self: center;
+      margin-top: calc(var(--mz-presenca) * var(--mz-presenca-sobe) * -1);
+      pointer-events: none;
+    }
+  }
+}
+@media (max-height: 820px) {
+  .mz-console__bancada--livre { --mz-vazio-ocupa: 510px; }
+  .mz-console__bancada--livre .mz-console__como { display: none; }
+  @container console (max-width: 1080px) {
+    .mz-console__bancada--livre .mz-console__mazy--presente { --mz-console-mazy: 84px; width: 84px; margin-top: 0; }
+  }
+}
+.mz-console__mazy--presente .mz-mazy { transition: none; }
+
+/* como a oficina trabalha (só na estreia): a placa de instrução presa na bancada */
+.mz-console__como {
+  position: relative;
+  grid-area: como;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  background: var(--mz-escovado), linear-gradient(180deg, color-mix(in srgb, var(--mz-chapa-alta) 86%, var(--mz-texto)), var(--mz-chapa) 40px, var(--mz-chapa-baixa));
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--mz-bancada-quina) 62%, transparent), inset 0 0 0 1px var(--mz-chapa-borda), inset 0 -2px 0 var(--mz-chapa-labio), 0 10px 14px -10px var(--mz-chapa-sombra);
+}
+.mz-console__como li { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: baseline; gap: 8px; font-size: var(--mz-t-nota); line-height: 1.4; color: var(--mz-texto-2); }
+.mz-console__como b {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: var(--mz-t-mini);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--mz-texto);
+  box-shadow: inset 0 0 0 1px var(--mz-fio-forte);
+  transform: translateY(4px);
+}
+
+/* ══ o ajuste: a plaqueta e o poço, em pé na bancada ══════════════ */
+.mz-ajuste {
+  position: relative;
+  display: grid;
+  padding: 10px 12px 10px;
+  background:
+    var(--mz-escovado),
+    linear-gradient(180deg, color-mix(in srgb, var(--mz-chapa-alta) 86%, var(--mz-texto)), var(--mz-chapa) 46px, var(--mz-chapa-baixa));
+  box-shadow:
+    inset 0 2px 0 color-mix(in srgb, var(--mz-bancada-quina) 62%, transparent),
+    inset 2px 0 0 color-mix(in srgb, var(--mz-chapa-luz) 60%, transparent),
+    inset -2px 0 0 var(--mz-chapa-labio),
+    inset 0 0 0 1px var(--mz-chapa-borda),
+    inset 0 -2px 0 var(--mz-chapa-labio),
+    0 10px 14px -10px var(--mz-chapa-sombra);
+}
+/* a sombra que a unidade de ajuste joga na quina do tampo */
+.mz-ajuste::after,
+.mz-console__como::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: -6px;
+  height: 6px;
+  background: radial-gradient(50% 100% at 50% 0, var(--mz-sombra-contato), transparent);
+  pointer-events: none;
+}
+.mz-ajuste__plaqueta {
+  --mz-c: 3px;
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 28px;
-  padding: 12px 14px 12px 16px;
-  border-radius: var(--mz-r-3);
-  border: 1px dashed var(--mz-borda);
+  min-height: 34px;
+  padding: 4px 12px 4px 20px;
+  color: var(--mz-aluminio-tinta);
+  background:
+    var(--mz-escovado),
+    linear-gradient(180deg, var(--mz-luz-35) 0 1px, transparent 1px),
+    linear-gradient(172deg, color-mix(in srgb, var(--mz-plaqueta-face) 90%, var(--mz-aluminio-100)), var(--mz-plaqueta-face) 50%, color-mix(in srgb, var(--mz-plaqueta-face) 90%, var(--mz-grafite-0)));
+  box-shadow: inset 0 0 0 1px var(--mz-aluminio-borda), inset 0 -1px 0 var(--mz-sombra-25), 0 1px 0 var(--mz-chapa-borda);
+  clip-path: polygon(var(--mz-c) 0, calc(100% - var(--mz-c)) 0, 100% var(--mz-c), 100% calc(100% - var(--mz-c)), calc(100% - var(--mz-c)) 100%, var(--mz-c) 100%, 0 calc(100% - var(--mz-c)), 0 var(--mz-c));
 }
-.mz-cancelado p {
-  margin: 0;
-  font-size: var(--mz-t-3);
-  color: var(--mz-fg-calado);
-}
-
-.mz-ex-rodape {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  margin-top: 32px;
-  padding-top: 12px;
-  border-top: 1px solid var(--mz-linha-fina);
-  font-size: 11.5px;
-  color: var(--mz-fg-calado);
+.mz-ajuste__plaqueta .mz-rebite--1 { top: 5px; left: 6px; }
+.mz-ajuste__plaqueta .mz-rebite--4 { bottom: 5px; left: 6px; }
+.mz-ajuste__rotulo { font-size: 15px; font-weight: 700; line-height: 1.2; color: var(--mz-plaqueta-tinta); cursor: text; }
+.mz-ajuste__os {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  padding-top: 3px;
+  font-family: var(--mz-fonte-impressa);
+  font-weight: 900;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--mz-plaqueta-numero);
+  text-shadow: 0 1px 0 var(--mz-luz-45);
   font-variant-numeric: tabular-nums;
 }
+.mz-ajuste__os small { font-size: 0.55em; letter-spacing: 0.08em; color: var(--mz-plaqueta-tinta-2); }
 
-.mz-console-vazio {
-  padding-top: 8vh;
+/* o poço usinado é a peça única de poco.css (dono: painel); aqui só a medida dele no ajuste */
+.mz-ajuste__poco {
+  margin-top: 8px;
+  padding: 9px 12px;
 }
-.mz-console-vazio p {
-  max-width: 52ch;
-  font-size: var(--mz-t-3);
-  line-height: 1.55;
+.mz-ajuste__campo {
+  /* duas linhas na bancada e no pronto: a bancada do pé não muda de altura na passagem */
+  min-height: 44px;
+  max-height: calc(22px * 5);
+  padding: 0;
+  line-height: 22px;
 }
-
-/* Continuar a conversa: preso embaixo */
-.mz-continuar {
-  position: relative;
-  padding: 10px 20px 16px;
-  background: linear-gradient(to bottom, transparent, var(--mz-fundo-editor) 14px);
-}
-.mz-continuar > .mz-compositor {
-  max-width: 740px;
-  margin: 0 auto;
-}
-.mz-ir-pro-fim {
+.mz-ajuste__atalho {
   position: absolute;
-  left: 50%;
-  bottom: calc(100% + 8px);
-  transform: translateX(-50%);
-  z-index: 5;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding: 4px 12px;
-  border-radius: var(--mz-r-pilula);
-  background: var(--mz-tinta);
-  color: var(--mz-sobre-tinta);
-  font-size: var(--mz-t-2);
-  font-weight: 600;
-  box-shadow: var(--mz-sombra-3);
-  animation: mz-entra var(--mz-medio) var(--mz-curva) both;
+  right: 8px;
+  bottom: 7px;
+  padding: 1px 5px;
+  font-family: var(--mz-fonte-maquina);
+  font-size: var(--mz-t-micro);
+  color: var(--mz-poco-tinta-2);
+  background: var(--mz-poco-fundo);
+  box-shadow: inset 0 0 0 1px var(--mz-poco-aro);
+  opacity: 0;
+  transition: opacity var(--mz-d-curta) var(--mz-sai);
+}
+.mz-ajuste:not(.mz-ajuste--esperando) .mz-ajuste__poco:focus-within .mz-ajuste__atalho { opacity: 1; }
+.mz-ajuste__poco:focus-within .mz-ajuste__campo { padding-right: 76px; }
+.mz-ajuste__pe { display: flex; align-items: center; gap: 12px; margin-top: 9px; }
+.mz-ajuste__nota {
+  display: flex;
+  align-items: flex-start;
+  flex: 1 1 auto;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--mz-t-nota);
+  line-height: 1.38;
+  color: var(--mz-texto-2);
+  text-wrap: pretty;
+}
+.mz-ajuste__nota .mz-cracha { flex: none; width: 14px; height: 14px; margin-top: 2px; color: var(--mz-texto); }
+.mz-ajuste__pe .mz-tecla { flex: none; }
+.mz-ajuste__pe .mz-tecla[data-travada] .mz-tecla__led { display: none; } /* travada sem o LED: a nota ao lado diz quando solta (console-peças, dono-13) */
+
+/* ── a OS chamada: o número do aparelho pisca uma vez (o resto é do aparelho) ── */
+@keyframes mz-console-pisca { 0%, 100% { opacity: 1; } 18% { opacity: 0.12; } 34% { opacity: 1; } 52% { opacity: 0.12; } 68% { opacity: 1; } }
+.mz-console--chamada .mz-visor--faixa .mz-visor__numero { animation: mz-console-pisca 1.3s steps(1, end) 260ms both; }
+/* na passagem (a OS sai da bancada aqui na frente) a faixa entra no lugar do portal já preenchida:
+   a frase, o tempo e os dígitos não religam em degrau (nenhum quadro de vidro vazio); na chamada,
+   só o número pisca */
+:is(.mz-console--chamada, .mz-console:has(.mz-console__meio--pronto-agora, .mz-console__meio--pane-agora, .mz-console__meio--parou-agora))
+  .mz-visor--faixa.mz-visor--acende
+  :is(.mz-visor__vidro > :not(.mz-visor__numero), .mz-digito, .mz-digitos__pontos) { animation: none; }
+
+/* ── avisos: no console eles chegam no canto de cima, sobre o cabeçalho, e nunca cobrem o ajuste
+   nem a resposta (somem sozinhos) ── */
+body[data-view='console'] .mz-avisos { top: 12px; bottom: auto; left: auto; width: min(400px, calc(100vw - 24px)); }
+
+/* ══ larguras ════════════════════════════════════════════════════ */
+@container console (max-width: 1080px) {
+  .mz-console { --mz-folhas-w: 280px; }
+  .mz-console__topo { column-gap: 20px; }
+  .mz-console__meio--bancada,
+  .mz-console__saindo { column-gap: 28px; }
+  /* pronto e pane: a resposta ocupa a coluna; a plaqueta vem no fim dela */
+  .mz-console__meio--lendo { grid-template-columns: minmax(0, 68ch); column-gap: 0; row-gap: 28px; }
+  .mz-console__lado { position: static; max-width: 440px; }
+  .mz-console__meio--abrir { grid-template-columns: minmax(0, 620px); row-gap: 26px; }
+  .mz-namao__lista { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+}
+@container console (max-width: 900px) {
+  .mz-console { --mz-console-pad: 20px; --mz-console-mazy: 112px; --mz-folhas-w: 236px; }
+  .mz-console__topo {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 10px;
+    padding-bottom: 4px;
+  }
+  .mz-console__topo .mz-quadro { grid-column: 1 / -1; grid-row: 2; margin: 2px -20px 0; padding-top: 0; }
+  .mz-console__topo .mz-quadro .mz-quadro__rolo { padding-left: 20px; scroll-padding-left: 20px; }
+  .mz-console__topo .mz-quadro::before { left: 0; right: 0; }
+  .mz-quadro__vaga--plaqueta .mz-abrir-p { width: min(420px, calc(100cqi - 40px)); }
+
+  /* o aparelho grande reduz: número 64, a frase em até três linhas. Só na janela alta: na baixa
+     (até 760 px) vale a forma de faixa do visor.css, em qualquer largura */
+  @media (min-height: 761px) {
+    .mz-visor--grande .mz-visor__vidro { column-gap: 18px; padding: 14px 16px 16px; }
+    .mz-visor--grande .mz-visor__numero { font-size: 64px; }
+    .mz-visor--grande .mz-visor__meio { padding-left: 18px; }
+    .mz-visor--grande .mz-visor__agora { display: block; font-size: 20px; }
+    .mz-visor--grande .mz-visor__agora > span:first-child { display: inline; overflow: visible; white-space: normal; }
+    .mz-visor--grande .mz-visor__agora .mz-cabecote { display: inline-block; height: 20px; width: 8px; margin-left: 8px; vertical-align: -3px; }
+  }
+
+  .mz-visor--faixa .mz-visor__numero { font-size: 38px; }
+  .mz-visor--faixa .mz-visor__vidro { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 16px; padding: 10px 14px; }
+  .mz-visor--faixa .mz-visor__fatos { gap: 16px; }
+  .mz-console--vazio .mz-visor__repouso .mz-digitos { font-size: 38px; }
+
+  .mz-folhas__parede { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .mz-mini-folha--capa { grid-template-columns: 52px minmax(0, 1fr); }
+  .mz-mini-folha--capa .mz-mini-folha__desenho { width: 52px; height: 40px; background-size: 60% 3px, 64% 2px, 56% 2px, 0 0, auto; }
+  .mz-mini-folha__desenho { width: 40px; height: 54px; }
+  .mz-mini-folha { grid-template-columns: 40px minmax(0, 1fr); }
+  .mz-pane__titulo { font-size: 26px; }
+  .mz-console__bancada { --mz-ajuste-min: 300px; grid-template-columns: var(--mz-console-mazy) minmax(0, auto) minmax(var(--mz-ajuste-min), 1fr); column-gap: 14px; }
+  .mz-console__bancada--sem-ajuste,
+  .mz-console__bancada--livre:not(:has(.mz-console__como)) { grid-template-columns: var(--mz-console-mazy) minmax(0, 1fr); }
+  .mz-console__bancada--livre:has(.mz-console__como) { grid-template-columns: var(--mz-console-mazy) minmax(0, 1fr) minmax(240px, 300px); }
+  .mz-prateleira { --mz-nicho-w: 100px; }
+}
+@container console (max-width: 760px) {
+  /* a bancada em dois andares: o Mazy e a prateleira; o ajuste embaixo, de lado a lado */
+  .mz-console__bancada,
+  .mz-console__bancada--livre:has(.mz-console__como) {
+    grid-template-columns: var(--mz-console-mazy) minmax(0, 1fr);
+    grid-template-areas: 'mazy prateleira' 'ajuste ajuste' 'como como';
+    row-gap: 10px;
+  }
+  .mz-console__mazy { align-self: end; }
+  .mz-visor--grande .mz-visor__meio .mz-visor__quem { display: none; }
+  .mz-visor--faixa .mz-visor__fato:not(:first-child) { display: none; }
 }
 
-@container (max-width: 420px) {
-  .mz-rolagem {
-    padding: 20px 14px 24px;
+/* abaixo de 700 px: a página volta a rolar inteira; a prateleira vem logo depois da leitura */
+@media (max-width: 700px) {
+  .mz-console { height: auto; min-height: 100vh; overflow: visible; grid-template-rows: auto; }
+  .mz-console__meio { overflow: visible !important; -webkit-mask-image: none !important; mask-image: none !important; }
+  .mz-console__meio--bancada { grid-template-columns: minmax(0, 1fr); row-gap: 22px; padding-bottom: 6px; }
+  .mz-console__meio--bancada > * { overflow: visible !important; }
+  .mz-console__meio--lendo { padding-bottom: 16px; }
+  .mz-console .mz-leitura { max-height: none; }
+  .mz-console .mz-leitura__linhas { overflow: visible !important; -webkit-mask-image: none !important; mask-image: none !important; padding-bottom: 8px !important; }
+  .mz-console__saindo { grid-template-columns: minmax(0, 1fr); }
+  .mz-console__saindo > .mz-folhas { display: none; }
+  /* as folhas numa fileira só, em cima da leitura */
+  .mz-folhas__parede { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  .mz-mini-folha,
+  .mz-mini-folha--capa { grid-column: auto; grid-template-columns: minmax(0, 1fr); row-gap: 7px; align-items: start; }
+  .mz-mini-folha__desenho,
+  .mz-mini-folha--capa .mz-mini-folha__desenho { width: 44px; height: 58px; }
+  .mz-mini-folha--capa .mz-mini-folha__desenho { background-size: 54% 4px, 64% 2px, 56% 2px, 40% 2px, auto; }
+  .mz-mini-folha__nome { font-size: 12px; overflow-wrap: break-word; hyphens: auto; }
+  /* vazio a 600: a placa da estreia vem antes; o Mazy fica no pé, pequeno, atrás do tampo */
+  .mz-console__bancada--livre,
+  .mz-console__bancada--livre:has(.mz-console__como) { grid-template-areas: 'como como' 'mazy .'; row-gap: 22px; }
+}
+
+/* pouca altura: a bancada vira uma fileira baixa (o Mazy menor; a prateleira com a cabeça ao lado
+   dos nichos e a etiqueta dentro deles; o ajuste em duas linhas: a pergunta com a nota, o poço com
+   a tecla). A protagonista do meio fica com mais da metade da janela. */
+@media (max-height: 820px) {
+  .mz-console { --mz-console-mazy: 84px; --mz-console-frente: 22px; --mz-console-pes: 14px; --mz-console-pe-w: 16px; }
+  .mz-console__bancada { padding-top: 4px; }
+  .mz-prateleira { --mz-nicho-vao: 36px; --mz-nicho-w: 150px; --mz-nicho-recuo: 40px; grid-template-columns: minmax(108px, 150px) minmax(0, 1fr); align-items: center; column-gap: 14px; padding: 8px 10px; }
+  .mz-prateleira__cabeca { flex-direction: column; align-items: flex-start; gap: 1px; min-height: 0; }
+  /* (de pé, a conta não herda a base de 11ch como altura) */
+  .mz-prateleira__cabeca .mz-prateleira__conta { flex: 0 1 auto; }
+  /* a prateleira em linha continua uma linha só: a tábua fina da largura do que ela diz */
+  .mz-prateleira--linha { display: block; }
+  .mz-prateleira--linha .mz-prateleira__cabeca { flex-direction: row; align-items: baseline; gap: 2px 10px; }
+  .mz-prateleira__conta { max-width: 100%; font-size: var(--mz-t-mini); }
+  .mz-prateleira__onde { display: none; }
+  .mz-prateleira__pasta { margin: 0 0 -6px -4px; font-size: var(--mz-t-mini); }
+  .mz-nicho__botao { grid-template-columns: 40px minmax(0, 1fr); align-items: stretch; }
+  .mz-nicho__vao { height: 46px; padding-bottom: 5px; }
+  .mz-nicho__peca { width: 30px; height: 34px; }
+  .mz-peca--planilha,
+  .mz-peca--imagem { height: 28px; }
+  .mz-nicho__peca--imagem { width: calc(100% - 8px); height: calc(100% - 2px); }
+  .mz-nicho__etiqueta { align-content: center; margin: 0; padding: 2px 7px; }
+  .mz-nicho__tipo { display: none; }
+  .mz-nicho__mais { font-size: 16px; }
+  .mz-ajuste { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'plaqueta nota nota' 'poco poco tecla'; align-items: center; column-gap: 10px; row-gap: 6px; padding: 8px 10px; }
+  .mz-ajuste__plaqueta { grid-area: plaqueta; min-height: 0; padding: 0; background: none; box-shadow: none; clip-path: none; }
+  .mz-ajuste__plaqueta .mz-rebite,
+  .mz-ajuste__os { display: none; }
+  .mz-ajuste__rotulo { font-size: 13.5px; color: var(--mz-texto); }
+  .mz-ajuste__pe { display: contents; }
+  .mz-ajuste__nota { grid-area: nota; font-size: var(--mz-t-mini); }
+  .mz-ajuste__nota .mz-cracha { display: none; }
+  .mz-ajuste__poco { grid-area: poco; margin: 0; padding: 7px 10px; }
+  /* vazio, o poço tem uma linha (o convite corta em reticências); escrevendo, ele cresce */
+  .mz-ajuste__campo { min-height: 22px; }
+  .mz-ajuste__campo:placeholder-shown { field-sizing: fixed; height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; -webkit-mask-image: linear-gradient(90deg, var(--mz-mascara) calc(100% - 40px), transparent calc(100% - 4px)); mask-image: linear-gradient(90deg, var(--mz-mascara) calc(100% - 40px), transparent calc(100% - 4px)); } /* o textarea não põe reticência no exemplo: ele esmaece na borda (console-peças, console-7) */
+  .mz-console > .mz-aparelho { margin-top: 8px; }
+  .mz-ajuste__pe .mz-tecla { grid-area: tecla; }
+  .mz-console__meio { margin-top: 6px; }
+  .mz-console__meio--bancada { margin-top: 0; padding-top: 18px; }
+  /* janela estreita e baixa: o cabeçalho volta a ser uma linha só (o quadro rola dentro dela) */
+  @container console (max-width: 900px) {
+    .mz-console__topo { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 14px; min-height: 0; }
+    .mz-console__topo .mz-quadro { grid-column: auto; grid-row: auto; margin: 0; }
+    .mz-console__topo .mz-quadro .mz-quadro__rolo { padding-left: 0; scroll-padding-left: 0; }
+    .mz-console__topo .mz-letreiro small { display: none; }
   }
-  .mz-continuar {
-    padding: 8px 12px 12px;
-  }
-  .mz-ex-estado {
-    margin-left: 0;
+  .mz-console__meio--lendo { padding-top: 6px; padding-bottom: 28px; }
+  .mz-folhas__titulo { margin-bottom: 10px; }
+  .mz-folhas__parede { row-gap: 12px; }
+  /* (abaixo de 700 px de largura as folhas já estão numa fileira só, em cima da leitura: não mexe) */
+  @media (min-width: 701px) {
+    .mz-mini-folha__desenho { width: 42px; height: 56px; }
+    .mz-mini-folha { grid-template-columns: 42px minmax(0, 1fr); }
+    .mz-mini-folha--capa .mz-mini-folha__desenho { width: 80px; height: 48px; }
+    .mz-mini-folha--capa { grid-template-columns: 80px minmax(0, 1fr); }
   }
 }
+@media (max-height: 600px) {
+  .mz-console { height: auto; min-height: 100vh; overflow: visible; }
+  .mz-console__meio { overflow: visible !important; }
+  .mz-console .mz-leitura { max-height: none; }
+  .mz-console .mz-leitura__linhas { overflow: visible !important; }
+}
+
+/* ══ a oficina de dia ════════════════════════════════════════════ */
+body.vscode-light .mz-mini-folha__lampada { box-shadow: 0 0 0 2px var(--mz-chao), 0 1px 2px var(--mz-sombra-30); }
+
+/* ══ alto contraste: relevo vira borda de 1 px na cor do tema ═════ */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-console--com-bancada::after { background: var(--mz-hc-fundo); box-shadow: inset 0 1px 0 var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-console--com-bancada::before {
+  --mz-pe: linear-gradient(var(--mz-hc-borda), var(--mz-hc-borda));
+  background:
+    var(--mz-pe) calc(var(--mz-pe-recuo) + var(--mz-console-pe-w) * 0.7) 0 / 2px 100% no-repeat,
+    var(--mz-pe) calc(var(--mz-pe-recuo) + var(--mz-console-pe-w) * 1.7 - 2px) 0 / 2px 100% no-repeat,
+    var(--mz-pe) calc(100% - var(--mz-pe-recuo) - var(--mz-console-pe-w) * 0.7) 0 / 2px 100% no-repeat,
+    var(--mz-pe) calc(100% - var(--mz-pe-recuo) - var(--mz-console-pe-w) * 1.7 + 2px) 0 / 2px 100% no-repeat;
+}
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-console--com-bancada::after { border-radius: 0; box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-console__meio--lendo, .mz-console__meio--abrir, .mz-console__meio--bancada > .mz-parou) { -webkit-mask-image: none; mask-image: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-ajuste, .mz-console__como) { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-ajuste__plaqueta { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); clip-path: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-ajuste__plaqueta .mz-rebite { display: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-ajuste__os { text-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-ajuste__os small { color: var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-folhas { -webkit-mask-image: none; mask-image: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-mini-folha__desenho { box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-mini-folha__desenho::after { background: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-namao__ferramenta, .mz-namao__emblema) { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); color: var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-namao__ferramenta[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--mz-hc-ativa); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-mini-folha__lampada { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1.5px var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-mini-folha__lampada::after { background: var(--mz-led-verde); box-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-pane__etiqueta > span:nth-child(2) { color: var(--mz-hc-texto); background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 2px var(--mz-led-vermelho); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-pane__onde { background: var(--mz-hc-fundo); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-pane__etiqueta { box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-pane__cli { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-pane__cli .mz-botao-icone:focus-visible { outline-color: var(--mz-foco); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-confirmar { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-confirmar::before { background: var(--mz-hc-ativa); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-parou__lampada { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1.5px var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-console__como b { box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+@media (forced-colors: active) {
+  .mz-console--com-bancada::after { forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
+  .mz-console--com-bancada::before { forced-color-adjust: none; --mz-pe: linear-gradient(CanvasText, CanvasText); background: var(--mz-pe) calc(var(--mz-pe-recuo) + var(--mz-console-pe-w) * 0.7) 0 / var(--mz-console-pe-w) 100% no-repeat, var(--mz-pe) calc(100% - var(--mz-pe-recuo) - var(--mz-console-pe-w) * 0.7) 0 / var(--mz-console-pe-w) 100% no-repeat; }
+  .mz-ajuste,
+  .mz-ajuste__plaqueta,
+  .mz-console__como,
+  .mz-mini-folha__desenho,
+  .mz-pane__cli,
+  .mz-pane__etiqueta,
+  .mz-confirmar { border: 1px solid CanvasText; clip-path: none; }
+  .mz-ajuste__plaqueta .mz-rebite { display: none; }
+  .mz-mini-folha__lampada { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 1.5px CanvasText; }
+  .mz-mini-folha__lampada::after { forced-color-adjust: none; background: Highlight; box-shadow: none; }
+  .mz-pane__marca { forced-color-adjust: none; background: CanvasText; }
+}
+
+/* ══ movimento reduzido: as passagens trocam secas, nada fica invisível ══ */
+@media (prefers-reduced-motion: reduce) {
+  .mz-console__saindo { display: none; }
+  .mz-confirmar,
+  .mz-console--chamada .mz-visor--faixa .mz-visor__numero,
+  :is(.mz-console__meio--pronto-agora, .mz-console__meio--pane-agora) > *,
+  .mz-console__meio--parou-agora > .mz-parou { animation: none; }
+  .mz-mini-folha__lampada::after,
+  .mz-ajuste__atalho { transition: none; }
+}
+
+/* O Mazy de presença: nos estados quietos do console (vazio, pane, parado, pronto sem peça) ele sai
+   do canto e passa de 240 px de largura; aí usa as poses grandes. */
+.mz-console__mazy--presente .mz-mazy__pose[data-pose='mestre'] { --mz-pose: image-set(url("../imagens/mazy-mestre-480.webp") 1x, url("../imagens/mazy-mestre-720.webp") 2x); }
+.mz-console__mazy--presente .mz-mazy__pose[data-pose='pane'] { --mz-pose: image-set(url("../imagens/mazy-pane-480.webp") 1x, url("../imagens/mazy-pane-720.webp") 2x); }
+.mz-console__mazy--presente .mz-mazy__pose[data-pose='pronto'] { --mz-pose: image-set(url("../imagens/mazy-pronto-480.webp") 1x, url("../imagens/mazy-pronto-720.webp") 2x); }

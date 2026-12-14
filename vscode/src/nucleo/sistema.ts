@@ -24,6 +24,16 @@ function juntarLinhas(linhas: readonly string[]): string {
     .trim()
 }
 
+/**
+ * A voz da conversa com o dono (decisão 15 da triagem): as palavras da oficina pro que o motor diz a
+ * ele, nunca pro conteúdo que o motor produz. O mod do terminal tem o mesmo parágrafo em
+ * `hooks/sistema.ts`.
+ */
+export const VOZ_COM_O_DONO: readonly string[] = [
+  '## Como falar com o dono',
+  'Isto vale só pro que você diz ao dono enquanto trabalha (inclusive a descrição curta de cada comando que roda, que aparece na tela dele) e no resumo do fim, nunca pro conteúdo que você produz pra ele (post, e-mail, anúncio, relatório): ali vale o tom do negócio. Fale nas palavras da oficina: a memória do negócio se chama planta da casa e cada arquivo dela é uma folha (Empresa, Preferências e tom, Estratégia e foco, Identidade visual); skill se chama ferramenta; o trabalho que ele pede é o serviço. Vale também pras frases sugeridas nestas regras: onde elas dizem skill ou memória, diga ferramenta ou planta da casa. Prefira a palavra comum ao termo técnico e cite nome de arquivo só quando a pessoa precisar abrir o arquivo.',
+]
+
 /** O texto das regras, calibrado pelo estado do workspace. */
 export function regrasDoSistema(ws: Workspace, opcoes: OpcoesSistema): string {
   const raiz = ws.raiz ?? '(sem pasta aberta)'
@@ -34,17 +44,22 @@ export function regrasDoSistema(ws: Workspace, opcoes: OpcoesSistema): string {
     opcoes.modo === 'tarefa'
       ? 'Você roda numa passada só, sem o usuário acompanhando ao vivo. Se precisar de uma decisão dele, faça a pergunta no fim da resposta e pare: ele responde continuando a conversa.'
       : 'O usuário está no terminal com você: pergunte quando precisar e espere a resposta.',
+    '',
+    ...VOZ_COM_O_DONO,
   ]
 
   if (!ws.instalado) {
     return juntarLinhas([
       `A pasta atual (${raiz}) ainda não é um workspace MazyOS: não tem \`_memoria/\`.`,
-      'Se o pedido depender da memória do negócio, diga uma vez que dá pra ligar o MazyOS nesta pasta pelo comando "MazyOS: Ligar o MazyOS nesta pasta" (a skill instalar), sem insistir.',
+      'Se o serviço depender da memória do negócio, diga uma vez que dá pra abrir a oficina nesta pasta pelo comando "MazyOS: Abrir a oficina nesta pasta (instalar o MazyOS)" (a skill instalar), sem insistir.',
       ...comum,
     ])
   }
 
-  const emBranco = ws.arquivos.filter(arquivo => !arquivo.preenchido).map(arquivo => arquivo.rotulo)
+  // O motor recebe a folha e o arquivo: o nome pra falar com o dono, o caminho pra abrir.
+  const emBranco = ws.arquivos
+    .filter(arquivo => !arquivo.preenchido)
+    .map(arquivo => `${arquivo.rotulo} (\`${arquivo.caminho}\`)`)
   const nome = ws.nome ?? 'ainda sem nome na memória'
 
   return juntarLinhas([

@@ -1,0 +1,635 @@
+/* As ferramentas (dono: ferramentas). O gaveteiro de rolar da oficina: um armário de aço pintado
+   com cinco gavetas, uma em cima da outra. A luz é a da casa (de cima e da esquerda): a dobra de
+   cima de cada chapa pega luz, o lábio de baixo fica escuro, e o vão entre as gavetas é a sombra
+   do armário por dentro. Cada gaveta: o puxador de barra de alumínio de ponta a ponta, o número
+   estampado na chapa, a etiqueta de alumínio no porta-etiqueta e, à direita, quantas tem (ou a
+   que está na bancada). Aberta, a espuma preta (preta nos dois temas) com o bolso de cada
+   ferramenta recortado no contorno dela (Recorte, em emblemas.tsx). A ferramenta que está na
+   bancada deixa o bolso vazio com o contorno aceso em laranja: a única luz deste lugar.
+
+   <div class="mz-ferramentas-lugar">
+     <div class="mz-ferramentas__barra"> a busca (poço) </div>
+     [.mz-ferramentas__vazio]                                   a busca não achou
+     <div class="mz-ferramentas">                                o armário
+       <div class="mz-ferramentas__tampo"> a linha da marca: .mz-modo[data-modo=conversa] </div>
+       <section class="mz-gfer [--aberta] [--vazia]">
+         <h3><button class="mz-gfer__frente"> __puxador · __n · __porta-etiqueta>__etiqueta · __conta </button></h3>
+         <div class="mz-gfer__caixa"><div class="__bandeja"><div class="__gaveta"><ul class="mz-gfer__espuma">
+           <li class="mz-ferramenta [--na-bancada] [--aberta] [--saindo]"><button class="mz-ferramenta__botao">
+             __bolso(svg Recorte) · __nome · .mz-modo · __desc · [__numero] </button> [__dobra] </li>
+         </ul></div>
+       </section> …
+       <div class="mz-ferramentas__pe"> Não achou? … </div>       o rodapé do armário
+     </div>
+   </div>
+
+   As cores são os tokens --mz-fer-* (em tokens.css, noite, dia e alto contraste); nenhum literal aqui. */
+
+.mz-ferramentas-lugar {
+  /* o armário: aço pintado (acompanha o tema) */
+  /* o puxador: barra de alumínio extrudado */
+  /* a etiqueta: alumínio gravado */
+  /* a espuma: preta nos dois temas, com a tinta clara nos dois */
+  /* o bolso (as propriedades que o Recorte lê, na grade da ferramenta): a folga do corte, a beira
+     escura da espuma de cima, a parede de baixo e da direita que pega luz e a sombra da parede
+     de cima e da esquerda no fundo */
+  --mz-recorte-aceso: var(--mz-laranja);
+  /* (o contorno é um fio: a beira passa 0,55 da folga de cada lado; a parede de luz é um fio; a
+     profundidade é a sombra interna, que o Recorte esmaece) */
+  --mz-recorte-folga: 3.8px;
+  --mz-recorte-beira-largura: 4.9px;
+  --mz-recorte-aceso-largura: 6.4px;
+  --mz-recorte-dx: 0.4px;
+  --mz-recorte-dy: 0.5px;
+  --mz-recorte-sombra-dx: 1.1px;
+  --mz-recorte-sombra-dy: 1.4px;
+  /* medidas */
+  --mz-fer-bolso: 48px;
+  --mz-fer-lado: 7px;           /* a lateral do armário */
+  display: block;
+  min-width: 0;
+}
+
+/* ── a busca: o poço usinado no chão, preso no alto ─────────────── */
+.mz-ferramentas__barra {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: -16px -16px 0;
+  padding: 12px 16px 14px;
+  background: var(--mz-chao);
+}
+/* parada no alto, a faixa não tem fundo (a luz do topo passa por ela, sem borda reta); o chão só
+   aparece quando a lista rola por baixo e ela cola. Só opacidade, presa à rolagem. */
+@supports (animation-timeline: scroll()) {
+  .mz-ferramentas__barra { background: none; isolation: isolate; }
+  .mz-ferramentas__barra::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--mz-chao);
+    opacity: 0;
+    animation: mz-busca-cola linear both;
+    animation-timeline: scroll(nearest block);
+    animation-range: 0 16px;
+  }
+}
+@keyframes mz-busca-cola { to { opacity: 1; } }
+.mz-ferramentas__busca.mz-campo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 6px 0 12px;
+  background: var(--mz-poco);
+  box-shadow: inset 0 2px 4px var(--mz-poco-sombra), inset 0 -1px 0 var(--mz-chapa-luz);
+}
+.mz-ferramentas__busca-rotulo {
+  flex: none;
+  font-size: var(--mz-t-nota);
+  font-weight: 650;
+  color: var(--mz-texto-2);
+}
+.mz-ferramentas__busca-texto {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  color: var(--mz-texto);
+  caret-color: var(--mz-laranja);
+}
+.mz-ferramentas__busca-texto { text-overflow: ellipsis; }
+.mz-ferramentas__busca-texto::placeholder { color: var(--mz-texto-3); opacity: 1; }
+.mz-ferramentas__busca-texto:focus-visible { outline: none; }
+.mz-ferramentas__busca .mz-botao-icone { width: 28px; height: 28px; }
+.mz-ferramentas__atalho {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  font-family: var(--mz-fonte-maquina);
+  font-size: var(--mz-t-mini);
+  color: var(--mz-texto-2);
+  background: var(--mz-tecla);
+  box-shadow: inset 0 1px 0 var(--mz-tecla-luz), 0 1px 0 var(--mz-tecla-saia), 0 0 0 1px var(--mz-fio-forte);
+}
+
+/* ── a busca não achou: uma chapa com a saída ─────────────────────── */
+.mz-ferramentas__vazio {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  margin: 4px 0 14px;
+  padding: 16px 14px 16px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mz-fer-texto-2);
+  background: linear-gradient(180deg, var(--mz-fer-frente-alta), var(--mz-fer-frente));
+  box-shadow: inset 0 1px 0 var(--mz-fer-luz), inset 0 -2px 0 var(--mz-fer-labio), 0 0 0 1px var(--mz-fer-vao);
+}
+.mz-ferramentas__vazio-titulo { font-size: 16px; font-weight: 650; line-height: 1.3; color: var(--mz-fer-texto); overflow-wrap: anywhere; }
+.mz-ferramentas__vazio .mz-tecla { margin-top: 4px; max-width: 100%; }
+
+/* ── o armário ─────────────────────────────────────────────────────── */
+.mz-ferramentas {
+  position: relative;
+  display: block;
+  margin-top: 4px;
+  /* a sombra do armário no chão, no pé */
+  filter: drop-shadow(0 10px 10px var(--mz-fer-sombra));
+}
+
+/* o tampo: a chapa mais grossa do armário, dobrada na frente (a aresta de cima acesa, a face da
+   frente mais escura), com a linha serigrafada que explica a única marca: conversa */
+.mz-ferramentas__tampo {
+  position: relative;
+  margin: 0 -4px;
+  padding: 11px 14px 15px;
+  background: linear-gradient(180deg, var(--mz-fer-frente-alta), var(--mz-fer-frente));
+  box-shadow:
+    inset 0 2px 0 var(--mz-fer-luz),
+    inset 0 -6px 0 var(--mz-fer-carcaca),
+    inset 0 -7px 0 var(--mz-fer-labio),
+    0 0 0 1px var(--mz-fer-vao);
+}
+.mz-ferramentas__tampo-titulo {
+  font-size: var(--mz-t-nota);
+  font-weight: 650;
+  line-height: 18px;
+  color: var(--mz-fer-texto);
+}
+.mz-ferramentas__legenda {
+  margin: 0;
+  font-size: var(--mz-t-nota);
+  line-height: 19px;
+  color: var(--mz-fer-texto-2);
+  text-wrap: pretty;
+}
+.mz-ferramentas__legenda .mz-modo { margin-right: 2px; }
+
+/* a marca da exceção: a plaquinha só no contorno. "Na hora" é o padrão e não tem marca. */
+.mz-modo {
+  display: inline-block;
+  padding: 1px 6px 2px;
+  font-family: var(--mz-fonte-texto);
+  font-size: var(--mz-t-mini);
+  font-weight: 650;
+  line-height: 15px;
+  letter-spacing: 0.01em;
+  vertical-align: baseline;
+  white-space: nowrap;
+  border-radius: 2px;
+}
+.mz-modo[data-modo='conversa'] {
+  /* gravada na chapa: um rebaixo (sombra dentro em cima, fio de luz embaixo), não uma tecla em
+     relevo com contorno; ninguém tenta apertar */
+  color: var(--mz-fer-modo-contorno, var(--mz-fer-texto));
+  background: var(--mz-sombra-25);
+  box-shadow: inset 0 1px 2px var(--mz-sombra-45), 0 1px 0 var(--mz-fer-luz);
+}
+
+/* ── a gaveta ──────────────────────────────────────────────────────── */
+/* as laterais do armário (a da esquerda pega luz, a da direita fica na sombra) moram na cabeça e
+   na bandeja de cada gaveta, não na seção: ao fechar, a bandeja sobe e o armário encurta junto,
+   sem deixar lateral pendurada embaixo do pé */
+.mz-gfer { position: relative; display: block; --mz-gfer-altura: 0px; }
+/* a gaveta funda (muitas ferramentas) tem a frente mais alta que a rasa */
+.mz-gfer[data-fundo='funda'] { --mz-gfer-altura: 106px; }
+/* a carcaça do armário em volta de cada frente: as laterais de chapa (a da esquerda com a quina
+   acesa, a da direita na sombra) e, entre uma gaveta e outra, o trilho */
+.mz-gfer__cabeca,
+.mz-gfer__bandeja {
+  padding: 0 var(--mz-fer-lado);
+  background: var(--mz-fer-carcaca);
+  box-shadow: inset 2px 0 0 var(--mz-fer-luz), inset -2px 0 0 var(--mz-fer-labio);
+}
+/* entre duas frentes: a fresta de baixo da gaveta de cima, o trilho da carcaça e a fresta de cima
+   desta (a fresta dos lados é a sombra da própria frente) */
+.mz-gfer__cabeca {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  padding-top: 7px;
+  font: inherit;
+  background:
+    linear-gradient(180deg, var(--mz-fer-vao) 0 2px, transparent 2px 5px, var(--mz-fer-vao) 5px 7px, transparent 7px),
+    var(--mz-fer-carcaca);
+}
+/* a frente: chapa dobrada, solta na carcaça por uma fresta de 2 px (a sombra do vão em volta),
+   a quina de cima acesa e a dobra de baixo escura */
+.mz-gfer__frente {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  align-content: end;
+  align-items: center;
+  column-gap: 10px;
+  width: 100%;
+  min-height: var(--mz-gfer-altura);
+  padding: 25px 12px 10px 10px;
+  text-align: left;
+  color: var(--mz-fer-texto);
+  background: linear-gradient(180deg, var(--mz-fer-frente-alta), var(--mz-fer-frente) 45%);
+  box-shadow:
+    inset 0 2px 0 var(--mz-fer-luz),
+    inset 0 -3px 0 var(--mz-fer-labio),
+    0 0 0 2px var(--mz-fer-vao),
+    0 3px 3px 1px var(--mz-fer-sombra);
+  transition: transform var(--mz-d-tecla) var(--mz-sai);
+}
+.mz-gfer__frente:hover { background: linear-gradient(180deg, var(--mz-fer-frente-alta), var(--mz-fer-frente-alta) 40%, var(--mz-fer-frente)); }
+.mz-gfer__frente:active { transform: translateY(1px); }
+.mz-gfer__frente:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: -5px; }
+.mz-gfer__frente[aria-disabled='true'] { cursor: default; }
+
+/* o puxador: a barra de alumínio que corre a frente inteira, de pé em duas presilhas, solta da
+   chapa (a sombra dela cai na frente, embaixo) */
+.mz-gfer__puxador {
+  position: absolute;
+  top: 7px;
+  left: 14px;
+  right: 14px;
+  height: 10px;
+  border-radius: 2px;
+  background:
+    linear-gradient(180deg, var(--mz-fer-barra-luz) 0 2px, var(--mz-fer-barra) 2px 50%, var(--mz-fer-barra-sombra));
+  box-shadow: 0 1px 0 var(--mz-fer-labio), 0 4px 3px var(--mz-fer-sombra);
+}
+/* as duas presilhas: o pé da barra parafusado na chapa, mais escuro que ela */
+.mz-gfer__puxador::before,
+.mz-gfer__puxador::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 8px;
+  background: linear-gradient(90deg, var(--mz-fer-barra), var(--mz-fer-barra-sombra));
+  box-shadow: inset 1px 0 0 var(--mz-fer-barra-luz), 0 2px 2px var(--mz-fer-sombra);
+}
+.mz-gfer__puxador::before { left: 8px; }
+.mz-gfer__puxador::after { right: 8px; }
+.mz-gfer__frente:hover .mz-gfer__puxador { background: linear-gradient(180deg, var(--mz-fer-barra-luz) 0 3px, var(--mz-fer-barra) 3px 50%, var(--mz-fer-barra-sombra)); }
+
+/* o número estampado na chapa: baixo-relevo (a borda de cima na sombra, a de baixo pega luz) */
+.mz-gfer__n {
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-family: var(--mz-fonte-texto);
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--mz-fer-gravado);
+  text-shadow: 0 1px 0 var(--mz-fer-luz), 0 -1px 0 var(--mz-fer-labio);
+}
+/* o porta-etiqueta: a moldura de aço escuro rebatida na frente, e a etiqueta de alumínio dentro */
+.mz-gfer__porta-etiqueta {
+  min-width: 0;
+  justify-self: start;
+  max-width: 100%;
+  padding: 3px;
+  background: var(--mz-fer-porta);
+  box-shadow: inset 0 1px 2px var(--mz-fer-labio), 0 1px 0 var(--mz-fer-luz);
+}
+.mz-gfer__etiqueta {
+  display: block;
+  padding: 3px 8px 4px;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 16px;
+  color: var(--mz-fer-etiqueta-tinta);
+  background: var(--mz-escovado), linear-gradient(180deg, var(--mz-fer-etiqueta), var(--mz-fer-etiqueta-baixa));
+  box-shadow: inset 0 -1px 0 var(--mz-fer-labio);
+  overflow-wrap: break-word;
+  hyphens: manual;
+}
+.mz-gfer__conta {
+  grid-column: 2;
+  justify-self: start;
+  min-width: 0;
+  margin-top: 6px;
+  font-size: var(--mz-t-nota);
+  line-height: 16px;
+  white-space: nowrap;
+  color: var(--mz-fer-texto-2);
+}
+.mz-gfer__conta b { font-weight: 700; font-size: 13px; color: var(--mz-fer-texto); font-variant-numeric: tabular-nums; }
+/* a linha de baixo da frente: qual ferramenta desta gaveta está na bancada */
+.mz-gfer__uso {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 6px;
+  font-size: var(--mz-t-nota);
+  font-weight: 650;
+  line-height: 16px;
+  color: var(--mz-laranja-texto);
+}
+/* a lâmpada da gaveta que tem ferramenta na bancada (a mesma luz do bolso aceso) */
+.mz-gfer__lampada {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--mz-laranja);
+  box-shadow: 0 0 0 1px var(--mz-fer-labio), 0 0 6px var(--mz-laranja);
+}
+
+/* ── a gaveta aberta: a caixa de chapa com a espuma dentro ────────── */
+.mz-gfer__caixa { position: relative; overflow: clip; }
+/* a caixa da gaveta, de chapa: as paredes e o fundo, com a espuma dentro */
+.mz-gfer__gaveta {
+  padding: 2px 4px 6px;
+  background: linear-gradient(180deg, var(--mz-fer-vao), var(--mz-fer-carcaca) 14px);
+  box-shadow: inset 0 -2px 0 var(--mz-fer-luz), inset 0 -6px 0 var(--mz-fer-frente);
+}
+/* a espuma de cima (a escura, onde se corta o bolso), assentada na caixa da gaveta: a frente
+   faz sombra nela em cima, e as bordas do bloco de espuma pegam um fio de luz */
+.mz-gfer__espuma {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 8px 6px 8px;
+  list-style: none;
+  color: var(--mz-fer-tinta);
+  background: var(--mz-ruido), var(--mz-fer-espuma);
+  box-shadow:
+    inset 0 10px 10px -6px var(--mz-fer-sombra-funda),
+    inset 0 0 0 1px var(--mz-fer-sombra-funda),
+    inset 1px 1px 0 2px var(--mz-fer-sombra-media);
+}
+
+/* a ferramenta deitada no bolso */
+.mz-ferramenta { position: relative; display: block; }
+.mz-ferramenta + .mz-ferramenta { margin-top: 2px; }
+.mz-ferramenta__botao {
+  display: grid;
+  grid-template-columns: var(--mz-fer-bolso) minmax(0, 1fr) auto;
+  grid-template-areas:
+    'bolso nome modo'
+    'bolso desc desc'
+    'bolso os   os';
+  grid-template-rows: auto auto 1fr;
+  column-gap: 11px;
+  align-items: start;
+  width: 100%;
+  padding: 7px 6px 9px 4px;
+  text-align: left;
+  color: var(--mz-fer-tinta);
+}
+.mz-ferramenta__botao:hover { background: var(--mz-luz-04); }
+.mz-ferramenta__botao:focus-visible { outline: 2px solid var(--mz-fer-foco); outline-offset: -2px; }
+.mz-ferramenta__bolso {
+  grid-area: bolso;
+  display: block;
+  width: var(--mz-fer-bolso);
+  height: var(--mz-fer-bolso);
+  color: var(--mz-fer-ferramenta);
+}
+.mz-ferramenta__recorte { display: block; width: 100%; height: 100%; overflow: visible; }
+/* a ferramenta faz sombra no fundo do bolso (a luz vem de cima e da esquerda) */
+.mz-ferramenta__recorte .mz-recorte__ferramenta { filter: drop-shadow(0.6px 0.9px 0.6px var(--mz-fer-sombra-funda)); }
+.mz-ferramenta__recorte .mz-recorte__aceso { filter: drop-shadow(0 0 1.5px var(--mz-recorte-aceso)); }
+
+.mz-ferramenta__nome {
+  grid-area: nome;
+  min-width: 0;
+  padding-top: 3px;
+  font-size: var(--mz-t-texto);
+  font-weight: 650;
+  line-height: 19px;
+  color: var(--mz-fer-tinta);
+  text-wrap: balance;
+}
+.mz-ferramenta__modo { grid-area: modo; margin-top: 4px; --mz-fer-modo-contorno: var(--mz-fer-tinta-2); }
+.mz-ferramenta__desc {
+  grid-area: desc;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.42;
+  color: var(--mz-fer-tinta-2);
+  text-wrap: pretty;
+}
+.mz-ferramentas__achado {
+  color: inherit;
+  background: none;
+  box-shadow: inset 0 -0.42em 0 var(--mz-selecao);
+}
+
+/* na bancada: o bolso vazio, aceso; o nome e a OS dizem onde ela está */
+.mz-ferramenta--na-bancada .mz-ferramenta__nome { color: var(--mz-fer-tinta); }
+.mz-ferramenta__numero {
+  grid-area: os;
+  margin-top: 5px;
+  font-size: var(--mz-t-mini);
+  line-height: 18px;
+  color: var(--mz-fer-brasa);
+}
+.mz-ferramenta__numero b {
+  font-family: var(--mz-fonte-impressa);
+  font-weight: 800;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* escolhida "na hora": a ferramenta sai do bolso antes de o painel voltar pra bancada */
+.mz-ferramenta--saindo .mz-recorte__ferramenta { animation: mz-sai-do-bolso var(--mz-d-curta) var(--mz-sai) forwards; }
+@keyframes mz-sai-do-bolso {
+  to { transform: translate(-0.5px, -3px) scale(1.04); opacity: 0; }
+}
+
+/* a chapa da ferramenta de conversa: o que vai acontecer e a tecla */
+.mz-ferramenta__dobra {
+  position: relative;
+  margin: 2px 0 8px calc(var(--mz-fer-bolso) + 15px);
+  padding: 11px 12px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mz-fer-tinta);
+  background: linear-gradient(180deg, var(--mz-aco-25), var(--mz-aco-21));
+  box-shadow: inset 0 1px 0 var(--mz-luz-07), 0 2px 4px var(--mz-fer-sombra-funda);
+  animation: mz-dobra-sobe var(--mz-d-media) var(--mz-sai) both;
+}
+.mz-ferramenta__dobra p { max-width: 46ch; }
+.mz-ferramenta__dobra-nota { margin-top: 6px; color: var(--mz-fer-tinta-2); }
+.mz-ferramenta__dobra-pe { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 10px; }
+.mz-ferramenta__dobra .mz-botao-texto { color: var(--mz-fer-tinta-2); }
+.mz-ferramenta__dobra .mz-botao-texto:hover { color: var(--mz-fer-tinta); }
+.mz-ferramenta__dobra :focus-visible { outline-color: var(--mz-fer-foco); }
+.mz-ferramenta--aberta > .mz-ferramenta__botao { background: var(--mz-luz-04); }
+@keyframes mz-dobra-sobe {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ── o rodapé do armário: a saída pra quem não achou ─────────────── */
+.mz-ferramentas__pe {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+  margin: 0;
+  padding: 14px 14px 15px;
+  font-size: var(--mz-t-nota);
+  line-height: 18px;
+  color: var(--mz-fer-texto-2);
+  background: linear-gradient(180deg, var(--mz-fer-frente), var(--mz-fer-carcaca));
+  box-shadow: inset 0 1px 0 var(--mz-fer-luz), 0 0 0 1px var(--mz-fer-vao);
+  border-top: 4px solid var(--mz-fer-vao);
+}
+.mz-ferramentas__fora {
+  font-weight: 650;
+  color: var(--mz-fer-texto);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.mz-ferramentas__fora:hover { text-decoration-thickness: 2px; }
+.mz-ferramentas__fora:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: 2px; }
+
+/* ── a oficina de dia: o armário clareia, a espuma continua preta ── */
+
+/* ── larguras ─────────────────────────────────────────────────────── */
+@container painel (max-width: 280px) {
+  .mz-ferramentas-lugar { --mz-fer-bolso: 42px; --mz-fer-lado: 5px; }
+  .mz-ferramentas__busca-rotulo { display: none; }
+  .mz-ferramentas__busca.mz-campo { padding-left: 10px; }
+  .mz-gfer__frente { grid-template-columns: 16px minmax(0, 1fr); padding-right: 10px; padding-left: 8px; }
+  .mz-gfer__n { font-size: 18px; }
+  .mz-ferramenta__botao {
+    column-gap: 9px;
+    grid-template-columns: var(--mz-fer-bolso) minmax(0, 1fr);
+    grid-template-areas:
+      'bolso nome'
+      'bolso modo'
+      'desc  desc'
+      'os    os';
+  }
+  .mz-ferramenta__nome { align-self: end; }
+  .mz-ferramenta__modo { justify-self: start; align-self: start; margin-top: 3px; }
+  /* sem marca (o padrão, na hora), o nome fica no meio da altura do bolso */
+  /* (sem a linha da marca: a grade não reserva a linha vazia; a primeira linha tem a altura do bolso
+     e a descrição vem logo embaixo dele) */
+  .mz-ferramenta__botao:not(:has(.mz-ferramenta__modo)) {
+    grid-template-areas:
+      'bolso nome'
+      'desc  desc'
+      'os    os';
+    grid-template-rows: minmax(var(--mz-fer-bolso), auto) auto auto;
+  }
+  .mz-ferramenta__botao:not(:has(.mz-ferramenta__modo)) .mz-ferramenta__nome { align-self: center; padding-top: 0; }
+  .mz-ferramenta__desc { margin-top: 5px; }
+  .mz-ferramenta__dobra { margin-left: 0; }
+}
+@container painel (min-width: 380px) {
+  .mz-ferramentas-lugar { --mz-fer-bolso: 52px; --mz-fer-lado: 9px; }
+  .mz-gfer__frente { padding-left: 12px; column-gap: 12px; }
+  .mz-gfer__n { font-size: 23px; }
+}
+
+/* ── movimento reduzido ───────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .mz-ferramenta__dobra { animation: none; }
+  .mz-gfer__frente { transition: none; }
+  .mz-gfer__frente:active { transform: none; }
+  .mz-ferramenta--saindo .mz-recorte__ferramenta { animation: none; }
+}
+
+/* ── alto contraste: o relevo vira borda de 1 px na cor do tema ───── */
+body.vscode-high-contrast .mz-ferramentas-lugar,
+body.vscode-high-contrast-light .mz-ferramentas-lugar {
+  --mz-recorte-dx: 0px;
+  --mz-recorte-dy: 0px;
+  --mz-recorte-sombra-dx: 0px;
+  --mz-recorte-sombra-dy: 0px;
+  --mz-recorte-beira-largura: 6.4px;
+  --mz-recorte-aceso: var(--mz-hc-ativa);
+  --mz-recorte-aceso-largura: 8.4px;
+}
+body.vscode-high-contrast .mz-ferramentas,
+body.vscode-high-contrast-light .mz-ferramentas { filter: none; }
+body.vscode-high-contrast .mz-ferramentas__busca.mz-campo,
+body.vscode-high-contrast-light .mz-ferramentas__busca.mz-campo { background: var(--mz-hc-fundo); box-shadow: none; }
+body.vscode-high-contrast .mz-ferramentas__atalho,
+body.vscode-high-contrast-light .mz-ferramentas__atalho { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+
+body.vscode-high-contrast .mz-gfer__frente,
+body.vscode-high-contrast-light .mz-gfer__frente,
+body.vscode-high-contrast .mz-ferramentas__tampo,
+body.vscode-high-contrast-light .mz-ferramentas__tampo,
+body.vscode-high-contrast .mz-ferramentas__vazio,
+body.vscode-high-contrast-light .mz-ferramentas__vazio { box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+body.vscode-high-contrast .mz-gfer__cabeca,
+body.vscode-high-contrast-light .mz-gfer__cabeca,
+body.vscode-high-contrast .mz-gfer__bandeja,
+body.vscode-high-contrast-light .mz-gfer__bandeja { background: var(--mz-hc-fundo); box-shadow: inset 1px 0 0 var(--mz-hc-borda), inset -1px 0 0 var(--mz-hc-borda); }
+body.vscode-high-contrast .mz-gfer__puxador,
+body.vscode-high-contrast-light .mz-gfer__puxador { background: none; box-shadow: inset 0 0 0 1px var(--mz-hc-borda); clip-path: none; }
+body.vscode-high-contrast .mz-gfer__puxador::before,
+body.vscode-high-contrast-light .mz-gfer__puxador::before,
+body.vscode-high-contrast .mz-gfer__puxador::after,
+body.vscode-high-contrast-light .mz-gfer__puxador::after { display: none; }
+body.vscode-high-contrast .mz-gfer__gaveta,
+body.vscode-high-contrast-light .mz-gfer__gaveta { background: var(--mz-hc-fundo); box-shadow: none; }
+body.vscode-high-contrast .mz-gfer__porta-etiqueta,
+body.vscode-high-contrast-light .mz-gfer__porta-etiqueta,
+body.vscode-high-contrast .mz-modo,
+body.vscode-high-contrast-light .mz-modo { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+body.vscode-high-contrast .mz-gfer__uso,
+body.vscode-high-contrast-light .mz-gfer__uso { color: var(--mz-hc-texto); }
+body.vscode-high-contrast .mz-gfer__lampada,
+body.vscode-high-contrast-light .mz-gfer__lampada { background: var(--mz-hc-ativa); box-shadow: none; }
+body.vscode-high-contrast .mz-ferramenta__dobra,
+body.vscode-high-contrast-light .mz-ferramenta__dobra { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+body.vscode-high-contrast .mz-ferramenta__botao:hover,
+body.vscode-high-contrast-light .mz-ferramenta__botao:hover,
+body.vscode-high-contrast .mz-ferramenta--aberta > .mz-ferramenta__botao,
+body.vscode-high-contrast-light .mz-ferramenta--aberta > .mz-ferramenta__botao { background: none; outline: 1px dashed var(--mz-hc-ativa); outline-offset: -1px; }
+body.vscode-high-contrast .mz-ferramenta__botao:focus-visible,
+body.vscode-high-contrast-light .mz-ferramenta__botao:focus-visible { outline: 2px solid var(--mz-foco); }
+body.vscode-high-contrast .mz-ferramentas__achado,
+body.vscode-high-contrast-light .mz-ferramentas__achado { box-shadow: none; text-decoration: underline 2px var(--mz-hc-ativa); text-underline-offset: 2px; }
+body.vscode-high-contrast .mz-ferramentas__pe,
+body.vscode-high-contrast-light .mz-ferramentas__pe { border-top-width: 1px; }
+
+@media (forced-colors: active) {
+  .mz-ferramentas-lugar {
+    --mz-recorte-fundo: Canvas;
+    --mz-recorte-aro: Canvas;
+    --mz-recorte-sombra: Canvas;
+    --mz-recorte-beira: CanvasText;
+    --mz-recorte-dx: 0px;
+    --mz-recorte-dy: 0px;
+    --mz-recorte-sombra-dx: 0px;
+    --mz-recorte-sombra-dy: 0px;
+    --mz-recorte-beira-largura: 6.4px;
+    --mz-recorte-aceso: Highlight;
+    --mz-recorte-aceso-largura: 8.4px;
+  }
+  .mz-ferramentas { filter: none; }
+  .mz-gfer__frente,
+  .mz-ferramentas__tampo,
+  .mz-ferramenta__dobra,
+  .mz-ferramentas__vazio,
+  .mz-modo { border: 1px solid CanvasText; }
+  .mz-ferramenta__recorte { forced-color-adjust: none; color: CanvasText; }
+  .mz-gfer__puxador { forced-color-adjust: none; background: CanvasText; }
+  .mz-gfer__lampada { forced-color-adjust: none; background: Highlight; }
+  .mz-ferramenta__botao:focus-visible,
+  .mz-gfer__frente:focus-visible { outline-color: Highlight; }
+  .mz-ferramentas__achado { box-shadow: none; text-decoration: underline 2px; }
+}

@@ -1,0 +1,300 @@
+/* Peças prontas (dono: console). A prateleira de aço em pé na bancada do console: uma chapa dobrada
+   com a cabeça (o nome, a conta e "Abrir a pasta") e uma fileira de nichos. Cada nicho é um vão
+   rebaixado na chapa, onde a peça fica (a prévia real da imagem, ou o desenho do tipo), com a
+   etiqueta de alumínio anodizado embaixo: o nome estampado e o tipo em minúscula. Só existe nicho
+   de peça que existe (até quatro; cabem quantos a largura deixa, --mz-nicho-w, lido pelo
+   componente), e a estante tem a largura deles. Sem peça, ela é uma linha (--linha).
+
+   <section class="mz-prateleira [--linha]">
+     <header class="mz-prateleira__cabeca"> h2 · p.__conta · .__pasta </header>
+     <ul class="mz-prateleira__nichos">
+       <li class="mz-nicho [--novo|--mais]"><button class="mz-nicho__botao">
+         <span class="mz-nicho__vao"><span class="mz-nicho__peca">img|desenho</span></span>
+         <span class="mz-nicho__etiqueta"><b class="mz-nicho__nome"/><span class="mz-nicho__tipo"/></span>
+       </button></li>
+     </ul>
+   </section>
+   A luz é a da oficina: fio claro na dobra de cima da chapa, sombra dentro do vão (a borda de cima
+   do rebaixo é a que escurece), lábio claro embaixo dele. */
+
+.mz-prateleira {
+  --mz-nicho-w: 112px;     /* o nicho mais estreito (o componente conta quantos cabem por ele) */
+  --mz-nicho-max: 188px;   /* e o mais largo: a estante tem a largura das peças, não a da coluna */
+  --mz-nicho-vao: 76px;
+  /* a estante: aço dobrado em U. As laterais e o teto têm espessura (o aro de 5 px que pega a luz em
+     cima e escurece embaixo); o fundo dos nichos é o preto mais fundo; a tábua de cada nicho tem
+     a aresta da frente acesa. Pousada no tampo: a sombra de contato embaixo. */
+  --mz-estante-aro: 7px;
+  --mz-estante-perfil: color-mix(in srgb, var(--mz-chapa-alta) 86%, var(--mz-texto));   /* o perfil de aço do aro: um degrau acima do chão */
+  --mz-estante-fundo: var(--mz-chapa-baixa);                                           /* a chapa do fundo, atrás dos nichos */
+  --mz-estante-aresta: color-mix(in srgb, var(--mz-bancada-quina) 62%, transparent);  /* a aresta de cima, acesa */
+  position: relative;
+  display: grid;
+  gap: 9px;
+  /* encolhe pras peças que existem: nenhum nicho vazio, nenhuma chapa esticada. A largura é a dos
+     nichos (--mz-nichos, posto pelo componente), com um mínimo pra cabeça caber */
+  width: calc(var(--mz-nichos, 1) * var(--mz-nicho-max) + (var(--mz-nichos, 1) - 1) * 8px + 2 * (var(--mz-estante-aro) + 6px));
+  max-width: 100%;
+  min-width: min(100%, 280px);
+  padding: 10px calc(var(--mz-estante-aro) + 6px) 0;
+  background:
+    /* o aro: as duas laterais (a da esquerda pega a luz, a da direita fica na sombra) */
+    linear-gradient(90deg,
+      var(--mz-estante-perfil) 0 calc(var(--mz-estante-aro) - 1px),
+      var(--mz-chapa-borda) calc(var(--mz-estante-aro) - 1px) var(--mz-estante-aro),
+      transparent var(--mz-estante-aro) calc(100% - var(--mz-estante-aro)),
+      var(--mz-chapa-borda) calc(100% - var(--mz-estante-aro)) calc(100% - var(--mz-estante-aro) + 1px),
+      color-mix(in srgb, var(--mz-estante-perfil) 72%, var(--mz-grafite-0)) calc(100% - var(--mz-estante-aro) + 1px)),
+    var(--mz-escovado),
+    linear-gradient(180deg, var(--mz-estante-perfil) 0, var(--mz-estante-fundo) 44px);
+  box-shadow:
+    inset 0 2px 0 var(--mz-estante-aresta),
+    inset 1px 0 0 var(--mz-estante-aresta),
+    inset 0 0 0 1px var(--mz-chapa-borda),
+    0 10px 14px -10px var(--mz-chapa-sombra);
+}
+/* a sombra que a estante joga no tampo, logo na frente do pé dela */
+.mz-prateleira::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: -6px;
+  height: 6px;
+  background: radial-gradient(50% 100% at 50% 0, var(--mz-sombra-contato), transparent);
+  pointer-events: none;
+}
+
+.mz-prateleira__cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+  min-height: 24px;
+}
+/* com nichos, quem dá a largura da estante são as peças: a cabeça não empurra, só ocupa o que há */
+.mz-prateleira:not(.mz-prateleira--linha) .mz-prateleira__cabeca { width: 0; min-width: 100%; }
+.mz-prateleira__titulo {
+  flex: none;
+  margin: 0;
+  font-family: var(--mz-fonte-texto);
+  font-weight: 700;
+  font-size: var(--mz-t-texto);
+  line-height: 1.2;
+  color: var(--mz-texto);
+}
+.mz-prateleira__conta {
+  flex: 1 1 11ch;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--mz-t-nota);
+  line-height: 1.3;
+  color: var(--mz-texto-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* "na pasta carrossel-antirreflexo" numa linha própria: a conta nunca perde o "na pasta"; se faltar
+   largura, a reticência cai só no nome da pasta (o caminho inteiro fica no title) */
+.mz-prateleira__onde { display: block; overflow: hidden; text-overflow: ellipsis; }
+.mz-prateleira__pasta { flex: none; margin: -6px -4px -6px auto; font-size: var(--mz-t-nota); }
+/* a estante de uma ou duas peças é estreita: o nome e "Abrir a pasta" numa linha, a conta inteira
+   na de baixo (uma linha só; se faltar largura, a reticência cai no nome da pasta) */
+.mz-prateleira:is([data-nichos='1'], [data-nichos='2']):not(.mz-prateleira--linha) .mz-prateleira__pasta { order: 2; }
+.mz-prateleira:is([data-nichos='1'], [data-nichos='2']):not(.mz-prateleira--linha) .mz-prateleira__conta { order: 3; flex: 1 1 100%; }
+.mz-prateleira:is([data-nichos='1'], [data-nichos='2']):not(.mz-prateleira--linha) .mz-prateleira__onde { display: inline; }
+
+/* a fileira: cabem os que a largura deixa; nada rola e nada corta pela metade. Os vãos entre os
+   nichos são as divisórias de aço (a chapa aparece entre um e outro). */
+.mz-prateleira__nichos {
+  display: grid;
+  grid-template-columns: repeat(var(--mz-nichos, 1), minmax(var(--mz-nicho-w), 1fr));
+  column-gap: 8px;
+  margin: 0;
+  padding: 0 0 10px;
+  overflow: hidden;
+  list-style: none;
+}
+.mz-prateleira__nichos[hidden] { display: none; }
+
+/* a prateleira em linha (nenhuma peça ainda, ou a OS saiu sem peça): a tábua fina com a cabeça,
+   sem nichos, da largura do que ela diz */
+.mz-prateleira--linha { width: max-content; min-width: 0; padding: 9px 14px 10px; }
+/* na bancada baixa a cabeça fica ao lado dos nichos (console.css): a largura sai do conteúdo */
+@media (max-height: 820px) {
+  .mz-prateleira { width: max-content; min-width: 0; }
+  .mz-prateleira__conta { flex: none; }   /* a cabeça vira coluna: a base de 11ch viraria altura */
+  .mz-prateleira__nichos { grid-template-columns: repeat(var(--mz-nichos, 1), minmax(var(--mz-nicho-w), var(--mz-nicho-max))); }
+}
+.mz-prateleira--linha .mz-prateleira__cabeca { min-height: 22px; }
+.mz-nicho { position: relative; min-width: 0; }
+.mz-nicho__botao {
+  display: grid;
+  width: 100%;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  background: none;
+}
+.mz-nicho__botao:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: -2px; } /* por dentro: a fileira corta o que sai dela */
+
+/* o vão: o nicho fundo da estante. O teto joga sombra pra dentro (escuro em cima), o fundo é o
+   preto mais fundo, e embaixo a tábua: o piso do nicho clareia um pouco onde a luz entra e a
+   aresta da frente pega a luz (3 px). */
+.mz-nicho__vao {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  height: var(--mz-nicho-vao);
+  padding-bottom: 7px;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, var(--mz-poco-sombra) 0, transparent 22px),
+    linear-gradient(180deg,
+      transparent calc(100% - 11px),
+      color-mix(in srgb, var(--mz-nicho) 78%, var(--mz-estante-perfil)) calc(100% - 11px),
+      color-mix(in srgb, var(--mz-nicho) 45%, var(--mz-estante-perfil)) calc(100% - 4px),
+      var(--mz-estante-aresta) calc(100% - 4px) calc(100% - 3px),
+      var(--mz-estante-perfil) calc(100% - 3px)),
+    var(--mz-nicho);
+  box-shadow:
+    inset 3px 0 4px -2px var(--mz-poco-sombra),
+    inset -3px 0 4px -2px var(--mz-poco-sombra),
+    inset 0 0 0 1px var(--mz-chapa-borda);
+}
+.mz-nicho__botao:hover .mz-nicho__vao { box-shadow: inset 3px 0 4px -2px var(--mz-poco-sombra), inset -3px 0 4px -2px var(--mz-poco-sombra), inset 0 0 0 1px var(--mz-fio-forte); }
+
+/* a peça pousada no piso do nicho: a folha de chapa riscada (o tipo dela), encostada no fundo com
+   um tico de inclinação, e a sombra dela no piso; ou a imagem de verdade, num quadro fino */
+.mz-nicho__peca {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  width: 46px;
+  height: 56px;
+  color: var(--mz-texto-2);
+}
+.mz-nicho__peca::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -4px;
+  right: -4px;
+  bottom: -3px;
+  height: 6px;
+  background: radial-gradient(50% 100% at 50% 50%, var(--mz-sombra-contato), transparent);
+}
+.mz-nicho__vao { isolation: isolate; }
+.mz-peca {
+  display: block;
+  height: 100%;
+  width: auto;
+  overflow: visible;
+  transform: rotate(-3deg);
+  transform-origin: 50% 100%;
+  filter: drop-shadow(-2px 3px 2px var(--mz-sombra-50));
+  transition: transform var(--mz-d-curta) var(--mz-sai);
+}
+.mz-peca--planilha,
+.mz-peca--imagem { height: 44px; }
+.mz-peca__folha { fill: var(--mz-plaqueta-face); stroke: var(--mz-chapa-borda); stroke-width: 1.5; }
+.mz-peca__dobra { fill: color-mix(in srgb, var(--mz-plaqueta-face) 72%, var(--mz-grafite-0)); stroke: var(--mz-chapa-borda); stroke-width: 1.2; stroke-linejoin: round; }
+.mz-peca__bloco { fill: color-mix(in srgb, var(--mz-plaqueta-tinta) 78%, var(--mz-plaqueta-face)); }
+.mz-peca__imagem { fill: color-mix(in srgb, var(--mz-plaqueta-tinta) 34%, var(--mz-plaqueta-face)); }
+.mz-peca__tinta { fill: none; stroke: color-mix(in srgb, var(--mz-plaqueta-tinta) 55%, var(--mz-plaqueta-face)); stroke-width: 2; }
+.mz-peca__tinta-forte { fill: var(--mz-plaqueta-tinta); }
+.mz-peca__fio { fill: none; stroke: color-mix(in srgb, var(--mz-plaqueta-tinta) 45%, var(--mz-plaqueta-face)); stroke-width: 1.2; }
+.mz-peca__furo { fill: var(--mz-nicho); stroke: color-mix(in srgb, var(--mz-plaqueta-tinta) 50%, var(--mz-plaqueta-face)); stroke-width: 1.5; }
+.mz-nicho__botao:hover .mz-peca { transform: rotate(-1deg) translateY(-2px); }
+.mz-nicho__peca--imagem { width: calc(100% - 18px); height: calc(100% - 4px); }
+.mz-nicho__peca--imagem img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: rotate(-2deg);
+  transform-origin: 50% 100%;
+  box-shadow: 0 0 0 2px var(--mz-plaqueta-face), 0 0 0 3px var(--mz-chapa-borda), -2px 4px 4px var(--mz-sombra-50);
+}
+.mz-nicho__peca--imagem::after { left: 4px; right: 4px; }
+
+/* a etiqueta estampada: presa na aresta da tábua, embaixo do nicho; o nome que cabe (cortado no
+   meio, a extensão fica) e o tipo */
+.mz-nicho__etiqueta {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  margin-top: 5px;
+  padding: 4px 7px 5px;
+  background: var(--mz-escovado), var(--mz-etiqueta);
+  box-shadow: inset 0 1px 0 var(--mz-etiqueta-luz), inset 0 0 0 1px var(--mz-chapa-borda), 0 2px 3px -1px var(--mz-sombra-50);
+}
+.mz-nicho__nome {
+  overflow: hidden;
+  font-weight: 650;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--mz-etiqueta-tinta);
+  white-space: nowrap;
+  text-overflow: clip;
+}
+.mz-nicho__tipo { font-size: var(--mz-t-micro); line-height: 14px; color: var(--mz-etiqueta-tinta-2); }
+
+/* o último nicho quando não cabem todas: quantas mais, e abre a pasta */
+.mz-nicho__mais { font-weight: 700; font-size: 22px; line-height: 1; color: var(--mz-texto); font-variant-numeric: tabular-nums; }
+
+/* a peça nova chega no nicho: desce no vão e assenta; a etiqueta aparece depois */
+@keyframes mz-nicho-entra { from { opacity: 0; transform: translateY(-22px); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes mz-nicho-etiqueta { from { opacity: 0; } to { opacity: 1; } }
+.mz-nicho--novo .mz-nicho__peca { animation: mz-nicho-entra 520ms var(--mz-mola) both; }
+.mz-nicho--novo .mz-nicho__etiqueta > * { animation: mz-nicho-etiqueta 200ms 260ms both; }
+
+/* ── a oficina de dia: o aro é aço pintado claro, pego de cima pela luz; o fundo dos nichos fica
+   na sombra do teto (é ele que diz que o nicho é fundo); a peça de alumínio clareia contra ele ── */
+body.vscode-light .mz-prateleira,
+.mz-tema-claro .mz-prateleira {
+  --mz-estante-perfil: var(--mz-chapa-alta);
+  --mz-estante-fundo: color-mix(in srgb, var(--mz-chapa-baixa) 88%, var(--mz-aluminio-tinta-3));
+  --mz-estante-aresta: var(--mz-chapa-luz);
+}
+body.vscode-light .mz-peca__folha,
+.mz-tema-claro .mz-peca__folha { fill: var(--mz-chapa-alta); }
+
+/* ── alto contraste: chapa, vão e etiqueta viram o fundo do tema com a borda de 1 px ── */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-prateleira {
+  background: var(--mz-hc-fundo);
+  box-shadow: inset 0 0 0 1px var(--mz-hc-borda);
+}
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-nicho__vao, .mz-nicho__etiqueta, .mz-nicho__peca) { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-nicho__botao:hover .mz-nicho__vao { box-shadow: inset 0 0 0 2px var(--mz-hc-ativa); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-nicho__peca--desenho { background: none; box-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-peca { filter: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-peca__folha, .mz-peca__dobra) { fill: var(--mz-hc-fundo); stroke: var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-peca__bloco, .mz-peca__tinta-forte) { fill: var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-peca__imagem { fill: none; stroke: var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-peca__tinta, .mz-peca__fio, .mz-peca__furo) { stroke: var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-prateleira::after,
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-nicho__peca::after { display: none; }
+@media (forced-colors: active) {
+  .mz-prateleira,
+  .mz-nicho__vao,
+  .mz-nicho__etiqueta { border: 1px solid CanvasText; }
+  .mz-peca { forced-color-adjust: none; filter: none; }
+  .mz-peca__folha,
+  .mz-peca__dobra { fill: Canvas; stroke: CanvasText; }
+  .mz-peca__bloco,
+  .mz-peca__tinta-forte { fill: CanvasText; }
+  .mz-peca__imagem { fill: none; stroke: CanvasText; }
+  .mz-peca__tinta,
+  .mz-peca__fio,
+  .mz-peca__furo { stroke: CanvasText; }
+  .mz-prateleira::after,
+  .mz-nicho__peca::after { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mz-nicho__botao:hover .mz-peca { transform: rotate(-3deg); }
+  .mz-nicho--novo .mz-nicho__peca,
+  .mz-nicho--novo .mz-nicho__etiqueta > * { animation: none; }
+}

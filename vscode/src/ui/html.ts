@@ -8,10 +8,24 @@ import * as vscode from 'vscode'
 
 import type { DadosIniciais } from '../shared/protocolo'
 
+/** A pasta do negócio (a primeira do workspace), se houver uma aberta. */
+function pastaDoNegocio(): vscode.Uri | undefined {
+  return vscode.workspace.workspaceFolders?.[0]?.uri
+}
+
+/**
+ * As duas webviews leem do `dist/`, da `media/` e da pasta do negócio: é dela que vêm as prévias
+ * de verdade dos arquivos entregues (`<img src="raizUri + caminho">`).
+ */
 export function opcoesWebview(extensionUri: vscode.Uri): vscode.WebviewOptions {
+  const pasta = pastaDoNegocio()
   return {
     enableScripts: true,
-    localResourceRoots: [vscode.Uri.joinPath(extensionUri, 'dist'), vscode.Uri.joinPath(extensionUri, 'media')],
+    localResourceRoots: [
+      vscode.Uri.joinPath(extensionUri, 'dist'),
+      vscode.Uri.joinPath(extensionUri, 'media'),
+      ...(pasta !== undefined ? [pasta] : []),
+    ],
   }
 }
 
@@ -30,6 +44,11 @@ function jsonNoScript(valor: unknown): string {
 }
 
 export function montarHtml(webview: vscode.Webview, extensionUri: vscode.Uri, dados: DadosIniciais): string {
+  const pasta = pastaDoNegocio()
+  if (pasta !== undefined && dados.raizUri === undefined) {
+    const uri = webview.asWebviewUri(pasta).toString()
+    dados = { ...dados, raizUri: uri.endsWith('/') ? uri : `${uri}/` }
+  }
   const n = nonce()
   const fonte = webview.cspSource
   const script = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', 'webview.js'))
@@ -40,7 +59,7 @@ export function montarHtml(webview: vscode.Webview, extensionUri: vscode.Uri, da
     `style-src ${fonte} 'unsafe-inline'`,
     `script-src 'nonce-${n}'`,
     `font-src ${fonte}`,
-    `img-src ${fonte} data: https:`,
+    `img-src ${fonte} data:`,
   ].join('; ')
   const titulo = dados.view === 'console' ? 'Console do Mazy' : 'MazyOS'
 

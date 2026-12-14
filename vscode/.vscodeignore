@@ -2,6 +2,8 @@
 .vscode-test/**
 src/**
 webview/**
+# a licença das fontes embutidas (OFL) tem de ir junto com elas
+!webview/fontes/OFL.txt
 tests/**
 scripts/**
 node_modules/**
@@ -12,3 +14,5 @@ vitest.config.ts
 *.vsix
 dist/**/*.map
 ARQUITETURA.md
+# as capturas do README são lidas do GitHub pela página do marketplace: não vão no pacote
+media/capturas/**

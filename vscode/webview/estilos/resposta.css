@@ -1,0 +1,736 @@
+/* A resposta: o que o motor entregou, em Markdown. É o que a pessoa veio buscar e o que ela mais
+   lê no produto, então é a peça mais calma da oficina. Calma não é chapada: de longe ela tem de ler
+   como chapa de aço, com cabeça, corpo e pé.
+
+   A chapa de entrega. Sai da bancada na família da leitura da máquina (aço grafite escovado, o
+   sulco à esquerda, a conta), um degrau de valor acima do chão, com a luz única da oficina (de
+   cima e da esquerda):
+   - a cabeça é a dobra de cima, virada pra luz: uma faixa mais clara, com a aresta acesa em cima e
+     a fresta funda embaixo; ali mora a conta (em brasa enquanto chega, fria depois), quem
+     respondeu, a hora e as teclas;
+   - o corpo é a face, com o sulco rebaixado do começo ao pé; cada seção (título 1 e 2) tem a sua
+     conta fria no sulco, que vira o índice da resposta longa;
+   - o pé é a dobra de baixo, na sombra: a quina pega luz, a frente escurece, a sombra de contato
+     cai no chão. O fim da resposta é o pé, não um sinal solto.
+
+   O relevo segue uma lógica só:
+   - o que se leva fica em relevo: a citação (o texto pronto pra colar) é uma placa de alumínio
+     chanfrada, assentada na chapa, com espessura e o copiar no canto; o caminho de arquivo é uma
+     etiqueta de peça (chanfro do lado do furo, furo batido, contorno de 3:1), que abre o arquivo;
+   - o que é da máquina fica rebaixado: o código em bloco é um poço chanfrado, o código em linha
+     um rebaixo pequeno, a imagem um nicho;
+   - o que divide é gravado: a pausa (---), o cabeçalho e as linhas da tabela são sulcos de
+     gravação (o risco fundo e a luz embaixo), na mesma matéria.
+   O laranja só aparece no número de lista (tinta, tabular) e no que está chegando (a conta e o
+   cabeçote). Títulos em Bricolage, nunca estêncil. Texto numa coluna de 64 a 68 caracteres,
+   entrelinha de 26 px.
+
+   <article class="mz-resposta" [data-chegando] [aria-busy]>
+     <header class="mz-resposta__cabeca">   (o console usa a mesma, com as teclas em `acoes`)
+       <p class="mz-resposta__de"><svg class="mz-cracha"/><span>O Claude respondeu</span><time>22:10</time></p>
+       <div class="mz-resposta__acoes">…</div>
+     </header>
+     <div class="mz-md" lang="pt-BR" [data-escrevendo]> …o que o markdown.tsx monta… </div>
+   </article>
+
+   Cores: só tokens (`--mz-resposta-*` em tokens.css, nos três blocos). */
+
+.mz-resposta,
+.mz-md {
+  --mz-medida: 33em;            /* 64 a 68 caracteres de Bricolage a 16 px */
+  --mz-linha: 26px;             /* entrelinha da leitura */
+  --mz-recuo: 28px;             /* o recuo das listas; o número e o marcador moram nele */
+}
+
+/* ══ a chapa ═════════════════════════════════════════════════════ */
+.mz-resposta {
+  --mz-resposta-sulco: 24px;           /* o centro do sulco, a partir da borda da chapa */
+  --mz-resposta-margem: 52px;          /* onde o texto começa */
+  --mz-resposta-direita: 32px;
+  --mz-resposta-pe: 18px;              /* a dobra de baixo */
+  --mz-resposta-folga: 36px;           /* do fim do texto até o pé */
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: 0 var(--mz-resposta-direita) calc(var(--mz-resposta-pe) + var(--mz-resposta-folga)) var(--mz-resposta-margem);
+  color: var(--mz-texto);
+  /* a face é lisa (o escovado fica na dobra, no pé e na placa): texto longo não lê sobre risco */
+  background:
+    linear-gradient(90deg, var(--mz-resposta-luz) 0 1px, transparent 1px),
+    linear-gradient(180deg, var(--mz-resposta-face), var(--mz-resposta-face) 62%, var(--mz-resposta-face-baixa));
+  box-shadow:
+    inset -1px 0 0 var(--mz-resposta-labio),
+    0 0 0 1px var(--mz-resposta-borda),
+    0 28px 36px -22px var(--mz-resposta-sombra),
+    0 6px 10px -6px var(--mz-resposta-sombra);
+}
+/* o pé: a dobra de baixo. A quina pega a luz; a frente fica na sombra; a fresta separa da face */
+.mz-resposta::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--mz-resposta-pe);
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, var(--mz-resposta-pe-quina) 0 2px, transparent 2px),
+    var(--mz-escovado),
+    linear-gradient(180deg, var(--mz-resposta-pe-frente), color-mix(in srgb, var(--mz-resposta-pe-frente) 72%, var(--mz-resposta-fresta)));
+  box-shadow: 0 -1px 0 var(--mz-resposta-fresta), inset -1px 0 0 var(--mz-resposta-labio);
+}
+
+/* ── a cabeça: a dobra de cima, de lado a lado; a conta, quem respondeu, a hora e as teclas ── */
+.mz-resposta > header {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  max-width: none;
+  min-height: 60px;
+  margin: 0 calc(var(--mz-resposta-direita) * -1) 0 calc(var(--mz-resposta-margem) * -1);
+  padding: 13px var(--mz-resposta-direita) 11px var(--mz-resposta-margem);
+  background:
+    linear-gradient(180deg, var(--mz-resposta-quina) 0 2px, transparent 2px),
+    linear-gradient(90deg, var(--mz-resposta-luz) 0 1px, transparent 1px),
+    var(--mz-escovado),
+    linear-gradient(180deg, var(--mz-resposta-cabeca), var(--mz-resposta-cabeca-baixa));
+  /* a fresta funda embaixo da dobra e a luz no lábio da face */
+  box-shadow: 0 2px 0 var(--mz-resposta-fresta), 0 3px 0 var(--mz-resposta-luz);
+}
+/* a conta: a bolinha de aço no alto do sulco (fria) e, por cima, a mesma conta em brasa */
+.mz-resposta > header::before,
+.mz-resposta > header::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: calc(var(--mz-resposta-sulco) - 6.5px);
+  width: 13px;
+  height: 13px;
+  margin-top: -6.5px;
+  border-radius: 50%;
+}
+.mz-resposta > header::before {
+  background: radial-gradient(circle at 35% 30%, var(--mz-aco-luz), var(--mz-aco) 55%, var(--mz-aco-sombra));
+  box-shadow: 0 0 0 1px var(--mz-resposta-fresta), 0 2px 2px var(--mz-resposta-sombra);
+}
+.mz-resposta > header::after {
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--mz-resposta-vivo) 45%, var(--mz-texto)), var(--mz-resposta-vivo) 60%);
+  box-shadow: 0 0 0 1px var(--mz-resposta-fresta), 0 0 12px 2px color-mix(in srgb, var(--mz-resposta-vivo) 55%, transparent);
+  opacity: 0;
+  transition: opacity 1200ms var(--mz-sai);
+}
+.mz-resposta[data-chegando] > header::after { opacity: 1; transition-duration: 160ms; }
+
+.mz-resposta__de {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--mz-t-nota);
+  font-weight: 650;
+  line-height: 16px;
+  color: var(--mz-texto);
+}
+.mz-resposta__de .mz-cracha { flex: none; width: 16px; height: 16px; color: var(--mz-texto); }
+.mz-resposta__de time {
+  margin-left: 2px;
+  font-family: var(--mz-fonte-maquina);
+  font-size: var(--mz-t-mini);
+  font-weight: 400;
+  color: var(--mz-texto-2);
+  font-variant-numeric: tabular-nums;
+}
+.mz-resposta__acoes,
+.mz-resposta > header > :last-child:not(.mz-resposta__de) { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-right: -6px; }
+
+/* ── o corpo: o sulco rebaixado, da fresta da cabeça até o pé ── */
+.mz-resposta > .mz-md { padding-top: 30px; }
+.mz-resposta > .mz-md::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: 3px;
+  bottom: calc(var(--mz-resposta-folga) * -1);
+  left: calc(var(--mz-resposta-sulco) - var(--mz-resposta-margem) - 2.5px);
+  width: 5px;
+  pointer-events: none;
+  background: var(--mz-resposta-furo);
+  /* a sombra cai na parede da esquerda; o lábio da direita pega a luz */
+  box-shadow: inset 2px 0 1px -1px var(--mz-resposta-fresta), 1px 0 0 var(--mz-resposta-luz), -1px 0 0 var(--mz-resposta-fresta);
+}
+/* cada seção tem a sua conta, fria, no sulco: o índice da resposta longa */
+.mz-resposta > .mz-md > :is(.mz-md-t1, .mz-md-t2) { position: relative; }
+.mz-resposta > .mz-md > :is(.mz-md-t1, .mz-md-t2)::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--mz-titulo-linha, 26px) / 2 - 5px);
+  left: calc(var(--mz-resposta-sulco) - var(--mz-resposta-margem) - 5px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--mz-aco-luz), var(--mz-aco) 55%, var(--mz-aco-sombra));
+  box-shadow: 0 0 0 1px var(--mz-resposta-fresta), 0 0 0 3px var(--mz-resposta-face);
+}
+.mz-resposta > .mz-md > .mz-md-t1 { --mz-titulo-linha: 32px; }
+
+/* ══ o texto ═════════════════════════════════════════════════════ */
+.mz-md {
+  position: relative;
+  font-size: var(--mz-t-leitura);
+  line-height: var(--mz-linha);
+  color: var(--mz-texto);
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures;
+  overflow-wrap: break-word;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 10 4 4; /* só palavra comprida quebra: nada de "entre-ga" */
+}
+/* o texto na medida; o que é bloco (código, tabela) usa a largura inteira da chapa */
+.mz-md > * { max-inline-size: var(--mz-medida); }
+.mz-md > :is(.mz-md-tabela, .mz-md-codigo) { max-inline-size: none; }
+.mz-md > .mz-md-citacao { max-inline-size: calc(var(--mz-medida) + 44px); }
+
+/* o ritmo: 16 entre blocos, 40 antes de seção, 28 antes de subtítulo, 8 depois de título */
+.mz-md > * + * { margin-top: var(--mz-e4); }
+.mz-md > * + :is(.mz-md-t1, .mz-md-t2) { margin-top: 40px; }
+.mz-md > * + :is(.mz-md-t3, .mz-md-t4, .mz-md-t5, .mz-md-t6) { margin-top: 28px; }
+.mz-md > :is(.mz-md-t1, .mz-md-t2, .mz-md-t3, .mz-md-t4, .mz-md-t5, .mz-md-t6) + * { margin-top: var(--mz-e2); }
+.mz-md > .mz-md-t1 + * { margin-top: var(--mz-e3); }
+.mz-md > * + :is(.mz-md-codigo, .mz-md-tabela, .mz-md-citacao) { margin-top: 22px; }
+.mz-md > :is(.mz-md-codigo, .mz-md-tabela, .mz-md-citacao) + * { margin-top: 24px; }
+/* "**Marta S.** (3 estrelas)" seguido do texto dela: o rótulo gruda na peça */
+.mz-md > p + .mz-md-citacao { margin-top: 10px; }
+.mz-md > .mz-md-citacao + .mz-md-citacao { margin-top: var(--mz-e5); }
+.mz-md > .mz-md-citacao + p:has(+ .mz-md-citacao) { margin-top: 30px; }
+
+/* ── títulos: Bricolage, três tamanhos ─────────────────────────── */
+.mz-md :is(.mz-md-t1, .mz-md-t2, .mz-md-t3, .mz-md-t4, .mz-md-t5, .mz-md-t6) {
+  font-weight: 700;
+  color: var(--mz-texto);
+  -webkit-hyphens: manual;
+  hyphens: manual;
+  text-wrap: balance;
+}
+.mz-md .mz-md-t1 { font-size: var(--mz-t-titulo); line-height: 32px; letter-spacing: -0.022em; }
+.mz-md .mz-md-t2 { font-size: var(--mz-t-fala); line-height: 26px; letter-spacing: -0.014em; }
+.mz-md .mz-md-t3 { font-size: var(--mz-t-passo); line-height: var(--mz-linha); letter-spacing: -0.006em; }
+.mz-md :is(.mz-md-t4, .mz-md-t5, .mz-md-t6) { font-size: var(--mz-t-leitura); line-height: var(--mz-linha); font-weight: 650; color: var(--mz-texto-2); }
+.mz-md > :first-child { margin-top: 0; }
+
+.mz-md p { text-wrap: pretty; }
+.mz-md strong { font-weight: 650; }
+.mz-md em { font-style: italic; }
+.mz-md del { text-decoration-thickness: 1px; color: var(--mz-texto-2); }
+
+/* ── links: sublinhado calado, brasa no hover; a seta diz "abre fora do editor" ── */
+.mz-md-link {
+  color: var(--mz-texto);
+  text-decoration: underline;
+  text-decoration-color: var(--mz-texto-3);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
+  -webkit-hyphens: manual;
+  hyphens: manual;
+}
+.mz-md-link:hover { text-decoration-color: var(--mz-resposta-vivo); text-decoration-thickness: 2px; }
+.mz-md-link:focus-visible { outline-offset: 2px; text-decoration-color: currentColor; }
+.mz-md-link .mz-icone { display: inline-block; width: 11px; height: 11px; margin-left: 3px; vertical-align: 0; color: var(--mz-texto-2); }
+.mz-md-cola { white-space: nowrap; }
+/* imagem da web: não é baixada; é um link que diz que é imagem e que abre fora */
+.mz-md-imagem-fora .mz-arquivo { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; color: var(--mz-texto-2); }
+.mz-md-imagem-texto { color: var(--mz-texto-2); }
+
+/* ── código em linha: um rebaixo pequeno na chapa ── */
+.mz-md code {
+  padding: 1px 5px 2px;
+  font-family: var(--mz-fonte-maquina);
+  font-size: 0.8125em;
+  color: var(--mz-texto);
+  background: var(--mz-resposta-poco);
+  box-shadow: inset 0 1px 1px var(--mz-resposta-poco-sombra), inset 0 -1px 0 var(--mz-resposta-luz);
+  overflow-wrap: anywhere;
+  -webkit-hyphens: none;
+  hyphens: none;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* ── a etiqueta de peça: o caminho de um arquivo da pasta, que abre no clique ──
+   Uma etiqueta de aço com o lado do furo chanfrado, o furo batido de lado a lado da chapa, a
+   marca do tipo e o nome em letra de máquina. O desenho mora em duas camadas por baixo do texto
+   (o contorno e a face, as duas com o chanfro), e a sombra segue o recorte: o foco é o anel da
+   casa, sem corte. Um objeto só: desce inteira pra linha de baixo e, se for maior que a linha,
+   quebra por dentro, entre as pastas. */
+.mz-md-arquivo {
+  --mz-k: 7px;
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  max-width: 100%;
+  margin: 0 2px;
+  padding: 2px 8px 2px 22px;
+  vertical-align: baseline;   /* o nome da peça na mesma linha de base do texto */
+  font-family: var(--mz-fonte-maquina);
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--mz-texto);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  -webkit-hyphens: none;
+  hyphens: none;
+  filter: drop-shadow(0 1.5px 0 var(--mz-resposta-fresta));
+}
+.mz-md-arquivo::before,
+.mz-md-arquivo::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+/* o contorno (3:1 contra a face da chapa) */
+.mz-md-arquivo::before {
+  inset: 0;
+  background: var(--mz-resposta-etiqueta-borda);
+  clip-path: polygon(var(--mz-k) 0, 100% 0, 100% 100%, var(--mz-k) 100%, 0 calc(100% - var(--mz-k)), 0 var(--mz-k));
+}
+/* a face: a luz em cima, o furo batido do lado do chanfro (o fundo escuro e o lábio de baixo aceso) */
+.mz-md-arquivo::after {
+  inset: 1px;
+  background:
+    radial-gradient(circle at 9px 50%, var(--mz-resposta-furo) 0 2.6px, var(--mz-resposta-etiqueta-borda) 2.9px 3.5px, transparent 3.8px),
+    radial-gradient(circle at 9.5px calc(50% + 1px), var(--mz-resposta-quina) 0 3.6px, transparent 4px),
+    linear-gradient(180deg, var(--mz-resposta-quina) 0 1px, transparent 1px),
+    linear-gradient(180deg, var(--mz-resposta-peca), var(--mz-resposta-peca-baixa));
+  clip-path: polygon(calc(var(--mz-k) - 0.6px) 0, 100% 0, 100% 100%, calc(var(--mz-k) - 0.6px) 100%, 0 calc(100% - var(--mz-k) + 0.6px), 0 calc(var(--mz-k) - 0.6px));
+}
+.mz-md-arquivo :is(.mz-icone, .mz-arquivo) {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 5px;
+  vertical-align: -2px;
+  color: var(--mz-texto-2);
+}
+.mz-md-arquivo:hover::after {
+  background:
+    radial-gradient(circle at 9px 50%, var(--mz-resposta-furo) 0 2.6px, var(--mz-resposta-etiqueta-borda) 2.9px 3.5px, transparent 3.8px),
+    radial-gradient(circle at 9.5px calc(50% + 1px), var(--mz-resposta-quina) 0 3.6px, transparent 4px),
+    linear-gradient(180deg, var(--mz-resposta-quina) 0 1px, transparent 1px),
+    linear-gradient(180deg, color-mix(in srgb, var(--mz-resposta-peca) 86%, var(--mz-texto)), var(--mz-resposta-peca));
+}
+.mz-md-arquivo:hover .mz-md-arquivo__nome { text-decoration: underline; text-decoration-color: var(--mz-resposta-vivo); text-underline-offset: 3px; }
+.mz-md-arquivo:hover :is(.mz-icone, .mz-arquivo) { color: var(--mz-texto); }
+.mz-md-arquivo:focus-visible { outline-offset: 3px; }
+.mz-md-arquivo:active { transform: translateY(1px); filter: none; }
+
+/* ── listas: o número em tinta laranja, tabular; o marcador é o segmento do aparelho ── */
+.mz-md :is(ol, ul) { display: grid; gap: 6px; }
+.mz-md li { position: relative; padding-left: var(--mz-recuo); }
+.mz-md li > * + * { margin-top: var(--mz-e2); }
+.mz-md li > :is(ol, ul) { margin-top: 6px; }
+.mz-md ol[data-largo] { --mz-recuo: 36px; }
+.mz-md ol > li::before {
+  content: counter(list-item);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--mz-recuo) - 11px);
+  text-align: right;
+  font-family: var(--mz-fonte-maquina);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: calc(var(--mz-linha) + 1px);
+  font-variant-numeric: tabular-nums;
+  color: var(--mz-resposta-numero);
+}
+.mz-md ol ol > li::before { font-weight: 400; color: var(--mz-texto-2); }
+.mz-md ul > li::before {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: calc(var(--mz-recuo) - 21px);
+  width: 10px;
+  height: 4px;
+  background: var(--mz-texto-3);
+  clip-path: polygon(0 50%, 2px 0, calc(100% - 2px) 0, 100% 50%, calc(100% - 2px) 100%, 2px 100%);
+}
+.mz-md ul ul > li::before { width: 6px; left: calc(var(--mz-recuo) - 17px); }
+
+/* tarefa: a caixa mora no recuo, o texto alinha com os outros itens */
+.mz-md ul > li.mz-md-tarefa::before { content: none; }
+.mz-md-caixa {
+  position: absolute;
+  top: 5px;
+  left: calc(var(--mz-recuo) - 26px);
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  background: var(--mz-resposta-poco);
+  box-shadow: inset 0 0 0 1.5px var(--mz-texto-3), inset 0 2px 2px var(--mz-resposta-poco-sombra);
+}
+.mz-md-caixa .mz-icone { width: 11px; height: 11px; }
+.mz-md-tarefa[data-feita] .mz-md-caixa { color: var(--mz-chao); background: var(--mz-ok); box-shadow: none; }
+.mz-md-tarefa[data-feita] .mz-md-tarefa-texto { color: var(--mz-texto-2); }
+
+/* ── citação: o texto pronto pra levar. Uma placa de alumínio (no escuro, de noite) chanfrada nos
+   quatro cantos, assentada na chapa: a aresta de cima acesa, a espessura embaixo, a sombra de
+   contato e o copiar no canto. As duas camadas do desenho moram por baixo do texto; a sombra
+   segue o recorte. ── */
+.mz-md-citacao {
+  --mz-k: 9px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--mz-e3);
+  align-items: start;
+  margin-inline: 0;
+  padding: 16px 12px 18px 22px;
+  color: var(--mz-resposta-placa-tinta);
+  filter: drop-shadow(0 3px 0 var(--mz-resposta-placa-borda)) drop-shadow(0 8px 8px var(--mz-resposta-sombra));
+}
+.mz-md-citacao::before,
+.mz-md-citacao::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+.mz-md-citacao::before {
+  inset: 0;
+  background: var(--mz-resposta-placa-borda);
+  clip-path: polygon(
+    var(--mz-k) 0, calc(100% - var(--mz-k)) 0, 100% var(--mz-k), 100% calc(100% - var(--mz-k)),
+    calc(100% - var(--mz-k)) 100%, var(--mz-k) 100%, 0 calc(100% - var(--mz-k)), 0 var(--mz-k)
+  );
+}
+.mz-md-citacao::after {
+  --mz-j: calc(var(--mz-k) - 0.6px);
+  inset: 1px;
+  background:
+    linear-gradient(180deg, var(--mz-resposta-quina) 0 1.5px, transparent 1.5px),
+    linear-gradient(90deg, var(--mz-resposta-luz) 0 1px, transparent 1px),
+    var(--mz-escovado),
+    linear-gradient(180deg, var(--mz-resposta-placa-alta), var(--mz-resposta-placa) 70%);
+  clip-path: polygon(
+    var(--mz-j) 0, calc(100% - var(--mz-j)) 0, 100% var(--mz-j), 100% calc(100% - var(--mz-j)),
+    calc(100% - var(--mz-j)) 100%, var(--mz-j) 100%, 0 calc(100% - var(--mz-j)), 0 var(--mz-j)
+  );
+}
+.mz-md-citacao blockquote { color: var(--mz-resposta-placa-tinta); }
+.mz-md-citacao blockquote > * + * { margin-top: var(--mz-e3); }
+.mz-md-citacao blockquote :is(.mz-md-t1, .mz-md-t2, .mz-md-t3, .mz-md-t4, .mz-md-t5, .mz-md-t6, strong) { color: inherit; }
+.mz-md-citacao-acao { margin: -7px -2px -6px 0; }
+.mz-md-citacao .mz-botao-icone { color: var(--mz-resposta-placa-tinta-2); }
+.mz-md-citacao .mz-botao-icone:hover { color: var(--mz-resposta-placa-tinta); background: color-mix(in srgb, var(--mz-resposta-placa) 82%, var(--mz-resposta-placa-tinta)); }
+/* fala curta (a frase da plaquinha): ela é o texto, em tamanho de fala */
+.mz-md-citacao[data-fala] blockquote { font-size: var(--mz-t-fala); line-height: 28px; font-weight: 600; letter-spacing: -0.012em; text-wrap: balance; }
+.mz-md-aspas { padding-left: 12px; box-shadow: inset 2px 0 0 var(--mz-fio-forte); color: var(--mz-texto-2); }
+
+/* ── a nota de transbordo: só aparece quando tem mais pro lado ── */
+.mz-md-mais {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--mz-fonte-texto);
+  font-size: var(--mz-t-nota);
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  color: var(--mz-texto-2);
+  opacity: 0;
+  transition: opacity 160ms var(--mz-sai);
+}
+.mz-md-mais[data-visivel] { opacity: 1; }
+.mz-md-mais .mz-icone { width: 10px; height: 10px; color: var(--mz-resposta-vivo); }
+
+/* a borda do lado que tem mais: o conteúdo some num degradê e uma aresta clara marca o corte */
+.mz-md-codigo-poco,
+.mz-md-tabela { position: relative; }
+/* o que rola pro lado não empurra a coluna: a largura dele não conta pra largura da chapa */
+.mz-md-codigo-poco { contain: inline-size; }
+.mz-md-codigo-poco::before,
+.mz-md-codigo-poco::after,
+.mz-md-tabela::before,
+.mz-md-tabela::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  bottom: 0;
+  width: 36px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms var(--mz-sai);
+}
+.mz-md-codigo-poco::before,
+.mz-md-tabela::before { left: 0; box-shadow: inset 1px 0 0 var(--mz-fio-forte); }
+.mz-md-codigo-poco::after,
+.mz-md-tabela::after { right: 0; box-shadow: inset -1px 0 0 var(--mz-fio-forte); }
+.mz-md-codigo-poco::before { background: linear-gradient(90deg, var(--mz-resposta-poco), transparent); }
+.mz-md-codigo-poco::after { background: linear-gradient(-90deg, var(--mz-resposta-poco), transparent); }
+.mz-md-tabela::before { background: linear-gradient(90deg, var(--mz-resposta-face), transparent); }
+.mz-md-tabela::after { background: linear-gradient(-90deg, var(--mz-resposta-face), transparent); }
+:is(.mz-md-codigo, .mz-md-tabela)[data-mais-antes] :is(.mz-md-codigo-poco, .mz-md-tabela-rola) { scroll-padding-left: 36px; }
+.mz-md-codigo[data-mais-antes] .mz-md-codigo-poco::before,
+.mz-md-codigo[data-mais-depois] .mz-md-codigo-poco::after,
+.mz-md-tabela[data-mais-antes]::before,
+.mz-md-tabela[data-mais-depois]::after { opacity: 1; }
+/* a tabela: a borda cobre só a área que rola, não a nota embaixo */
+.mz-md-tabela:is([data-mais-antes], [data-mais-depois])::before,
+.mz-md-tabela:is([data-mais-antes], [data-mais-depois])::after { bottom: 30px; }
+
+/* a barra de rolagem de quem rola pro lado: visível, no polegar de 3:1 */
+:is(.mz-md-codigo pre, .mz-md-tabela-rola) { scrollbar-width: thin; scrollbar-color: var(--mz-resposta-polegar) transparent; }
+:is(.mz-md-codigo pre, .mz-md-tabela-rola)::-webkit-scrollbar { height: 8px; }
+:is(.mz-md-codigo pre, .mz-md-tabela-rola)::-webkit-scrollbar-thumb { background: var(--mz-resposta-polegar); border: 2px solid transparent; background-clip: padding-box; }
+
+/* ── código em bloco: um poço chanfrado na chapa ──────────────────
+   A luz vem de cima: a sombra cai na borda de cima do rebaixo e o lábio de baixo pega luz. O
+   poço é o preto mais fundo da chapa. */
+.mz-md-codigo {
+  --mz-c: var(--mz-chanfro);
+  position: relative;
+  margin-inline: 0;
+  background: var(--mz-resposta-poco);
+  box-shadow:
+    inset 0 3px 5px var(--mz-resposta-poco-sombra),
+    inset 0 -2px 0 var(--mz-resposta-luz),
+    inset 0 0 0 1px var(--mz-resposta-fresta);
+  clip-path: polygon(
+    var(--mz-c) 0, calc(100% - var(--mz-c)) 0, 100% var(--mz-c), 100% calc(100% - var(--mz-c)),
+    calc(100% - var(--mz-c)) 100%, var(--mz-c) 100%, 0 calc(100% - var(--mz-c)), 0 var(--mz-c)
+  );
+}
+.mz-md-codigo figcaption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  padding: 4px 4px 0 16px;
+  font-family: var(--mz-fonte-maquina);
+  font-size: var(--mz-t-mini);
+  line-height: 16px;
+  color: var(--mz-texto-2);
+}
+.mz-md-codigo figcaption > .mz-md-mais { margin-left: auto; }
+.mz-md-codigo figcaption > :last-child:not(.mz-md-mais) { flex: none; }
+.mz-md-codigo figcaption > .mz-md-codigo-lingua:has(+ .mz-md-mais:last-child) { margin-right: auto; }
+.mz-md-codigo pre {
+  margin: 0;
+  padding: 2px 16px 16px;
+  overflow-x: auto;
+  font-family: var(--mz-fonte-maquina);
+  font-size: 13px;
+  line-height: 21px;
+  color: var(--mz-texto);
+  tab-size: 2;
+  -webkit-hyphens: none;
+  hyphens: none;
+}
+.mz-md-codigo pre code { padding: 0; font-size: inherit; background: none; box-shadow: none; overflow-wrap: normal; }
+.mz-md-codigo pre:focus-visible { outline: none; }
+/* o bloco de texto (sem linguagem): é o que a pessoa vai copiar e colar, não código. Quebra a linha
+   como texto; a rolagem pro lado fica só pro código de verdade */
+.mz-md-codigo[data-prosa] pre { overflow-x: visible; white-space: pre-wrap; }
+.mz-md-codigo[data-prosa] figcaption > .mz-md-codigo-lingua { margin-right: auto; }
+.mz-md-codigo[data-prosa] pre code { overflow-wrap: anywhere; }
+/* o foco do poço: um anel por dentro do chanfro (o clip-path cortaria o outline) */
+.mz-md-codigo::after {
+  --mz-a: 2px;
+  --mz-k: calc(var(--mz-c) + var(--mz-a) * 0.4142);
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  background: transparent;
+  clip-path: polygon(evenodd,
+    var(--mz-c) 0, calc(100% - var(--mz-c)) 0, 100% var(--mz-c), 100% calc(100% - var(--mz-c)),
+    calc(100% - var(--mz-c)) 100%, var(--mz-c) 100%, 0 calc(100% - var(--mz-c)), 0 var(--mz-c),
+    var(--mz-c) 0,
+    var(--mz-k) var(--mz-a), calc(100% - var(--mz-k)) var(--mz-a), calc(100% - var(--mz-a)) var(--mz-k),
+    calc(100% - var(--mz-a)) calc(100% - var(--mz-k)), calc(100% - var(--mz-k)) calc(100% - var(--mz-a)),
+    var(--mz-k) calc(100% - var(--mz-a)), var(--mz-a) calc(100% - var(--mz-k)), var(--mz-a) var(--mz-k),
+    var(--mz-k) var(--mz-a)
+  );
+}
+.mz-md-codigo:has(pre:focus-visible)::after { background: var(--mz-foco); }
+
+/* ── tabela: rola dentro dela. O cabeçalho em cima de um sulco gravado fundo, as linhas
+   separadas por riscos gravados (o fundo escuro e a luz embaixo), o total com sulco duplo. ── */
+.mz-md-tabela { margin-inline: 0; }
+.mz-md-tabela-rola { overflow-x: auto; padding-bottom: 2px; contain: inline-size; }
+.mz-md-tabela-rola:focus-visible { outline-offset: 4px; }
+.mz-md-tabela > figcaption { display: none; }
+.mz-md-tabela:is([data-mais-antes], [data-mais-depois]) > figcaption { display: flex; justify-content: flex-end; align-items: center; height: 30px; }
+.mz-md table {
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--mz-t-texto);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums lining-nums;
+  -webkit-hyphens: manual;
+  hyphens: manual;
+}
+.mz-md th {
+  padding: 0 20px 10px 0;
+  font-size: 13px;
+  font-weight: 650;
+  text-align: left;
+  vertical-align: bottom;
+  white-space: nowrap;
+  color: var(--mz-texto);
+  /* o sulco fundo do cabeçalho: 3 px de risco e a luz embaixo */
+  box-shadow: inset 0 -1px 0 var(--mz-resposta-luz), inset 0 -4px 0 var(--mz-resposta-fresta);
+}
+.mz-md td {
+  padding: 10px 20px 10px 0;
+  vertical-align: top;
+  box-shadow: inset 0 -1px 0 var(--mz-resposta-luz), inset 0 -2px 0 var(--mz-fio-forte);
+}
+.mz-md thead + tbody tr:first-child td { padding-top: 11px; }
+.mz-md :is(th, td):last-child { padding-right: 0; }
+.mz-md td[data-num] { white-space: nowrap; }
+.mz-md td:first-child:not([data-num]) { min-width: 9em; }
+.mz-md tr[data-total] td {
+  padding-top: 13px;
+  font-weight: 650;
+  box-shadow: inset 0 1px 0 var(--mz-resposta-luz), inset 0 3px 0 var(--mz-resposta-fresta), inset 0 4px 0 var(--mz-resposta-luz), inset 0 6px 0 var(--mz-resposta-fresta);
+}
+.mz-md tbody tr:last-child:not([data-total]) td { box-shadow: none; }
+.mz-md tbody tr:has(+ tr[data-total]) td { box-shadow: none; }
+
+/* ── pausa entre seções: uma gravação de lado a lado, que encontra o sulco ── */
+.mz-md > .mz-md-regra {
+  max-inline-size: none;
+  height: 3px;
+  margin-block: 36px;
+  margin-inline: calc(var(--mz-resposta-sulco, 24px) - var(--mz-resposta-margem, 52px) + 3px) calc(var(--mz-resposta-direita, 32px) * -1 + 12px);
+  border: 0;
+  background: linear-gradient(180deg, var(--mz-resposta-fresta) 0 2px, var(--mz-resposta-luz) 2px 3px);
+}
+.mz-md:not(.mz-resposta > .mz-md) > .mz-md-regra { margin-inline: 0; }
+.mz-md > .mz-md-regra + * { margin-top: 0; }
+
+/* ── imagem da pasta: a prévia real, num nicho rebaixado, abre no clique ── */
+.mz-md-imagem {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 100%;
+  vertical-align: top;
+  color: var(--mz-texto-2);
+  text-decoration: none;
+}
+.mz-md-imagem img {
+  max-width: 100%;
+  max-height: 360px;
+  width: auto;
+  height: auto;
+  padding: 8px;
+  background: var(--mz-resposta-poco);
+  box-shadow: inset 0 3px 5px var(--mz-resposta-poco-sombra), inset 0 -2px 0 var(--mz-resposta-luz), inset 0 0 0 1px var(--mz-resposta-fresta);
+}
+.mz-md-imagem:hover img { box-shadow: inset 0 3px 5px var(--mz-resposta-poco-sombra), inset 0 -2px 0 var(--mz-resposta-luz), inset 0 0 0 1px var(--mz-texto-3); }
+.mz-md-imagem:focus-visible { outline-offset: 3px; }
+.mz-md-imagem-legenda { font-size: var(--mz-t-nota); line-height: 18px; }
+
+/* ── chegando: o cabeçote em brasa no fim do texto ────────────────
+   Ele não ocupa lugar na linha (a margem da direita devolve a largura): quando a resposta acaba e
+   ele some, nenhuma palavra muda de linha. */
+.mz-md-cabecote.mz-cabecote {
+  position: relative;
+  width: 0;
+  height: 0;
+  vertical-align: baseline;
+  background: none;
+}
+/* o bloco aceso mora num ::before solto: não cresce a linha nem empurra palavra */
+.mz-md-cabecote.mz-cabecote::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  bottom: -4px;
+  width: 8px;
+  height: 18px;
+  background: var(--mz-resposta-vivo);
+}
+.mz-md > .mz-md-ponta { line-height: var(--mz-linha); }
+
+/* a fala curta, fora da resposta */
+.mz-md-compacto { font-size: var(--mz-t-texto); --mz-linha: 21px; }
+
+/* ── larguras: a chapa estreita perde margem, não medida ── */
+@container console (max-width: 700px) {
+  .mz-resposta { --mz-resposta-sulco: 16px; --mz-resposta-margem: 36px; --mz-resposta-direita: 18px; --mz-resposta-pe: 14px; --mz-resposta-folga: 28px; }
+  .mz-md-citacao { padding-left: 16px; }
+}
+
+/* ── alto contraste: o relevo vira borda de 1 px na cor do tema ── */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-resposta { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-resposta::after { height: 0; box-shadow: none; background: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-resposta > header { background: none; box-shadow: 0 1px 0 var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-resposta > .mz-md::before { width: 1px; left: calc(var(--mz-resposta-sulco) - var(--mz-resposta-margem)); background: var(--mz-hc-borda); box-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-resposta > header, .mz-resposta > .mz-md > :is(.mz-md-t1, .mz-md-t2))::before { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-texto), 0 0 0 3px var(--mz-hc-fundo); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-resposta > header::after { background: var(--mz-hc-ativa); box-shadow: 0 0 0 3px var(--mz-hc-fundo); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-md-arquivo, .mz-md-citacao) { filter: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-md-arquivo:hover .mz-md-arquivo__nome { text-decoration-color: currentColor; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-md :not(pre) > code { box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-md-codigo { box-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-md-codigo::after { --mz-a: 1px; background: var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-md-codigo:has(pre:focus-visible)::after { --mz-a: 2px; background: var(--mz-hc-ativa); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-md-codigo-poco, .mz-md-tabela)::before,
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-md-codigo-poco, .mz-md-tabela)::after { background: none; box-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-md-codigo[data-mais-antes] .mz-md-codigo-poco::before,
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-md-tabela[data-mais-antes]::before { box-shadow: inset 2px 0 0 var(--mz-hc-ativa); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-md-codigo[data-mais-depois] .mz-md-codigo-poco::after,
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-md-tabela[data-mais-depois]::after { box-shadow: inset -2px 0 0 var(--mz-hc-ativa); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-md-link { text-decoration-color: currentColor; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-md-regra { background: var(--mz-hc-borda); height: 1px; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-md-imagem img { box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-md-caixa { box-shadow: inset 0 0 0 1px var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-md th { box-shadow: inset 0 -2px 0 var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-md td { box-shadow: inset 0 -1px 0 var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-md tr[data-total] td { box-shadow: inset 0 2px 0 var(--mz-hc-texto); }
+
+@media (forced-colors: active) {
+  .mz-resposta { border: 1px solid CanvasText; }
+  .mz-resposta::after { display: none; }
+  .mz-resposta > .mz-md::before { forced-color-adjust: none; width: 1px; background: CanvasText; box-shadow: none; }
+  .mz-resposta > header { border-bottom: 1px solid CanvasText; }
+  :is(.mz-resposta > header, .mz-resposta > .mz-md > :is(.mz-md-t1, .mz-md-t2))::before { forced-color-adjust: none; background: Canvas; box-shadow: inset 0 0 0 1px CanvasText; }
+  .mz-resposta > header::after { forced-color-adjust: none; background: Highlight; box-shadow: none; }
+  .mz-md ul > li::before,
+  .mz-md-cabecote.mz-cabecote::before { forced-color-adjust: none; background: CanvasText; }
+  .mz-md-regra { forced-color-adjust: none; background: CanvasText; height: 1px; }
+  .mz-md-codigo { border: 1px solid CanvasText; }
+  :is(.mz-md-citacao, .mz-md-arquivo) { filter: none; }
+  :is(.mz-md-citacao, .mz-md-arquivo)::before,
+  :is(.mz-md-citacao, .mz-md-arquivo)::after { display: none; }
+  .mz-md-citacao { border: 1px solid CanvasText; }
+  .mz-md-arquivo { border: 1px solid LinkText; padding-left: 7px; }
+  .mz-md :is(th, td) { border-bottom: 1px solid CanvasText; }
+  .mz-md ol > li::before { color: CanvasText; }
+}
+
+/* movimento reduzido: a conta troca de estado seca; nada pisca (o cabeçote fica aceso, parado) */
+@media (prefers-reduced-motion: reduce) {
+  .mz-resposta > header::after,
+  .mz-md-mais,
+  :is(.mz-md-codigo-poco, .mz-md-tabela)::before,
+  :is(.mz-md-codigo-poco, .mz-md-tabela)::after { transition: none; }
+  .mz-md-arquivo:active { transform: none; }
+}

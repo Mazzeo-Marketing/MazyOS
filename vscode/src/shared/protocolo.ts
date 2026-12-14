@@ -44,6 +44,7 @@ export type MazyosChave = 'empresa' | 'preferencias' | 'estrategia' | 'design'
 
 export type MazyosArquivo = {
   chave: MazyosChave
+  /** O nome da folha que a pessoa lê ("Identidade visual"), o de `NOME_DA_FOLHA`; nunca o do arquivo. */
   rotulo: string
   /** Relativo à raiz do workspace. */
   caminho: string
@@ -83,16 +84,27 @@ export type Skill = {
   modo: 'tarefa' | 'conversa'
   /** Exemplo de pedido pra sugerir no campo de texto. */
   exemplo?: string
-  /** Nome de ícone (lucide) escolhido no catálogo. */
-  icone: string
+  /** O verbo da skill nos três tempos: "montar o carrossel", "montando…", "montou…". */
+  verbo: Verbo
 }
+
+/** O estado é o tempo do verbo: fazer (nas ferramentas), fazendo (rodando), fez (entregue). */
+export type Verbo = { fazer: string; fazendo: string; fez: string }
+
+/** O verbo do serviço sem ferramenta (igual em hooks/verbos.ts: o teste de guarda compara). */
+export const VERBO_LIVRE: Verbo = { fazer: 'fazer o serviço', fazendo: 'trabalhando no serviço', fez: 'entregou o serviço' }
 
 /** Um evento da execução de um agente, já normalizado entre os três CLIs. */
 export type EventoExecucao =
   | { tipo: 'inicio'; modelo?: string; sessao?: string }
   | { tipo: 'texto'; texto: string }
   | { tipo: 'ferramenta'; id: string; nome: string; resumo: string; estado: 'rodando' | 'ok' | 'erro' }
-  | { tipo: 'arquivo'; caminho: string; acao: 'criado' | 'editado' | 'apagado' }
+  /**
+   * `origem`: 'ferramenta' quando o agente escreveu o arquivo por uma ferramenta de escrita;
+   * 'pasta' quando o host viu o arquivo aparecer ou mudar na pasta durante a execução (o que um
+   * comando gerou, como as imagens de um carrossel). Sem `origem` = 'ferramenta'.
+   */
+  | { tipo: 'arquivo'; caminho: string; acao: 'criado' | 'editado' | 'apagado'; origem?: 'ferramenta' | 'pasta' }
   | { tipo: 'aviso'; texto: string }
   | {
       tipo: 'fim'
@@ -106,6 +118,11 @@ export type EventoExecucao =
 
 export type Execucao = {
   id: string
+  /**
+   * O número da OS, dado pelo host em ordem, por pasta (001 a 999, depois volta
+   * pro 001). Execução antiga, de antes da OS, não tem: a interface deriva pela ordem.
+   */
+  numero?: number
   agente: AgenteId
   modelo?: string
   /** Skill que originou o pedido, se houver. */
@@ -121,6 +138,18 @@ export type Execucao = {
   /** Id de sessão/thread do CLI, pra retomar quando o CLI permite. */
   sessao?: string
   custoUsd?: number
+  /**
+   * Como a conta do agente estava ligada quando a execução começou. Com 'assinatura' o custo não é
+   * cobrança (está no plano) e a interface não mostra valor; com 'chave' o valor é o que saiu da chave.
+   */
+  cobranca?: 'assinatura' | 'chave'
+  /**
+   * Só quando `estado` é 'cancelado': 'usuario' = a pessoa mandou parar; 'encerrado' = o editor
+   * fechou ou a extensão desligou com a execução rodando.
+   */
+  parada?: 'usuario' | 'encerrado'
+  /** Id da execução que esta continua (a mesma conversa do agente), quando nasceu de um 'continuar'. */
+  continuaDe?: string
 }
 
 export type Config = {
@@ -157,18 +186,32 @@ export type ParaWebview =
   | { tipo: 'evento'; id: string; evento: EventoExecucao }
   | { tipo: 'aviso'; texto: string; nivel?: 'info' | 'erro' | 'ok' }
   | { tipo: 'foco'; alvo: 'pedido' }
+  /**
+   * A pessoa já viu essa OS aberta no console (o console mostrou a OS depois de ela sair da bancada).
+   * O painel tira a OS do "pronta, pode buscar": ninguém precisa buscar o que já está na frente.
+   */
+  | { tipo: 'visto'; id: string }
 
 /** Mensagens da interface pro host. */
 export type ParaExtensao =
   | { tipo: 'pronto' }
   | { tipo: 'recarregar' }
   | { tipo: 'instalar' }
-  | { tipo: 'rodar'; skill?: string; pedido: string }
+  /**
+   * `agente` e `modelo` valem só pra esta execução (mandar de novo com outro, passar pra outro
+   * agente): não mudam quem faz por padrão. Sem eles, roda com o padrão da casa.
+   */
+  | { tipo: 'rodar'; skill?: string; pedido: string; agente?: AgenteId; modelo?: string | null }
   | { tipo: 'conversar'; skill: string }
   | { tipo: 'continuar'; id: string; pedido: string }
   | { tipo: 'cancelar'; id: string }
   | { tipo: 'abrirConsole'; id?: string }
-  | { tipo: 'abrirArquivo'; caminho: string }
+  /**
+   * `modo` 'ver' (o padrão do que foi entregue) abre do jeito de quem vai usar: página no
+   * navegador, texto em Markdown na prévia, imagem na prévia. 'editar' abre no editor de texto.
+   */
+  | { tipo: 'abrirArquivo'; caminho: string; modo?: 'ver' | 'editar' }
+  /** Mostra a pasta no gerenciador de arquivos do sistema. */
   | { tipo: 'abrirPasta'; caminho: string }
   | { tipo: 'abrirPastaDoNegocio' }
   | { tipo: 'escolherAgente'; agente: AgenteId }
@@ -188,13 +231,29 @@ export type DadosIniciais = {
   view: 'painel' | 'console'
   /** No console, a execução que deve aparecer aberta. */
   execucaoId?: string
+  /**
+   * A pasta do negócio como URI de webview (termina em `/`): a interface monta `<img>` dos
+   * arquivos entregues com `raizUri + caminho`. Sem pasta aberta, não vem.
+   */
+  raizUri?: string
+}
+
+/** O número da OS com três dígitos: 7 vira "007". A mesma no painel, no console e na barra de status. */
+export function textoDaOS(numero: number): string {
+  return String(numero).padStart(3, '0')
+}
+
+/** O número que vem depois: de 1 a 999 e, depois de 999, volta pro 001. Sem anterior, 001. */
+export function numeroSeguinte(anterior: number | undefined): number {
+  if (anterior === undefined || !Number.isFinite(anterior) || anterior < 1 || anterior >= 999) return 1
+  return Math.floor(anterior) + 1
 }
 
 /** Rótulo de cada agente, pra usar dos dois lados. */
 export const MARCAS: Record<AgenteId, { nome: string; marca: string }> = {
   claude: { nome: 'Claude Code', marca: 'Claude' },
   codex: { nome: 'Codex', marca: 'GPT' },
-  antigravity: { nome: 'Antigravity', marca: 'Antigravity' },
+  antigravity: { nome: 'Antigravity CLI', marca: 'Antigravity' },
 }
 
 export const GRUPOS: Record<Grupo, string> = {
@@ -202,5 +261,5 @@ export const GRUPOS: Record<Grupo, string> = {
   conteudo: 'Conteúdo e SEO',
   ads: 'Google Ads e Meta Ads',
   prospeccao: 'Prospecção de clientes',
-  producao: 'Produção',
+  producao: 'Dados e ferramentas novas',
 }

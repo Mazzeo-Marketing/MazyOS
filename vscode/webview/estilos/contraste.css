@@ -1,0 +1,182 @@
+/* Alto contraste: as cores são as do tema do editor. Relevo, sombra e chapa viram borda de 1 px
+   na cor de contorno do tema; a luz do LED usa as cores de aviso, sucesso e erro do tema.
+   As regras são as mesmas peças: só os tokens e os anéis mudam. */
+
+body.vscode-high-contrast,
+body.vscode-high-contrast-light {
+  --mz-hc-fundo: var(--vscode-editor-background, var(--mz-reserva-hc-fundo));
+  --mz-hc-texto: var(--vscode-editor-foreground, var(--mz-reserva-hc-texto));
+  --mz-hc-borda: var(--vscode-contrastBorder, var(--mz-reserva-hc-borda));
+  --mz-hc-ativa: var(--vscode-contrastActiveBorder, var(--mz-reserva-hc-ativa));
+
+  --mz-chao: var(--mz-hc-fundo);
+  --mz-chao-2: var(--mz-hc-fundo);
+  --mz-chao-3: var(--mz-hc-fundo);
+  --mz-fio: var(--mz-hc-borda);
+  --mz-fio-forte: var(--mz-hc-borda);
+  --mz-texto: var(--mz-hc-texto);
+  --mz-texto-2: var(--mz-hc-texto);
+  --mz-texto-3: var(--mz-hc-texto);
+
+  --mz-aluminio: var(--mz-hc-fundo);
+  --mz-aluminio-velho: var(--mz-hc-fundo);
+  --mz-leitura-face: var(--mz-hc-fundo);
+  --mz-aluminio-borda: var(--mz-hc-borda);
+  --mz-aluminio-tinta: var(--mz-hc-texto);
+  --mz-aluminio-tinta-2: var(--mz-hc-texto);
+  --mz-aluminio-tinta-3: var(--mz-hc-texto);
+  --mz-aluminio-fio: var(--mz-hc-borda);
+  --mz-aluminio-risco: var(--mz-hc-borda);
+  --mz-aluminio-espessura: var(--mz-hc-borda);
+  --mz-tinta-numero: var(--mz-hc-texto);
+  --mz-leitura-tinta: var(--mz-hc-texto);
+  --mz-leitura-tinta-2: var(--mz-hc-texto);
+
+  --mz-visor-caixa: var(--mz-hc-fundo);
+  --mz-visor-vidro: var(--mz-hc-fundo);
+  --mz-visor-vidro-alto: var(--mz-hc-fundo);
+  --mz-visor-trama: transparent;
+  --mz-visor-reflexo: transparent;
+  --mz-visor-fio: var(--mz-hc-borda);
+  --mz-visor-texto: var(--mz-hc-texto);
+  --mz-visor-texto-2: var(--mz-hc-texto);
+  --mz-fenda: var(--mz-hc-borda);
+  --mz-led-laranja: var(--mz-hc-ativa);
+  --mz-led-verde: var(--vscode-testing-iconPassed, var(--mz-reserva-hc-verde));
+  --mz-led-vermelho: var(--vscode-errorForeground, var(--mz-reserva-hc-vermelho));
+  --mz-led-cinza: var(--mz-hc-texto);
+  --mz-led-forca-apagado: 18%;
+  --mz-led-halo: 0px;
+
+  --mz-aco-luz: var(--mz-hc-borda);
+  --mz-aco: var(--mz-hc-borda);
+  --mz-aco-sombra: var(--mz-hc-borda);
+  --mz-tampo-sombra: transparent;
+  --mz-nicho: var(--mz-hc-fundo);
+  --mz-nicho-labio: transparent;
+  --mz-bancada: var(--mz-hc-fundo);
+  --mz-bancada-alta: var(--mz-hc-fundo);
+  --mz-bancada-quina: var(--mz-hc-borda);
+  --mz-bancada-borda: var(--mz-hc-fundo);
+  --mz-bancada-frente: var(--mz-hc-fundo);
+  --mz-sombra-contato: transparent;
+  --mz-ruido: none;
+  --mz-visor-caixa-baixo: var(--mz-hc-fundo);
+  --mz-visor-aro: var(--mz-hc-fundo);
+  --mz-visor-sombra: transparent;
+  --mz-tecla-poco: transparent;
+  --mz-tecla-poco-sombra: transparent;
+  --mz-aluminio-contorno: var(--mz-hc-borda);
+  --mz-furo: var(--mz-hc-fundo);
+  --mz-furo-aro: var(--mz-hc-borda);
+
+  --mz-acao: var(--mz-hc-fundo);
+  --mz-acao-alto: var(--mz-hc-fundo);
+  --mz-acao-saia: var(--mz-hc-ativa);
+  --mz-acao-texto: var(--mz-hc-texto);
+  --mz-tecla: var(--mz-hc-fundo);
+  --mz-tecla-alto: var(--mz-hc-fundo);
+  --mz-tecla-saia: var(--mz-hc-borda);
+  --mz-tecla-texto: var(--mz-hc-texto);
+  --mz-tecla-anel: var(--mz-hc-borda);
+  --mz-tecla-luz: transparent;
+
+  --mz-tinta-verde: var(--mz-led-verde);
+  --mz-tinta-vermelha: var(--mz-led-vermelho);
+  --mz-tinta-cinza: var(--mz-hc-texto);
+  --mz-laranja: var(--mz-hc-ativa);
+  --mz-laranja-texto: var(--mz-hc-texto);
+  --mz-ok: var(--mz-led-verde);
+  --mz-erro: var(--mz-led-vermelho);
+  --mz-neutro: var(--mz-hc-texto);
+  --mz-foco: var(--vscode-focusBorder, var(--mz-hc-ativa));
+  --mz-foco-aluminio: var(--mz-foco);
+  --mz-foco-acao: var(--mz-foco);
+  --mz-foco-creme: var(--mz-foco);
+}
+body.vscode-high-contrast-light {
+  --mz-hc-fundo: var(--vscode-editor-background, var(--mz-reserva-hcc-fundo));
+  --mz-hc-texto: var(--vscode-editor-foreground, var(--mz-reserva-hcc-texto));
+  --mz-hc-borda: var(--vscode-contrastBorder, var(--mz-reserva-hcc-borda));
+  --mz-hc-ativa: var(--vscode-contrastActiveBorder, var(--mz-reserva-hcc-ativa));
+  --mz-led-laranja: var(--vscode-editorWarning-foreground, var(--mz-reserva-hcc-laranja));
+  --mz-led-verde: var(--vscode-testing-iconPassed, var(--mz-reserva-hcc-verde));
+  --mz-led-vermelho: var(--vscode-errorForeground, var(--mz-reserva-hcc-vermelho));
+  color-scheme: light;
+}
+
+/* relevo vira borda de 1 px */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-visor, .mz-visor__vidro) { box-shadow: none; --mz-anel: 1px; --mz-anel-cor: var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-visor__vidro { --mz-anel-cor: transparent; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-tecla--acao .mz-tecla__tampa { --mz-anel-cor: var(--mz-hc-ativa); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-abrir-p { box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-leitura, .mz-plaqueta)::before { inset: -1px; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-leitura__chapa, .mz-plaqueta__chapa) { background: var(--mz-hc-fundo); }
+
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-mazy__pose::after,
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-bancada__tampo::before { display: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-bancada__tampo { height: 1px; background: var(--mz-hc-borda); box-shadow: none; }
+/* o aparelho, a fenda e o poço: sem sombra nem degradê, só a borda de 1 px do tema */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-aparelho::before { display: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-visor { background-image: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-visor__fenda { box-shadow: none; background: var(--mz-hc-borda); height: 1px; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-tecla { box-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-tecla__tampa { background-image: none; box-shadow: none; }
+/* travada não é acesa: a borda comum do tema, de 1 px (o laranja da borda ativa é de quem age); quem diz que travou é o LED */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-tecla[data-travada] .mz-tecla__tampa { --mz-anel: 1px; --mz-anel-cor: var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-tecla--perigo { --mz-tampa-anel: var(--mz-led-vermelho); --mz-tampa-saia: var(--mz-led-vermelho); --mz-tampa-texto: var(--mz-hc-texto); }
+
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-olhos[data-luz='apagado'] path { fill: var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-aviso { box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+/* a tecla do visor tem tampa escura fixa: no alto contraste ela vira fundo e borda do tema */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-tecla--visor {
+  --mz-tampa: var(--mz-hc-fundo);
+  --mz-tampa-alto: var(--mz-hc-fundo);
+  --mz-tampa-saia: var(--mz-hc-borda);
+  --mz-tampa-texto: var(--mz-hc-texto);
+  --mz-tampa-anel: var(--mz-hc-borda);
+  background: none;
+  box-shadow: none;
+}
+
+/* o halo dos dígitos não existe no alto contraste (luz é cor do tema, não brilho) */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-digitos { --mz-seg-halo: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-lampada { box-shadow: 0 0 0 1px var(--mz-hc-texto); }
+
+/* cores forçadas do sistema (Windows): o aparelho mantém o desenho, com as cores do sistema */
+@media (forced-colors: active) {
+  .mz-digitos { forced-color-adjust: none; --mz-seg-halo: none; --mz-seg-on: CanvasText; --mz-seg-off: transparent; }
+  .mz-aparelho__caixa,
+  .mz-visor,
+  .mz-leitura__chapa,
+  .mz-tecla__tampa,
+  .mz-campo,
+  .mz-abrir-p { border: 1px solid CanvasText; }
+  .mz-olhos path { fill: CanvasText; }
+  .mz-led,
+  .mz-cabecote,
+  .mz-rastro i { forced-color-adjust: none; background: Highlight; }
+  .mz-lampada { forced-color-adjust: none; background: Canvas; box-shadow: 0 0 0 1px CanvasText; }
+  .mz-lampada:not([data-luz='apagada']) { background: Highlight; }
+  .mz-aparelho__caixa > .mz-visor { border: 0; }
+  .mz-aparelho__caixa,
+  .mz-visor,
+  .mz-visor__vidro,
+  .mz-chaveiro { background-image: none; }
+  .mz-contador b { border: 1px solid CanvasText; }
+  .mz-aparelho__rodape { border-top: 1px solid CanvasText; }
+
+  /* o foco: as cores forçadas apagam box-shadow e o fundo do ::after, que é onde as teclas, os
+     botões de ícone, a chave do motor e as opções de modelo desenham o anel. Aqui todo foco vira
+     contorno na cor de destaque do sistema. O chaveiro tem o furo recortado por máscara: o anel é
+     da vaga. O poço já tem o dele (poco.css). */
+  :focus-visible { outline: 2px solid Highlight !important; outline-offset: 2px !important; }
+  /* o chanfro (clip-path) corta o contorno: com foco, a peça fica de canto vivo e o anel aparece */
+  :focus-visible:not(.mz-chaveiro) { clip-path: none !important; }
+  .mz-chaveiro:focus-visible,
+  .mz-poco__campo:focus-visible,
+  .mz-campo__texto:focus-visible { outline: none !important; }
+  .mz-quadro__vaga:has(> .mz-chaveiro:focus-visible) { outline: 2px solid Highlight; outline-offset: 3px; }
+  .mz-campo:focus-within { outline: 2px solid Highlight; outline-offset: 2px; }
+  .mz-gaveteiro__frente:focus-visible { outline-offset: -4px !important; }
+}

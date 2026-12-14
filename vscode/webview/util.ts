@@ -1,60 +1,8 @@
-// Pequenas utilidades de texto e tempo, todas em pt-BR.
+// Ganchos pequenos da interface (as contas puras moram em oficina.ts).
 import { useEffect, useState } from 'react'
-import type { AgenteId, Estado, Execucao } from '../src/shared/protocolo'
 
-const MIN = 60_000
-const HORA = 60 * MIN
-const DIA = 24 * HORA
-
-const formatoData = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' })
-const formatoHora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
-const formatoDolar = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 })
-
-/** "agora", "há 3 min", "há 2 h", "ontem", "há 4 dias", "12 de out." */
-export function haQuanto(quando: number, agora = Date.now()): string {
-  const d = Math.max(0, agora - quando)
-  if (d < 45_000) return 'agora'
-  if (d < HORA) return `há ${Math.round(d / MIN)} min`
-  if (d < DIA) return `há ${Math.round(d / HORA)} h`
-  if (d < 2 * DIA) return 'ontem'
-  if (d < 7 * DIA) return `há ${Math.floor(d / DIA)} dias`
-  return formatoData.format(quando)
-}
-
-/** Hora curta: "14:32". */
-export function horaCurta(quando: number): string {
-  return formatoHora.format(quando)
-}
-
-/** "8 s", "1 min 12 s", "1 h 4 min". */
-export function duracao(ms: number): string {
-  const s = Math.max(0, Math.round(ms / 1000))
-  if (s < 60) return `${s} s`
-  const m = Math.floor(s / 60)
-  if (m < 60) return s % 60 ? `${m} min ${s % 60} s` : `${m} min`
-  const h = Math.floor(m / 60)
-  return m % 60 ? `${h} h ${m % 60} min` : `${h} h`
-}
-
-/** Relógio de execução: "0:42", "12:07". */
-export function relogio(ms: number): string {
-  const s = Math.max(0, Math.floor(ms / 1000))
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-}
-
-export function dolares(valor: number): string {
-  return formatoDolar.format(valor)
-}
-
-/** Tira acento e caixa, pra busca. */
-export function normalizar(texto: string): string {
-  return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
-}
-
-/** Junta classes, ignorando as falsas. */
-export function cx(...classes: Array<string | false | null | undefined>): string {
-  return classes.filter(Boolean).join(' ')
-}
+export { nomeDoArquivo } from './oficina'
+export { cx } from './componentes/Pecas'
 
 /** Re-renderiza a cada `intervaloMs` e devolve o "agora". */
 export function useAgora(intervaloMs: number, ligado = true): number {
@@ -68,65 +16,49 @@ export function useAgora(intervaloMs: number, ligado = true): number {
   return agora
 }
 
-/** A primeira linha do pedido, cortada. */
-export function resumir(texto: string, limite = 72): string {
-  const linha = texto.trim().split('\n')[0] ?? ''
-  return linha.length > limite ? `${linha.slice(0, limite - 1).trimEnd()}…` : linha
+/** A largura da webview (o painel é a própria barra lateral), atualizada quando ela muda. */
+export function useLargura(): number {
+  const [largura, setLargura] = useState(() => window.innerWidth)
+  useEffect(() => {
+    const medir = () => setLargura(window.innerWidth)
+    window.addEventListener('resize', medir)
+    return () => window.removeEventListener('resize', medir)
+  }, [])
+  return largura
 }
 
-/** Rótulo curto da execução: a skill, se houver, ou o pedido resumido. */
-export function tituloDaExecucao(execucao: Execucao, estado: Estado | null): string {
-  if (execucao.skill) {
-    const skill = estado?.skills.find((s) => s.nome === execucao.skill)
-    return skill?.rotulo ?? execucao.skill
-  }
-  return resumir(execucao.pedido) || 'Pedido livre'
+/**
+ * Os tempos de movimento do sistema, lidos dos tokens (`--mz-d-*` em tokens.css): o mesmo número
+ * no CSS e no TypeScript. `tempo('chamada', 2400)` devolve ms; o reserva vale fora do navegador
+ * (testes) ou se o token faltar.
+ */
+export function curva(nome: 'sai' | 'entra' | 'mola'): string {
+  const reserva = { sai: 'cubic-bezier(0.2, 0.7, 0.1, 1)', entra: 'cubic-bezier(0.5, 0, 0.9, 0.4)', mola: 'cubic-bezier(0.34, 1.4, 0.5, 1)' }[nome]
+  if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return reserva
+  return getComputedStyle(document.documentElement).getPropertyValue(`--mz-${nome}`).trim() || reserva
 }
 
-export const ROTULO_ESTADO: Record<Execucao['estado'], string> = {
-  rodando: 'Rodando...',
-  ok: 'Pronto',
-  erro: 'Deu erro',
-  cancelado: 'Cancelado',
+/** A duração de um token `--mz-d-*` em ms (ver `curva` pras curvas `--mz-sai`, `--mz-entra`, `--mz-mola`). */
+export function tempo(nome: string, reserva: number): number {
+  if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') return reserva
+  const bruto = getComputedStyle(document.documentElement).getPropertyValue(`--mz-d-${nome}`).trim()
+  const n = Number.parseFloat(bruto)
+  if (!Number.isFinite(n)) return reserva
+  return bruto.endsWith('ms') ? n : bruto.endsWith('s') ? n * 1000 : n
 }
 
-export function marcaDoAgente(estado: Estado | null, id: AgenteId): string {
-  return estado?.agentes.find((a) => a.id === id)?.marca ?? id
-}
+/**
+ * Quanto a OS chamada dura na tela, no painel e no console (o token --mz-d-chamada: a coreografia
+ * e um respiro). Depois dela, o pronto continua no aparelho até a pessoa ir buscar.
+ */
+export const chamadaMs = () => tempo('chamada', 2400)
 
-/** Rótulo do modelo pelo id; `null` vira "padrão". */
-export function rotuloDoModelo(estado: Estado | null, agente: AgenteId, modelo: string | null | undefined): string {
-  if (!modelo) return 'Padrão'
-  const info = estado?.agentes.find((a) => a.id === agente)
-  return info?.modelos.find((m) => m.id === modelo)?.rotulo ?? modelo
-}
-
-/** "Cmd Enter" no Mac, "Ctrl Enter" no resto. */
-export function atalhoEnviar(estado: Estado | null): string {
-  const mac = estado ? estado.ambiente.plataforma === 'mac' : /Mac/i.test(navigator.platform)
-  return mac ? '⌘ Enter' : 'Ctrl Enter'
-}
-
-/** Os arquivos que a execução criou ou editou, sem repetir. */
-export function arquivosDaExecucao(execucao: Execucao): Array<{ caminho: string; acao: 'criado' | 'editado' }> {
-  const vistos = new Map<string, 'criado' | 'editado'>()
-  for (const e of execucao.eventos) {
-    if (e.tipo !== 'arquivo') continue
-    if (e.acao === 'apagado') {
-      vistos.delete(e.caminho)
-      continue
-    }
-    if (!vistos.has(e.caminho)) vistos.set(e.caminho, e.acao)
-  }
-  return [...vistos].map(([caminho, acao]) => ({ caminho, acao }))
-}
-
-/** Só o nome do arquivo, sem a pasta. */
-export function nomeDoArquivo(caminho: string): string {
-  return caminho.split(/[\\/]/).filter(Boolean).pop() ?? caminho
-}
-
-/** O plural simples: "1 arquivo", "3 arquivos". */
-export function contar(n: number, singular: string, plural = `${singular}s`): string {
-  return `${n} ${n === 1 ? singular : plural}`
+/**
+ * Movimento reduzido: pedido pelo sistema ou pelo editor (`workbench.reduceMotion`, que o editor
+ * põe na webview como a classe `vscode-reduce-motion` do body). O CSS ouve os dois do mesmo jeito
+ * (movimento.css).
+ */
+export function movimentoReduzido(): boolean {
+  if (typeof document !== 'undefined' && document.body?.classList.contains('vscode-reduce-motion')) return true
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 }

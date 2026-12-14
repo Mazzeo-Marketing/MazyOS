@@ -4,16 +4,21 @@
 import { readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 
+import { NOME_DA_FOLHA } from '../shared/contas'
 import type { MazyosArquivo, MazyosChave, Workspace } from '../shared/protocolo'
 
 type Fonte = { chave: MazyosChave; relativo: string; rotulo: string }
 
-/** Os arquivos de memória de um workspace MazyOS, na ordem em que o painel os lista. */
+/**
+ * Os arquivos de memória de um workspace MazyOS, na ordem em que o painel os lista (Folha 1 a 4).
+ * O `rotulo` é o nome da folha que a pessoa lê ("Identidade visual"), nunca o nome do arquivo:
+ * a interface mostra o rótulo como está, e o caminho fica pra abrir o arquivo e pro motor.
+ */
 export const FONTES: readonly Fonte[] = [
-  { chave: 'empresa', relativo: '_memoria/empresa.md', rotulo: 'empresa.md' },
-  { chave: 'preferencias', relativo: '_memoria/preferencias.md', rotulo: 'preferencias.md' },
-  { chave: 'estrategia', relativo: '_memoria/estrategia.md', rotulo: 'estrategia.md' },
-  { chave: 'design', relativo: 'identidade/design-guide.md', rotulo: 'design-guide.md' },
+  { chave: 'empresa', relativo: '_memoria/empresa.md', rotulo: NOME_DA_FOLHA.empresa },
+  { chave: 'preferencias', relativo: '_memoria/preferencias.md', rotulo: NOME_DA_FOLHA.preferencias },
+  { chave: 'estrategia', relativo: '_memoria/estrategia.md', rotulo: NOME_DA_FOLHA.estrategia },
+  { chave: 'design', relativo: 'identidade/design-guide.md', rotulo: NOME_DA_FOLHA.design },
 ]
 
 /** Editado um destes, o contexto do negócio mudou: a memória, a identidade e o CLAUDE.md do workspace. */
@@ -181,7 +186,9 @@ function escapar(texto: string): string {
 
 /** Tira marcação de markdown, junta espaços e corta em `maximo` caracteres. */
 export function limpar(texto: string, maximo = 90): string {
+  // Na forma composta (NFC), como hooks/memoria.ts: um "Pão" salvo em NFD conta e desenha como o comum.
   const plano = texto
+    .normalize('NFC')
     .replace(/\*\*|__|`/g, '')
     .replace(/^[-*]\s+/, '')
     .replace(/\s+/g, ' ')

@@ -1,4 +1,14 @@
 import type { MazyosWorkspace } from '../types'
+import { NOME } from './voz'
+
+/**
+ * A voz da conversa com o dono: as palavras da oficina pro que o motor diz a ele, nunca pro
+ * conteúdo que ele produz. O mesmo parágrafo das regras da extensão (`vscode/src/nucleo/sistema.ts`).
+ */
+export const VOZ_COM_O_DONO: readonly string[] = [
+  '## Como falar com o dono',
+  'Isto vale só pro que você diz ao dono enquanto trabalha (inclusive a descrição curta de cada comando que roda, que aparece na tela dele) e no resumo do fim, nunca pro conteúdo que você produz pra ele (post, e-mail, anúncio, relatório): ali vale o tom do negócio. Fale nas palavras da oficina: a memória do negócio se chama planta da casa e cada arquivo dela é uma folha (Empresa, Preferências e tom, Estratégia e foco, Identidade visual); skill se chama ferramenta; o trabalho que ele pede é o serviço. Vale também pras frases sugeridas nestas regras: onde elas dizem skill ou memória, diga ferramenta ou planta da casa. Prefira a palavra comum ao termo técnico e cite nome de arquivo só quando a pessoa precisar abrir o arquivo.',
+]
 
 /** As skills que o plugin leva, na ordem em que o system prompt as cita. */
 export const SKILLS = [
@@ -37,7 +47,10 @@ export function secaoSistema(ws: MazyosWorkspace, raizDoPlugin: string): string 
     ].join('\n')
   }
 
-  const emBranco = ws.arquivos.filter(arquivo => !arquivo.preenchido).map(arquivo => arquivo.rotulo)
+  // A folha e o arquivo: o nome pra falar com o dono, o arquivo pra abrir.
+  const emBranco = ws.arquivos
+    .filter(arquivo => !arquivo.preenchido)
+    .map(arquivo => `${NOME[arquivo.chave]} (\`${arquivo.rotulo}\`)`)
   const nome = ws.nome ?? 'ainda sem nome na memória'
   const lista = SKILLS.join(', ')
 
@@ -45,6 +58,8 @@ export function secaoSistema(ws: MazyosWorkspace, raizDoPlugin: string): string 
     '# MazyOS: sistema operacional do negócio',
     '',
     `Esta pasta é um workspace MazyOS (raiz: ${ws.raiz}). Negócio: ${nome}. O usuário dirige; o sistema produz, lembra e aprende. Responder em português do Brasil, direto, sem jargão de guru.`,
+    '',
+    ...VOZ_COM_O_DONO,
     '',
     '## Contexto do negócio',
     'Os arquivos de memória estão carregados no contexto como instruções do projeto, junto do CLAUDE.md:',

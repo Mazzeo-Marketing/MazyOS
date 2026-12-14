@@ -6,9 +6,11 @@ import { AGENTES, IDS_AGENTES } from './agentes'
 import { matarTodos } from './agentes/processo'
 import { ExecucaoManager } from './execucoes'
 import { Host } from './host'
+import { tituloDoConsole } from './shared/contas'
 import type { AgenteId, AgenteInfo, ParaExtensao } from './shared/protocolo'
-import { GRUPOS, MARCAS } from './shared/protocolo'
+import { MARCAS, textoDaOS } from './shared/protocolo'
 import { ConsoleMazy } from './ui/console'
+import { BUSCA_DAS_FERRAMENTAS, itensDasFerramentas, TITULO_DAS_FERRAMENTAS } from './ui/ferramentas'
 import { Painel } from './ui/painel'
 import { BarraDeStatus } from './ui/status'
 
@@ -26,7 +28,8 @@ function seguro<A extends unknown[]>(fn: (...args: A) => unknown): (...args: A) 
     try {
       await fn(...args)
     } catch (erro) {
-      void vscode.window.showErrorMessage(`MazyOS: ${mensagemDeErro(erro)}`)
+      // A notificação já diz que vem do MazyOS: sem prefixo repetido.
+      void vscode.window.showErrorMessage(`Não deu certo: ${mensagemDeErro(erro)}`)
     }
   }
 }
@@ -34,18 +37,26 @@ function seguro<A extends unknown[]>(fn: (...args: A) => unknown): (...args: A) 
 function descreverConta(info: AgenteInfo): string {
   switch (info.auth.estado) {
     case 'ausente':
-      return 'não instalado'
+      return `Falta instalar: o ${info.nome} não está neste computador`
     case 'verificando':
-      return 'verificando a conta…'
+      return 'Conferindo…'
     case 'desconectado':
-      return 'sem conta conectada'
+      return 'Falta entrar na conta'
     case 'conectado': {
-      const partes = [info.auth.metodo === 'chave' ? 'chave de API' : 'conectado']
+      const partes = [info.auth.metodo === 'chave' ? 'Ligado por chave' : 'Ligado pela sua conta']
       if (info.auth.conta) partes.push(info.auth.conta)
       if (info.auth.detalhe && info.auth.metodo !== 'chave') partes.push(info.auth.detalhe)
       return partes.join(' · ')
     }
   }
+}
+
+/** O ícone de cada item diz o estado da conta; a palavra vem no detalhe. */
+const ICONE_DA_CONTA: Record<AgenteInfo['auth']['estado'], string> = {
+  conectado: 'pass',
+  desconectado: 'circle',
+  ausente: 'circle-slash',
+  verificando: 'loading~spin',
 }
 
 async function escolherAgenteNaLista(host: Host, titulo: string, filtro?: (id: AgenteId) => boolean): Promise<AgenteId | undefined> {
@@ -54,13 +65,14 @@ async function escolherAgenteNaLista(host: Host, titulo: string, filtro?: (id: A
   const itens = ids.map(id => {
     const info = host.agenteInfo(id)
     return {
-      label: `${id === atual ? '$(check) ' : ''}${MARCAS[id].marca}`,
-      description: info.nome,
-      detail: `${descreverConta(info)} — ${info.descricao}`,
+      label: `Motor ${MARCAS[id].marca}`,
+      iconPath: new vscode.ThemeIcon(ICONE_DA_CONTA[info.auth.estado]),
+      description: id === atual ? `${info.nome} · em uso` : info.nome,
+      detail: descreverConta(info),
       id,
     }
   })
-  const escolha = await vscode.window.showQuickPick(itens, { title: titulo, placeHolder: 'Escolha o agente' })
+  const escolha = await vscode.window.showQuickPick(itens, { title: titulo, placeHolder: 'Cada motor entra com a própria conta, a que você já paga' })
   return escolha?.id
 }
 
@@ -71,7 +83,12 @@ export function activate(contexto: vscode.ExtensionContext): void {
 
   const receber = (mensagem: ParaExtensao) => void host.tratar(mensagem)
   const painel = new Painel(contexto.extensionUri, receber)
-  const consoleMazy = new ConsoleMazy(contexto.extensionUri, receber)
+  const consoleMazy = new ConsoleMazy(
+    contexto.extensionUri,
+    receber,
+    id => tituloDoConsole(id === undefined ? undefined : execucoes.buscar(id), execucoes.lista(), host.listaSkills),
+    id => host.vistoNoConsole(id),
+  )
   host.ligar({ painel, console: consoleMazy })
 
   const barra = new BarraDeStatus()
@@ -135,93 +152,88 @@ export function activate(contexto: vscode.ExtensionContext): void {
 
   registrar('mazyos.abrirPainel', () => vscode.commands.executeCommand(`${Painel.id}.focus`))
 
+  /** A OS sem ferramenta, pela caixa de texto do editor (quando a oficina não está à vista). */
+  const abrirOSAvulsa = async (sugestao?: string) => {
+    const servico = await vscode.window.showInputBox({
+      title: 'Qual é o serviço?',
+      prompt: `Fala do seu jeito. O Mazy abre a OS e o motor ${MARCAS[host.config().agente].marca} faz, já conhecendo a planta da casa. Enter abre a OS, Esc desiste.`,
+      placeHolder: 'Um carrossel, um e-mail pro cliente, o relatório dos anúncios…',
+      value: sugestao,
+      ignoreFocusOut: true,
+    })
+    if (servico === undefined || servico.trim() === '') return
+    await host.rodar(servico)
+  }
+
   registrar('mazyos.pedir', async () => {
     if (painel.visivel) {
       await vscode.commands.executeCommand(`${Painel.id}.focus`)
       painel.postar({ tipo: 'foco', alvo: 'pedido' })
       return
     }
-    const pedido = await vscode.window.showInputBox({
-      title: 'Pedir algo ao Mazy',
-      prompt: `Vai rodar com o ${MARCAS[host.config().agente].nome}, usando a memória do negócio.`,
-      placeHolder: 'ex.: um post pro Instagram sobre a promoção desta semana',
-      ignoreFocusOut: true,
-    })
-    if (pedido === undefined || pedido.trim() === '') return
-    await host.rodar(pedido)
+    await abrirOSAvulsa()
   })
 
   registrar('mazyos.rodarSkill', async () => {
     const skills = host.listaSkills
     if (skills.length === 0) {
-      void vscode.window.showWarningMessage('MazyOS: nenhuma skill encontrada no MazyOS embutido.')
+      void vscode.window.showWarningMessage('O gaveteiro veio vazio: a extensão não achou as ferramentas. Reinstala o MazyOS que elas voltam.')
       return
     }
-    type Item = vscode.QuickPickItem & { nome?: string }
-    const itens: Item[] = []
-    let grupo: string | undefined
-    for (const skill of skills) {
-      if (skill.grupo !== grupo) {
-        grupo = skill.grupo
-        itens.push({ label: GRUPOS[skill.grupo], kind: vscode.QuickPickItemKind.Separator })
-      }
-      itens.push({
-        label: skill.rotulo,
-        description: skill.modo === 'conversa' ? 'abre no terminal' : undefined,
-        detail: skill.descricao,
-        nome: skill.nome,
-      })
+    const naBancada = execucoes.emAndamento()
+    const escolha = await vscode.window.showQuickPick(
+      itensDasFerramentas(skills, contexto.extensionUri, naBancada && { skill: naBancada.skill, numero: naBancada.numero }),
+      { title: TITULO_DAS_FERRAMENTAS, placeHolder: BUSCA_DAS_FERRAMENTAS, matchOnDetail: true, matchOnDescription: true },
+    )
+    if (escolha?.avulsa === true) {
+      await abrirOSAvulsa()
+      return
     }
-    const escolha = await vscode.window.showQuickPick(itens, {
-      title: 'Rodar uma skill do MazyOS',
-      placeHolder: 'Qual skill?',
-      matchOnDetail: true,
-    })
     const skill = skills.find(s => s.nome === escolha?.nome)
     if (skill === undefined) return
     if (skill.modo === 'conversa') {
       await host.conversar(skill.nome)
       return
     }
-    const pedido = await vscode.window.showInputBox({
-      title: skill.rotulo,
-      prompt: 'O que você quer? Pode deixar em branco pra skill perguntar.',
+    const servico = await vscode.window.showInputBox({
+      title: `${skill.rotulo} · qual é o serviço?`,
+      prompt: 'Fala do seu jeito, ou deixa em branco que o motor pergunta o que faltar. Enter abre a OS, Esc desiste.',
       placeHolder: skill.exemplo,
       ignoreFocusOut: true,
     })
-    if (pedido === undefined) return
-    await host.rodar(pedido, skill.nome)
+    if (servico === undefined) return
+    await host.rodar(servico, skill.nome)
   })
 
   registrar('mazyos.instalar', () => host.conversar('instalar'))
 
   registrar('mazyos.recarregar', async () => {
     await Promise.all([host.recarregarWorkspace(), host.recarregarAgentes(true)])
-    host.avisar('Memória e agentes recarregados.', 'ok')
+    host.avisar('Planta conferida. Motores conferidos.', 'ok')
   })
 
   registrar('mazyos.abrirMemoria', () => host.abrirMemoria())
 
   registrar('mazyos.escolherAgente', async () => {
-    const id = await escolherAgenteNaLista(host, 'Qual agente roda as skills do MazyOS?')
+    const id = await escolherAgenteNaLista(host, 'Qual motor faz o serviço?')
     if (id === undefined) return
     await host.tratar({ tipo: 'escolherAgente', agente: id })
     const info = host.agenteInfo(id)
     if (info.auth.estado === 'ausente') {
-      const instalar = 'Instalar'
-      if ((await vscode.window.showWarningMessage(`MazyOS: o ${info.nome} não está instalado.`, instalar)) === instalar) {
+      const instalar = `Instalar o ${info.nome}`
+      if ((await vscode.window.showWarningMessage(`Falta instalar o ${info.nome} neste computador: sem ele, o motor ${MARCAS[id].marca} não liga.`, instalar)) === instalar) {
         await host.instalarAgente(id)
       }
     } else if (info.auth.estado === 'desconectado') {
-      const entrar = 'Entrar'
-      if ((await vscode.window.showInformationMessage(`MazyOS: o ${info.nome} ainda não tem conta conectada.`, entrar)) === entrar) {
+      const entrar = 'Entrar na conta'
+      if ((await vscode.window.showInformationMessage(`Falta entrar na conta do ${MARCAS[id].marca}. Sem ela, o motor não liga e a OS não abre.`, entrar)) === entrar) {
         await host.entrar(id)
       }
     }
   })
 
   registrar('mazyos.entrar', async () => {
-    const id = await escolherAgenteNaLista(host, 'Entrar na conta de qual agente?')
+    const id = await escolherAgenteNaLista(host, 'Entrar na conta de qual motor?')
     if (id !== undefined) await host.entrar(id)
   })
 
@@ -229,19 +241,31 @@ export function activate(contexto: vscode.ExtensionContext): void {
     const atual = host.config().agente
     const id = AGENTES[atual].aceitaChave
       ? atual
-      : await escolherAgenteNaLista(host, 'Guardar a chave de API de qual agente?', i => AGENTES[i].aceitaChave)
+      : await escolherAgenteNaLista(host, 'Guardar a chave de qual motor?', i => AGENTES[i].aceitaChave)
     if (id !== undefined) await host.definirChave(id)
   })
 
-  registrar('mazyos.abrirConsole', () => consoleMazy.mostrar(execucoes.lista()[0]?.id, false))
+  // a barra de status manda o id da OS mostrada; sem id (paleta, barra de título), a mais recente
+  registrar('mazyos.abrirConsole', (id?: unknown) => consoleMazy.mostrar(typeof id === 'string' ? id : execucoes.lista()[0]?.id, false))
 
-  registrar('mazyos.cancelar', () => {
+  // Parar pela paleta pergunta antes, com as mesmas palavras do console.
+  registrar('mazyos.cancelar', async () => {
     const rodando = execucoes.emAndamento()
     if (rodando === undefined) {
-      void vscode.window.showInformationMessage('MazyOS: nenhuma execução em andamento.')
+      void vscode.window.showInformationMessage('Nenhuma OS na bancada agora.')
       return
     }
-    execucoes.cancelar(rodando.id)
+    const os = rodando.numero === undefined ? 'a OS' : `a OS ${textoDaOS(rodando.numero)}`
+    const parar: vscode.MessageItem = { title: 'Parar o serviço' }
+    const deixar: vscode.MessageItem = { title: 'Deixa trabalhar', isCloseAffordance: true }
+    const escolha = await vscode.window.showWarningMessage(
+      `Parar ${os}?`,
+      { modal: true, detail: `O motor ${MARCAS[rodando.agente].marca} para no passo em que está. O que já saiu da bancada continua na pasta.` },
+      parar,
+      deixar,
+    )
+    // a OS pode ter saído da bancada enquanto a pergunta estava aberta
+    if (escolha === parar && execucoes.buscar(rodando.id)?.estado === 'rodando') execucoes.cancelar(rodando.id)
   })
 
   // --- Primeira leitura -------------------------------------------------------

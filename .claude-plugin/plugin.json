@@ -3,7 +3,7 @@
   "name": "mazyos",
   "displayName": "MazyOS",
   "version": "1.0.0",
-  "description": "O sistema operacional do seu negócio no Claude Code. Plugin em português: a memória da sua empresa entra em toda sessão, a identidade visual sai em tudo que o Claude gera, e 17 skills cuidam de marketing, SEO, Google Ads, carrossel pro Instagram e prospecção de clientes pelo Google Maps. Com painel do lado do chat, linha de status e freio em comandos git destrutivos.",
+  "description": "O sistema operacional do seu negócio no Claude Code. Plugin em português: a memória da sua empresa entra em toda sessão, a identidade visual sai em tudo que o Claude gera, e 17 skills cuidam de marketing, SEO, Google Ads, carrossel pro Instagram e prospecção de clientes pelo Google Maps. Com a oficina do lado do chat (todo serviço vira uma OS, com o número aceso num aparelho de LED e chamado quando sai pronto), linha de status e freio em comandos git destrutivos.",
   "author": {
     "name": "Mazzeo",
     "url": "https://mazyos.com.br"
@@ -34,13 +34,13 @@
     "abrirPainel": {
       "type": "boolean",
       "title": "Abrir o painel ao iniciar",
-      "description": "Abre o painel do MazyOS (memória, foco e atalhos) quando a sessão começa numa pasta do MazyOS e o terminal é largo o bastante. /mazyos abre a qualquer hora.",
+      "description": "Abre o painel da oficina (o aparelho com a OS da vez, o foco do negócio, a planta da casa e os atalhos) quando a sessão começa numa pasta do MazyOS e o terminal é largo o bastante. /mazyos abre a qualquer hora.",
       "default": true
     },
     "linhaDeStatus": {
       "type": "boolean",
       "title": "Linha de status",
-      "description": "Mostra 'MazyOS · negócio · foco' embaixo do prompt enquanto você trabalha numa pasta do MazyOS.",
+      "description": "Mostra o negócio e o foco embaixo do prompt (PADARIA SOL · foco: …) numa pasta do MazyOS; com uma OS na bancada, o número e o passo de agora (OS 004 lendo _memoria/empresa.md), e no fim, por alguns segundos, como ela saiu (OS 004 montou o carrossel, OS 004 deu pane).",
       "default": true
     },
     "protegerGit": {

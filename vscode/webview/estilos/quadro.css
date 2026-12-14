@@ -1,0 +1,394 @@
+/* O quadro de OS. Na parede da oficina, uma cantoneira de aço com argolas; cada serviço deixa a
+   chave pendurada com o chaveiro da OS: uma plaqueta de alumínio estampada com o número.
+   O chaveiro da OS que está na bancada (ou acabou de sair) é de alumínio anodizado laranja, com
+   o texto sempre em tinta escura; os outros são de alumínio cru. O estado vem em três lugares
+   que dizem a mesma coisa: o verbo gravado, a lâmpada no canto e o filete de esmalte no pé
+   (laranja queimado na bancada, verde pronto, vermelho pane, cinza parado).
+
+   <nav class="mz-quadro" aria-label="Quadro de OS" [data-transborda] [data-no-fim]>
+     <ol class="mz-quadro__rolo">
+       <li class="mz-quadro__vaga" [data-fora]>               ::before = a argola
+         <button class="mz-chaveiro mz-chaveiro--pronto" aria-current>
+           numero · emblema · verbo · quando · faixa (o filete) · lampada
+         </button>
+       </li>
+     </ol>
+     <button class="mz-quadro__mais">+2</button>             o batente no fim da régua
+   </nav>
+   Formato: padrão (painel, em pé; compacto até 280 px: só número e lâmpada) e .mz-quadro--console
+   (deitado; a primeira vaga é a plaqueta da OS aberta, em alumínio anodizado escuro).
+   O que não cabe inteiro não aparece cortado: some (data-fora) e o batente conta. */
+
+.mz-quadro {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+}
+/* a cantoneira de aço: fio de luz em cima, a face, a dobra escura e a sombra na parede */
+.mz-quadro::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  height: 7px;
+  background: linear-gradient(180deg, var(--mz-aco-luz) 0 1px, var(--mz-aco) 1px 4px, var(--mz-aco-sombra) 4px 6px, var(--mz-sombra-50) 6px);
+  box-shadow: 0 2px 3px var(--mz-sombra-35);
+}
+.mz-quadro__rolo {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  overflow-anchor: none;
+  padding: 16px 2px 14px;
+}
+.mz-quadro__rolo::-webkit-scrollbar { display: none; }
+.mz-quadro__vaga {
+  position: relative;
+  flex: none;
+  /* de dia o alumínio fica um degrau acima do piso e joga sombra nele (o recorte da chapa corta a
+     box-shadow: a sombra é do contorno, por filtro) */
+  filter: var(--mz-chaveiro-queda);
+  scroll-snap-align: start;
+  transition: opacity var(--mz-d-sai) var(--mz-sai);
+}
+/* o chaveiro que não cabe inteiro sai de vista (continua focável: o foco rola ele pra cá) */
+.mz-quadro__vaga[data-fora] { opacity: 0; pointer-events: none; }
+.mz-quadro__vaga[data-fora]:focus-within { opacity: 1; }
+/* a argola: um elo de arame que passa pela cantoneira e pelo furo do chaveiro */
+.mz-quadro__vaga::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  top: -13px;
+  left: 50%;
+  width: 9px;
+  height: 21px;
+  margin-left: -4.5px;
+  border-radius: 5px;
+  border: 1.5px solid var(--mz-aco-luz);
+  border-right-color: var(--mz-aco-sombra);
+  border-bottom-color: var(--mz-aco);
+  box-shadow: 1px 1px 1px var(--mz-sombra-45);
+}
+
+/* O batente no fim da régua: a peça de aço que trava a ponta da cantoneira. Em cima, a braçadeira
+   que abraça a cantoneira (o mesmo perfil dela, um pouco mais alto: fio de luz, face, dobra
+   escura); embaixo, a chapa do batente, que desce da régua com os dois cantos de baixo cortados e
+   a contagem estampada (12:1 à noite, 5,8:1 de dia). A chapa é desenhada no ::before (o chanfro)
+   e a sombra na parede é do botão inteiro (drop-shadow, que o recorte não corta). */
+.mz-quadro__mais {
+  --mz-batente-braco: 11px;
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 42px;
+  height: 40px;
+  margin: 0 0 0 6px;
+  padding: var(--mz-batente-braco) 5px 0 9px;
+  font-family: var(--mz-fonte-texto);
+  font-weight: 750;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--mz-batente-tinta);
+  text-shadow: 0 -1px 0 var(--mz-sombra-50);
+  filter: drop-shadow(0 2px 2px var(--mz-sombra-45));
+}
+.mz-quadro__mais::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    /* a braçadeira na cantoneira */
+    linear-gradient(180deg, var(--mz-aco-luz) 0 1px, var(--mz-aco) 1px 7px, var(--mz-aco-sombra) 7px 10px, var(--mz-sombra-50) 10px var(--mz-batente-braco), transparent var(--mz-batente-braco)),
+    /* a chapa: a luz pega a quina da esquerda, escurece pro pé */
+    linear-gradient(90deg, var(--mz-luz-07) 0 1px, transparent 1px calc(100% - 1px), var(--mz-sombra-40) calc(100% - 1px)),
+    linear-gradient(180deg, color-mix(in srgb, var(--mz-batente) 86%, var(--mz-batente-tinta)), var(--mz-batente) 55%, color-mix(in srgb, var(--mz-batente) 80%, var(--mz-grafite-0)));
+  box-shadow: inset 0 -2px 0 var(--mz-sombra-40);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px));
+}
+.mz-quadro__mais::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: var(--mz-batente-braco) 0 0;
+  background: var(--mz-luz-07);
+  opacity: 0;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 7px 100%, 0 calc(100% - 7px));
+  transition: opacity var(--mz-d-curta) ease-out;
+}
+.mz-quadro__mais:hover::after { opacity: 1; }
+.mz-quadro__mais:focus-visible { outline-offset: 2px; }
+.mz-quadro__mais .mz-icone { width: 14px; height: 14px; }
+.mz-quadro:not([data-transborda]) .mz-quadro__mais,
+.mz-quadro[data-no-fim] .mz-quadro__mais { visibility: hidden; }
+
+/* ── o chaveiro (em pé, painel) ─────────────────────────────────
+   Alumínio estampado, cantos de cima cortados como plaqueta de chave, furo da argola vazado. A
+   luz vem de cima e da esquerda: fio claro na borda de cima, a chapa escurece um pouco pro pé. */
+.mz-chaveiro {
+  --mz-chaveiro-fundo: var(--mz-chaveiro-aluminio);
+  --mz-chaveiro-esmalte: var(--mz-esmalte-parado);
+  --mz-chaveiro-texto: var(--mz-chaveiro-tinta);
+  --mz-chaveiro-texto-2: var(--mz-chaveiro-tinta-2);
+  --mz-chaveiro-verbo: var(--mz-chaveiro-tinta);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 66px;
+  padding: 15px 8px 11px;
+  color: var(--mz-chaveiro-texto);
+  background:
+    var(--mz-escovado),
+    linear-gradient(170deg, color-mix(in srgb, var(--mz-chaveiro-fundo) 90%, var(--mz-aluminio-100)) 0, var(--mz-chaveiro-fundo) 38%, color-mix(in srgb, var(--mz-chaveiro-fundo) 94%, var(--mz-grafite-0)));
+  box-shadow: inset 0 0 0 1px var(--mz-chaveiro-borda), inset 0 1px 0 var(--mz-chaveiro-luz), inset 0 -1px 0 var(--mz-chaveiro-sombra);
+  text-align: left;
+  clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%, 0 9px);
+  -webkit-mask: radial-gradient(circle 3.6px at 50% 6px, transparent 3.5px, var(--mz-mascara) 4px);
+  mask: radial-gradient(circle 3.6px at 50% 6px, transparent 3.5px, var(--mz-mascara) 4px);
+}
+.mz-chaveiro:hover { --mz-chaveiro-fundo: color-mix(in srgb, var(--mz-chaveiro-aluminio) 90%, var(--mz-aluminio-100)); }
+/* o da vez: anodizado laranja, maior, pende um pouco mais. O texto é sempre tinta escura (5,2:1);
+   o estado fica no filete do pé e na lâmpada do canto. */
+.mz-chaveiro[aria-current='true'] {
+  --mz-chaveiro-fundo: var(--mz-chaveiro-anodizado);
+  --mz-chaveiro-texto: var(--mz-chaveiro-tinta-vez);
+  --mz-chaveiro-texto-2: var(--mz-chaveiro-tinta-vez-2);
+  --mz-chaveiro-verbo: var(--mz-chaveiro-tinta-vez);
+  min-width: 78px;
+  padding: 16px 9px 12px;
+  transform: translateY(4px) rotate(-1.5deg);
+  transform-origin: 50% 0;
+}
+.mz-chaveiro[aria-current='true']:hover { --mz-chaveiro-fundo: var(--mz-chaveiro-anodizado-alto); }
+
+.mz-chaveiro__numero {
+  font-family: var(--mz-fonte-impressa);
+  font-weight: 900;
+  font-size: 21px;
+  line-height: 0.86;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--mz-chaveiro-texto);
+  /* estampado: o sulco pega luz embaixo */
+  text-shadow: 0 1px 0 var(--mz-luz-35);
+}
+.mz-chaveiro[aria-current='true'] .mz-chaveiro__numero { font-size: 25px; text-shadow: 0 1px 0 var(--mz-luz-quente-45); }
+.mz-chaveiro .mz-emblema { width: 18px; height: 18px; color: var(--mz-chaveiro-texto-2); }
+/* no anodizado, a parte que mexe do emblema vira alumínio claro: laranja sobre laranja some */
+.mz-chaveiro[aria-current='true'] .mz-emblema { --mz-laranja: var(--mz-tambor-tinta); color: var(--mz-chaveiro-texto); }
+.mz-chaveiro__verbo {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 13px;
+  letter-spacing: -0.01em;
+  color: var(--mz-chaveiro-verbo);
+  white-space: nowrap;
+}
+.mz-chaveiro--verbo-longo .mz-chaveiro__verbo { letter-spacing: -0.02em; }
+.mz-chaveiro__quando {
+  font-family: var(--mz-fonte-maquina);
+  font-size: var(--mz-t-micro);
+  line-height: 12px;
+  color: var(--mz-chaveiro-texto-2);
+  white-space: nowrap;
+}
+.mz-chaveiro__verbo + .mz-chaveiro__quando { margin-top: -4px; }
+.mz-chaveiro__quando .mz-cabecote { width: 4px; height: 9px; margin-left: 3px; vertical-align: -1px; background: var(--mz-chaveiro-texto); }
+
+/* o filete de esmalte no pé: o estado, redundante com o verbo e com a lâmpada */
+.mz-chaveiro__faixa {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--mz-chaveiro-esmalte);
+  box-shadow: inset 0 1px 0 var(--mz-luz-25);
+  transform-origin: 0 50%;
+}
+.mz-chaveiro--rodando { --mz-chaveiro-esmalte: var(--mz-esmalte-bancada); }
+.mz-chaveiro--pronto { --mz-chaveiro-esmalte: var(--mz-esmalte-pronto); }
+.mz-chaveiro--voltou { --mz-chaveiro-esmalte: var(--mz-esmalte-pane); }
+.mz-chaveiro--voltou:not([aria-current='true']) { --mz-chaveiro-verbo: var(--mz-chaveiro-tinta-pane); }
+.mz-chaveiro--cancelado { --mz-chaveiro-esmalte: var(--mz-esmalte-parado); --mz-chaveiro-verbo: var(--mz-chaveiro-texto-2); }
+.mz-chaveiro__faixa--antes { background: var(--mz-esmalte-bancada); }
+.mz-chaveiro__faixa--depois { background: var(--mz-esmalte-pronto); }
+
+/* a lâmpada do canto (de cima, à direita do furo): só no chaveiro que está vivo (o da vez e o
+   que ainda está na bancada). Nos de antes o estado já está no verbo e no filete; aceso em todos,
+   o quadro virava pisca-pisca. No compacto e no alto contraste, todos têm (o verbo some). */
+.mz-chaveiro__lampada { position: absolute; top: 6px; right: 7px; }
+.mz-chaveiro:not([aria-current='true'], .mz-chaveiro--rodando) .mz-chaveiro__lampada { display: none; }
+.mz-chaveiro__lampada--depois { opacity: 0; }
+.mz-chamada .mz-chaveiro--chamada .mz-chaveiro__lampada--depois { opacity: 1; }
+
+/* ── compacto (painel até 280 px): número e lâmpada, pra caberem quatro ── */
+@container painel (max-width: 280px) {
+  .mz-quadro .mz-quadro__rolo { gap: 7px; }
+  .mz-quadro:not(.mz-quadro--console) .mz-chaveiro,
+  .mz-quadro:not(.mz-quadro--console) .mz-chaveiro[aria-current='true'] { min-width: 44px; padding: 16px 7px 24px; gap: 0; align-items: center; }
+  .mz-quadro:not(.mz-quadro--console) .mz-chaveiro :is(.mz-emblema, .mz-chaveiro__verbo, .mz-chaveiro__verbos, .mz-chaveiro__quando) { display: none; }
+  .mz-quadro:not(.mz-quadro--console) .mz-chaveiro .mz-chaveiro__numero { font-size: 20px; margin-top: 2px; }
+  .mz-quadro:not(.mz-quadro--console) .mz-chaveiro .mz-chaveiro__lampada { display: inline-block; top: auto; right: auto; bottom: 10px; left: calc(50% - 4px); }
+  .mz-quadro__mais { min-width: 36px; height: 36px; padding-inline: 6px 3px; }
+}
+
+/* ── o chaveiro deitado (console): o furo à esquerda, o título em duas linhas ── */
+.mz-quadro--console .mz-quadro__rolo { gap: 12px; padding-top: 16px; }
+.mz-quadro--console .mz-chaveiro {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  width: 184px;
+  min-height: 58px;
+  padding: 13px 22px 12px 12px;
+}
+.mz-quadro--console .mz-chaveiro__numero { font-size: 22px; grid-row: 1 / 3; }
+.mz-chaveiro__titulo {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--mz-t-nota);
+  font-weight: 650;
+  line-height: 15px;
+  text-wrap: balance;
+}
+.mz-quadro--console .mz-chaveiro__quando { margin-top: 2px; font-family: var(--mz-fonte-texto); font-size: var(--mz-t-mini); font-weight: 600; color: var(--mz-chaveiro-texto-2); }
+.mz-quadro--console .mz-chaveiro--voltou .mz-chaveiro__quando { color: var(--mz-chaveiro-verbo); }
+.mz-quadro--console .mz-chaveiro__lampada { top: auto; bottom: 10px; right: 8px; }
+.mz-quadro--console .mz-quadro__mais { height: 44px; }
+
+/* a plaqueta da OS aberta, parafusada na régua: alumínio anodizado escuro (não rouba o olho do
+   aparelho), só o número em laranja, o nome do negócio estampado, o estado em lâmpada e palavra */
+.mz-quadro__vaga--plaqueta { flex: none; width: min(420px, 100%); }
+/* a plaqueta acompanha a vaga (o rolo estreito encolhe ela; nada fica cortado por dentro) */
+.mz-quadro .mz-quadro__vaga--plaqueta .mz-abrir-p { width: 100%; }
+.mz-quadro__vaga--plaqueta .mz-abrir-p__linha { flex-wrap: wrap; row-gap: 2px; }
+.mz-quadro__vaga--plaqueta .mz-abrir-p {
+  color: var(--mz-visor-texto);
+  background:
+    var(--mz-escovado),
+    linear-gradient(170deg, var(--mz-chapa-alta) 0, var(--mz-chapa) 45%, var(--mz-chapa-baixa));
+  box-shadow: inset 0 1px 0 var(--mz-chapa-luz), inset 0 0 0 1px var(--mz-chapa-borda), inset 0 -2px 0 var(--mz-chapa-labio), 0 4px 8px -4px var(--mz-sombra-50);
+}
+.mz-quadro__vaga--plaqueta .mz-abrir-p__numero { color: var(--mz-laranja-texto); text-shadow: none; }
+.mz-quadro__vaga--plaqueta .mz-abrir-p__numero small { color: var(--mz-texto-2); }
+.mz-quadro__vaga--plaqueta .mz-abrir-p__casa { display: block; color: var(--mz-texto); text-shadow: 0 -1px 0 var(--mz-chapa-labio); }
+.mz-quadro__vaga--plaqueta .mz-abrir-p__quem,
+.mz-quadro__vaga--plaqueta .mz-abrir-p__pedido { color: var(--mz-texto-2); }
+.mz-quadro__vaga--plaqueta button.mz-abrir-p__pedido:hover { color: var(--mz-texto); }
+.mz-quadro__vaga--plaqueta .mz-abrir-p__estado {
+  margin-top: 0;
+  font-family: var(--mz-fonte-impressa);
+  font-weight: 900;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mz-texto-2);
+}
+.mz-quadro__vaga--plaqueta .mz-abrir-p__lampada { width: 9px; height: 9px; box-shadow: 0 0 0 1.5px var(--mz-lampada-aro), inset 1px 1px 0 var(--mz-lampada-brilho); }
+.mz-quadro__vaga--plaqueta :focus-visible { outline-color: var(--mz-foco); }
+/* parafusada na régua: dois parafusos, sem argola */
+.mz-quadro__vaga--plaqueta::before,
+.mz-quadro__vaga--plaqueta::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  top: -8px;
+  width: 8px;
+  height: 14px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--mz-aco-sombra), var(--mz-aco-luz) 40%, var(--mz-aco) 70%, var(--mz-aco-sombra));
+  box-shadow: 0 1px 1px var(--mz-sombra-45);
+}
+.mz-quadro__vaga--plaqueta::before { left: 28px; }
+.mz-quadro__vaga--plaqueta::after { left: auto; right: 28px; }
+
+/* quadro vazio: só os ganchos, à espera da primeira chave */
+.mz-quadro__vaga--vazia {
+  width: 48px;
+  height: 22px;
+  scroll-snap-align: none;
+}
+.mz-quadro__vaga--vazia::before { display: none; }
+.mz-quadro__vaga--vazia::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -9px;
+  width: 9px;
+  height: 14px;
+  margin-left: -4.5px;
+  border: 2px solid var(--mz-aco);
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  clip-path: polygon(0 0, 30% 0, 30% 100%, 100% 100%, 100% 40%, 70% 40%, 70% 0, 100% 0, 100% 100%, 0 100%);
+}
+.mz-quadro__rolo:has(> .mz-quadro__vaga--vazia) { justify-content: space-between; overflow: hidden; padding-bottom: 6px; }
+.mz-quadro:has(.mz-quadro__vaga--vazia) .mz-quadro__mais { display: none; }
+
+/* OS nova: a chave sobe da bancada e pendura no gancho, balançando até assentar */
+@keyframes mz-chaveiro-chega {
+  from { opacity: 0; transform: translateY(-22px) rotate(-6deg); }
+  55% { opacity: 1; transform: translateY(2px) rotate(3deg); }
+  80% { transform: translateY(0) rotate(-1deg); }
+}
+.mz-chaveiro--nova { animation: mz-chaveiro-chega var(--mz-d-chega) var(--mz-sai) 120ms backwards; transform-origin: 50% 0; }
+
+/* foco: a máscara do furo corta o contorno do próprio chaveiro, então o anel é da vaga */
+.mz-chaveiro:focus-visible { outline: none; }
+.mz-quadro__vaga:has(> .mz-chaveiro:focus-visible) { outline: 2px solid var(--mz-foco); outline-offset: 3px; }
+
+/* ── alto contraste: o chaveiro vira contorno do tema; o da vez, contorno grosso na cor ativa;
+   o estado fica na lâmpada e no filete, nas cores de aviso, sucesso e erro do tema ── */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-chaveiro { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-chaveiro[aria-current='true'] { box-shadow: inset 0 0 0 2px var(--mz-hc-ativa); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-chaveiro__numero { text-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-chaveiro .mz-chaveiro__lampada { display: inline-block; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-chaveiro__faixa { height: 3px; box-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-quadro__mais { filter: none; text-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-quadro__mais::before { background: linear-gradient(180deg, var(--mz-hc-borda) 0 var(--mz-batente-braco), var(--mz-hc-fundo) var(--mz-batente-braco)); clip-path: none; box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-quadro__vaga--plaqueta .mz-abrir-p { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+/* console estreito (até 700 px): a plaqueta cede e o chaveiro deitado fica compacto (número, verbo e
+   lâmpada; o título vai no title e no nome acessível), pra o quadro nunca ficar só com a plaqueta e o +N */
+@media (max-width: 700px) {
+  .mz-quadro__vaga--plaqueta { width: min(290px, 100%); }
+  .mz-quadro--console .mz-chaveiro { width: 124px; padding-right: 18px; }
+  .mz-quadro--console .mz-chaveiro__titulo { display: none; }
+  /* compacto: o número em cima e o verbo com o tempo embaixo, na largura inteira do chaveiro; o
+     tempo desce inteiro pra linha de baixo quando não cabe (nunca cortado no meio) */
+  .mz-quadro--console .mz-chaveiro { grid-template-columns: minmax(0, 1fr); row-gap: 2px; padding-top: 14px; }
+  .mz-quadro--console .mz-chaveiro__numero { grid-row: auto; }
+  .mz-quadro--console .mz-chaveiro__quando { white-space: normal; line-height: 14px; }
+}
+@media (forced-colors: active) {
+  .mz-chaveiro { border: 1px solid CanvasText; }
+  .mz-chaveiro[aria-current='true'] { border: 2px solid Highlight; }
+  .mz-chaveiro__faixa { forced-color-adjust: none; background: CanvasText; }
+  .mz-chaveiro--voltou .mz-chaveiro__faixa,
+  .mz-chaveiro--rodando .mz-chaveiro__faixa { background: Highlight; }
+  .mz-quadro__mais { border: 1px solid CanvasText; }
+}

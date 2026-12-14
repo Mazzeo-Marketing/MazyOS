@@ -1,0 +1,119 @@
+/* O movimento. Só transform e opacity, com as curvas e as durações dos tokens (tokens.css: --mz-sai,
+   --mz-entra, --mz-mola e --mz-d-*; o TypeScript lê os mesmos com tempo() de Pecas.tsx). Nada
+   anima sem significar:
+   - o que pisca diz "está trabalhando", e pisca em fase com tudo o que pisca (emFase em Pecas.tsx);
+   - o aparelho acende uma vez por OS (os dígitos em degrau) e depois só troca de luz;
+   - o tambor do contador gira uma casa quando o número muda;
+   - a brasa e o rastro esfriam devagar (opacidade, --mz-d-esfria);
+   - a linha que desce em brasa diz "acabou de acontecer"; a peça que assenta diz "chegou";
+   - a chamada diz "pode buscar".
+
+   A chamada é uma classe no contêiner (.mz-chamada), posta pelo componente por --mz-d-chamada
+   quando uma OS termina bem; depois ele troca pro estado pronto e tira a classe. Durante a chamada
+   as duas camadas do aparelho existem juntas, o chaveiro tem os dois filetes e o Mazy tem duas
+   poses (--sai e --entra). */
+
+@keyframes mz-piscar { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
+@keyframes mz-respirar { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1px); } }
+/* um segmento aceso por vez: 1/6 do ciclo aceso, o resto no nível de apagado */
+@keyframes mz-teste-segmento { 0% { opacity: 1; } 16.66%, 100% { opacity: 0.09; } }
+/* o aparelho liga: o que está escrito no vidro acende em degrau, o dígito sai do apagado */
+@keyframes mz-religar { 0% { opacity: 0; } 34% { opacity: 0.55; } 67% { opacity: 0.2; } 100% { opacity: 1; } }
+@keyframes mz-digito-acende { from { opacity: 0.14; } to { opacity: 1; } }
+/* o tambor do contador: o algarismo novo sobe de baixo, como num contador de verdade */
+@keyframes mz-tambor-gira { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes mz-linha-nasce { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@keyframes mz-pacote-cai { 0% { opacity: 0; transform: translateY(-10px); } 70% { opacity: 1; transform: translateY(0.6px); } 100% { opacity: 1; transform: none; } }
+@keyframes mz-aviso-chega { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* o aviso que sai: desce 4 px e some (o componente segura o item por --mz-d-sai antes de tirar) */
+@keyframes mz-aviso-sai { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(4px); } }
+@keyframes mz-acender { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mz-apagar { from { opacity: 1; } to { opacity: 0; } }
+@keyframes mz-chamar {
+  0% { opacity: 1; }
+  43.5% { opacity: 0.12; }
+  53.9% { opacity: 1; }
+  69.6% { opacity: 0.12; }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes mz-abaixar { from { opacity: 1; transform: translateY(0); } 85% { opacity: 1; } to { opacity: 0; transform: translateY(88%); } }
+@keyframes mz-subir { 0% { opacity: 0; transform: translateY(88%); } 1% { opacity: 1; } 100% { opacity: 1; transform: translateY(0); } }
+@keyframes mz-encher { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes mz-furar { from { opacity: 0; transform: scale(1.8); } to { opacity: 1; transform: scale(1); } }
+@keyframes mz-cabecote-anda { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+@keyframes mz-contato { 0%, 10% { opacity: 1; } 30%, 45% { opacity: 0; } 75%, 100% { opacity: 1; } }
+@keyframes mz-cruzar-sai { 0%, 99% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes mz-cruzar-entra { 0%, 99% { opacity: 0; } 100% { opacity: 1; } }
+
+/* ── vivos ─────────────────────────────────────────────────────── */
+
+/* o aviso que está saindo (classe posta pelo componente; ver Avisos.tsx) */
+.mz-aviso--saindo { animation: mz-aviso-sai var(--mz-d-sai) var(--mz-entra) both; pointer-events: none; }
+
+/* ── a troca de pose: abaixa atrás da bancada e volta com a nova ── */
+
+/* ── a chamada: do laranja ao verde em --mz-d-chamada-verde ───────
+   O chaveiro da vez ainda é --rodando com .mz-chaveiro--chamada: o verbo antigo e o novo cruzam
+   por opacidade (o texto nunca escala), o filete de esmalte do pé enche (scaleX só no filete, que
+   não tem texto) e a lâmpada do canto troca de cor. O aparelho não troca de caixa: a camada
+   laranja pisca e some, a verde acende no mesmo vidro; a brasa esfria. */
+.mz-chamada .mz-visor__camada--laranja { animation: mz-chamar var(--mz-d-chamada-verde) steps(1, end) both; }
+.mz-chamada .mz-visor__camada--verde { animation: mz-acender 1ms var(--mz-d-chamada-verde) both; }
+
+.mz-chamada .mz-bancada__tampo::before { animation: mz-contato 830ms 1s both; }
+.mz-chamada .mz-chaveiro--chamada .mz-chaveiro__faixa--depois { animation: mz-encher 400ms var(--mz-sai) var(--mz-d-chamada-verde) both; }
+.mz-chamada .mz-chaveiro--chamada .mz-chaveiro__verbo--antes { animation: mz-cruzar-sai var(--mz-d-chamada-verde) both; }
+.mz-chamada .mz-chaveiro--chamada .mz-chaveiro__verbo--depois { animation: mz-cruzar-entra var(--mz-d-chamada-verde) both; }
+.mz-chamada .mz-chaveiro--chamada .mz-chaveiro__lampada--antes { animation: mz-cruzar-sai var(--mz-d-chamada-verde) both; }
+.mz-chamada .mz-chaveiro--chamada .mz-chaveiro__lampada--depois { animation: mz-cruzar-entra var(--mz-d-chamada-verde) both; }
+
+/* fora da chamada, as camadas de passagem não aparecem */
+.mz-visor__camada--verde:not(:only-child) { opacity: 0; }
+.mz-chamada .mz-visor__camada--verde:not(:only-child) { opacity: 1; }
+
+/* o chaveiro chamado: os dois verbos no mesmo lugar, sempre em tinta escura; o esmalte verde enche no pé */
+.mz-chaveiro__verbos { display: grid; }
+.mz-chaveiro__verbos > * { grid-area: 1 / 1; }
+
+/* ── movimento reduzido: nada pisca, nada anda; o estado troca seco e fica visível ── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+  .mz-cabecote,
+  .mz-mazy,
+  .mz-rastro i,
+  .mz-contador__tambor--gira,
+  .mz-visor--acende .mz-digito,
+  .mz-visor--acende .mz-digitos__pontos,
+  .mz-visor--acende .mz-visor__vidro > *,
+  .mz-chaveiro--nova { animation: none !important; }
+
+  .mz-visor--testando .mz-digito i { animation: none !important; opacity: 1; }
+}
+/* o mesmo, quando quem pede é o editor (workbench.reduceMotion: a classe vem no body da webview) */
+body.vscode-reduce-motion *,
+body.vscode-reduce-motion *::before,
+body.vscode-reduce-motion *::after {
+  animation-duration: 1ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+}
+body.vscode-reduce-motion :is(
+  .mz-cabecote,
+  .mz-mazy,
+  .mz-rastro i,
+  .mz-contador__tambor--gira,
+  .mz-visor--acende .mz-digito,
+  .mz-visor--acende .mz-digitos__pontos,
+  .mz-visor--acende .mz-visor__vidro > *,
+  .mz-chaveiro--nova
+) { animation: none !important; }
+body.vscode-reduce-motion .mz-visor--testando .mz-digito i { animation: none !important; opacity: 1; }

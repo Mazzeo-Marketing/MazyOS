@@ -1,91 +1,73 @@
-/* Avisos no canto de baixo. */
+/* Os avisos: o recado curto do Mazy (planta relida, abri o terminal, o GPT não reconheceu a conta).
+   Cada um é uma etiqueta de aço presa por um instante acima do pé do painel: chapa chanfrada, o fio
+   de luz na dobra de cima, a sombra curta embaixo e uma lâmpada de painel com a cor do nível (sem
+   halo: luz de verdade é só do aparelho).
+
+   <ol class="mz-avisos">
+     <li class="mz-aviso mz-aviso--ok"><span class="mz-marca mz-marca--ok"></span>
+       <span class="mz-aviso__texto">Planta relida.</span>
+       <button class="mz-botao-icone" aria-label="Fechar o aviso">…</button></li>
+   </ol>
+   Nível: info (padrão), --ok, --erro. */
 
 .mz-avisos {
   position: fixed;
   left: 12px;
   right: 12px;
   bottom: 12px;
-  z-index: 50;
+  z-index: 20;
   display: grid;
   gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
   pointer-events: none;
-}
-@media (min-width: 520px) {
-  .mz-avisos {
-    left: auto;
-    width: 360px;
-  }
 }
 
 .mz-aviso {
+  --mz-c: 5px;
+  --mz-aviso-lampada: var(--mz-texto-2);
   position: relative;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: start;
-  gap: 8px;
-  padding: 9px 4px 9px 12px;
-  border-radius: var(--mz-r-3);
-  background: var(--vscode-notifications-background, var(--mz-elevado-2));
-  color: var(--vscode-notifications-foreground, var(--mz-fg));
-  border: 1px solid var(--vscode-notifications-border, var(--mz-linha-fina));
-  box-shadow: var(--mz-sombra-3);
-  overflow: hidden;
-  pointer-events: auto;
-  animation: mz-aviso-entra var(--mz-medio) var(--mz-curva) both;
-}
-.mz-aviso::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: var(--cor-aviso, var(--mz-fg-calado));
-}
-.mz-aviso[data-nivel='ok'] {
-  --cor-aviso: var(--mz-ok);
-}
-.mz-aviso[data-nivel='erro'] {
-  --cor-aviso: var(--mz-erro);
-}
-.mz-aviso[data-nivel='info'] {
-  --cor-aviso: var(--mz-tinta, var(--mz-brasa));
-}
-.mz-aviso-icone {
-  margin-top: 1px;
-  color: var(--cor-aviso);
-}
-.mz-aviso p {
-  margin: 0;
-  padding-top: 1px;
-  font-size: 12.5px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 6px 10px 12px;
+  font-size: 13px;
   line-height: 1.4;
-  overflow-wrap: anywhere;
+  color: var(--mz-texto);
+  background:
+    linear-gradient(180deg, var(--mz-chapa-luz) 0 1px, transparent 1px),
+    linear-gradient(180deg, var(--mz-chapa-alta), var(--mz-chapa));
+  box-shadow: inset 0 0 0 1px var(--mz-chapa-borda), 0 10px 20px -12px var(--mz-sombra-70);
+  clip-path: polygon(var(--mz-c) 0, calc(100% - var(--mz-c)) 0, 100% var(--mz-c), 100% calc(100% - var(--mz-c)), calc(100% - var(--mz-c)) 100%, var(--mz-c) 100%, 0 calc(100% - var(--mz-c)), 0 var(--mz-c));
+  pointer-events: auto;
+  animation: mz-aviso-chega var(--mz-d-media) var(--mz-sai) both;
 }
-.mz-aviso-fechar {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  margin: -4px 0;
-  border-radius: var(--mz-r-1);
-  color: var(--mz-fg-calado);
+/* a lâmpada do nível: cúpula pequena num aro escuro */
+.mz-aviso .mz-marca {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: var(--mz-aviso-lampada);
+  box-shadow: 0 0 0 2px var(--mz-chapa-borda), inset 0 1px 1px var(--mz-luz-45);
 }
-.mz-aviso-fechar:hover {
-  color: var(--mz-fg);
-  background: var(--mz-realce);
-}
+.mz-aviso--ok { --mz-aviso-lampada: var(--mz-led-verde); }
+.mz-aviso--erro { --mz-aviso-lampada: var(--mz-led-vermelho); }
+/* o erro fica mais tempo e é marcado também na borda de baixo (cor não é o único sinal: o texto diz) */
+.mz-aviso--erro { box-shadow: inset 0 0 0 1px var(--mz-chapa-borda), inset 0 -2px 0 var(--mz-erro), 0 10px 20px -12px var(--mz-sombra-70); }
+.mz-aviso__texto { flex: 1; min-width: 0; padding-top: 1px; text-wrap: pretty; }
+.mz-aviso .mz-botao-icone { width: 24px; height: 24px; margin-top: -2px; }
 
-@keyframes mz-aviso-entra {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+/* o dia: a etiqueta é de aço claro */
+body.vscode-light .mz-aviso,
+.mz-tema-claro .mz-aviso { box-shadow: inset 0 0 0 1px var(--mz-chapa-borda), 0 10px 18px -12px var(--mz-chapa-sombra); }
+
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-aviso { background: var(--mz-hc-fundo); clip-path: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-aviso .mz-marca { box-shadow: 0 0 0 1px var(--mz-hc-texto); }
+@media (forced-colors: active) {
+  .mz-aviso { border: 1px solid CanvasText; clip-path: none; }
+  .mz-aviso .mz-marca { forced-color-adjust: none; background: CanvasText; box-shadow: none; }
 }
+@media (prefers-reduced-motion: reduce) {
+  .mz-aviso { animation: none; }
+}
+body.vscode-reduce-motion .mz-aviso { animation: none; }

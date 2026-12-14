@@ -1,7 +1,7 @@
 {
   "name": "mazyos",
   "displayName": "MazyOS",
-  "description": "O sistema operacional do seu negócio dentro do VS Code e do Antigravity. A memória da empresa, a identidade visual e as 17 skills do MazyOS rodando com o agente que você já paga: Claude Code, Codex (GPT) ou Antigravity.",
+  "description": "O seu negócio ganha uma equipe dentro do editor: você pede um carrossel, um e-mail, um anúncio no Google ou um relatório, e sai pronto, feito pelo Claude, pelo GPT ou pelo Antigravity com a conta que você já paga e a memória do seu negócio. Cada serviço vira uma OS numerada, que você acompanha até a peça pronta.",
   "version": "0.1.0",
   "publisher": "mazzeo",
   "author": {
@@ -19,7 +19,7 @@
   },
   "icon": "media/icone.png",
   "galleryBanner": {
-    "color": "#141413",
+    "color": "#14110f",
     "theme": "dark"
   },
   "categories": [
@@ -28,11 +28,22 @@
     "Other"
   ],
   "keywords": [
+    "mazyos",
     "claude code",
     "codex",
     "antigravity",
     "agente de ia",
-    "marketing"
+    "pequeno negócio",
+    "marketing",
+    "conteúdo",
+    "instagram",
+    "google ads",
+    "seo",
+    "carrossel",
+    "e-mail",
+    "claude",
+    "gpt",
+    "português"
   ],
   "engines": {
     "vscode": "^1.96.0"
@@ -59,72 +70,94 @@
         {
           "type": "webview",
           "id": "mazyos.painel",
-          "name": "Painel",
+          "name": "Oficina",
           "contextualTitle": "MazyOS",
-          "icon": "media/mazyos.svg"
+          "icon": "media/mazyos-vista.svg"
         }
       ]
+    },
+    "icons": {
+      "mazyos-olhos": {
+        "description": "A cabeça do Mazy: a bancada livre, a OS parada, a oficina fechada.",
+        "default": {
+          "fontPath": "media/mazyos-glifos.woff",
+          "fontCharacter": "\\E000"
+        }
+      },
+      "mazyos-olhos-acesos": {
+        "description": "Só os olhos do Mazy, acesos: tem OS na bancada, ou acabou de sair uma (pronta ou com pane).",
+        "default": {
+          "fontPath": "media/mazyos-glifos.woff",
+          "fontCharacter": "\\E001"
+        }
+      },
+      "mazyos-olhos-piscando": {
+        "description": "O Mazy piscando: a chamada de uma OS que ficou pronta.",
+        "default": {
+          "fontPath": "media/mazyos-glifos.woff",
+          "fontCharacter": "\\E002"
+        }
+      }
     },
     "commands": [
       {
         "command": "mazyos.abrirPainel",
-        "title": "Abrir o painel",
+        "title": "Mostrar a oficina",
         "category": "MazyOS",
-        "icon": "$(home)"
+        "icon": "$(mazyos-olhos)"
       },
       {
         "command": "mazyos.pedir",
-        "title": "Pedir algo ao Mazy",
+        "title": "Abrir OS",
         "category": "MazyOS",
-        "icon": "$(comment-discussion)"
+        "icon": {
+          "light": "media/acao-abrir-os-claro.svg",
+          "dark": "media/acao-abrir-os-escuro.svg"
+        }
       },
       {
         "command": "mazyos.rodarSkill",
-        "title": "Rodar uma skill",
-        "category": "MazyOS",
-        "icon": "$(play)"
+        "title": "Abrir OS com uma ferramenta",
+        "category": "MazyOS"
       },
       {
         "command": "mazyos.instalar",
-        "title": "Ligar o MazyOS nesta pasta",
+        "title": "Abrir a oficina nesta pasta (instalar o MazyOS)",
         "category": "MazyOS"
       },
       {
         "command": "mazyos.recarregar",
-        "title": "Recarregar a memória",
-        "category": "MazyOS",
-        "icon": "$(refresh)"
+        "title": "Conferir a planta e os motores de novo",
+        "category": "MazyOS"
       },
       {
         "command": "mazyos.abrirMemoria",
-        "title": "Abrir os arquivos de memória",
+        "title": "Abrir as folhas da planta da casa no editor",
         "category": "MazyOS"
       },
       {
         "command": "mazyos.escolherAgente",
-        "title": "Escolher o agente (Claude, GPT ou Antigravity)",
-        "category": "MazyOS",
-        "icon": "$(account)"
+        "title": "Escolher o motor: Claude, GPT ou Antigravity",
+        "category": "MazyOS"
       },
       {
         "command": "mazyos.entrar",
-        "title": "Entrar numa conta",
+        "title": "Entrar na conta de um motor",
         "category": "MazyOS"
       },
       {
         "command": "mazyos.definirChave",
-        "title": "Guardar uma chave de API",
+        "title": "Guardar a chave de um motor",
         "category": "MazyOS"
       },
       {
         "command": "mazyos.abrirConsole",
-        "title": "Abrir o console do Mazy",
-        "category": "MazyOS",
-        "icon": "$(terminal)"
+        "title": "Abrir o console",
+        "category": "MazyOS"
       },
       {
         "command": "mazyos.cancelar",
-        "title": "Cancelar a execução atual",
+        "title": "Parar o serviço na bancada",
         "category": "MazyOS"
       }
     ],
@@ -134,16 +167,6 @@
           "command": "mazyos.pedir",
           "when": "view == mazyos.painel",
           "group": "navigation@1"
-        },
-        {
-          "command": "mazyos.recarregar",
-          "when": "view == mazyos.painel",
-          "group": "navigation@2"
-        },
-        {
-          "command": "mazyos.abrirConsole",
-          "when": "view == mazyos.painel",
-          "group": "navigation@3"
         }
       ]
     },
@@ -158,29 +181,39 @@
             "antigravity"
           ],
           "enumDescriptions": [
-            "Claude Code, com a sua conta Claude (Pro, Max ou Team) ou uma chave da API da Anthropic.",
-            "Codex, com a sua conta do ChatGPT (Plus, Pro ou Business) ou uma chave da API da OpenAI.",
-            "Antigravity CLI, com a sua conta Google (Gemini, Claude e GPT-OSS pela cota do Antigravity)."
+            "Motor Claude: usa a sua conta Claude (Pro, Max ou Team) ou uma chave da Anthropic.",
+            "Motor GPT: usa a sua conta do ChatGPT (Plus, Pro ou Business) ou uma chave da OpenAI.",
+            "Motor Antigravity: usa a sua conta Google, pela cota do Antigravity (Gemini, Claude e GPT-OSS)."
           ],
           "default": "claude",
-          "description": "Qual agente roda as skills do MazyOS."
+          "enumItemLabels": [
+            "Claude",
+            "GPT",
+            "Antigravity"
+          ],
+          "markdownDescription": "O motor que faz o serviço quando você abre uma OS ou pega uma ferramenta. Cada motor entra com a própria conta. Dá pra trocar a qualquer hora na oficina, no **motor** da plaqueta de Abrir OS, ou em **Motores**.",
+          "order": 1
         },
         "mazyos.modelos": {
           "type": "object",
           "default": {},
-          "description": "Modelo por agente, pelo id que o CLI aceita. Em branco usa o padrão do CLI.",
           "properties": {
             "claude": {
-              "type": "string"
+              "type": "string",
+              "description": "Modelo do motor Claude: opus, sonnet ou haiku."
             },
             "codex": {
-              "type": "string"
+              "type": "string",
+              "description": "Modelo do motor GPT, pelo nome que aparece em Motores."
             },
             "antigravity": {
-              "type": "string"
+              "type": "string",
+              "description": "Modelo do motor Antigravity, pelo nome que aparece em Motores."
             }
           },
-          "additionalProperties": false
+          "additionalProperties": false,
+          "markdownDescription": "O modelo de cada motor. Em branco, vale o padrão do motor. O jeito mais fácil de trocar é em **Motores**, na oficina; aqui vai o nome que o programa aceita (no Claude Code: `opus`, `sonnet` ou `haiku`).",
+          "order": 5
         },
         "mazyos.permissoes": {
           "type": "string",
@@ -189,38 +222,49 @@
             "tudo"
           ],
           "enumDescriptions": [
-            "O agente lê e edita arquivos da pasta sem perguntar. Comandos que vão além disso ficam bloqueados.",
-            "O agente roda qualquer comando sem perguntar. Use só em pastas que você confia."
+            "O motor lê e edita os arquivos desta pasta sem perguntar. Qualquer outra coisa, como instalar programa ou rodar comando, fica bloqueada. Recomendado.",
+            "O motor roda qualquer comando no seu computador sem perguntar. Só vale a pena numa pasta em que você confia."
           ],
           "default": "edicoes",
-          "description": "O que o agente pode fazer sem pedir confirmação quando roda pelo console do Mazy."
+          "description": "O que o motor pode fazer sozinho, sem pedir licença, quando trabalha numa OS aberta pela oficina. No terminal, quem decide é você, na hora.",
+          "enumItemLabels": [
+            "Ler e editar arquivos desta pasta",
+            "Tudo, sem perguntar"
+          ],
+          "order": 2
         },
         "mazyos.abrirConsoleAoRodar": {
           "type": "boolean",
           "default": true,
-          "description": "Abre o console do Mazy ao lado do editor quando uma skill começa a rodar."
+          "description": "Abre o console ao lado do editor quando uma OS vai pra bancada, pra você acompanhar a leitura da máquina passo a passo.",
+          "order": 3
         },
         "mazyos.linhaDeStatus": {
           "type": "boolean",
           "default": true,
-          "description": "Mostra o negócio e o foco atual na barra de status."
+          "description": "Mostra o nome do negócio e o foco do momento na barra de status, no rodapé do editor. Com isto desmarcado, fica só a cabeça do Mazy. A OS na bancada aparece sempre (OS 048 montando o carrossel).",
+          "order": 4
         },
         "mazyos.caminhos": {
           "type": "object",
           "default": {},
-          "description": "Caminho completo de cada CLI, se ele não estiver no PATH.",
           "properties": {
             "claude": {
-              "type": "string"
+              "type": "string",
+              "description": "Caminho completo do claude."
             },
             "codex": {
-              "type": "string"
+              "type": "string",
+              "description": "Caminho completo do codex."
             },
             "antigravity": {
-              "type": "string"
+              "type": "string",
+              "description": "Caminho completo do agy (o Antigravity CLI)."
             }
           },
-          "additionalProperties": false
+          "additionalProperties": false,
+          "markdownDescription": "Onde cada programa está instalado, se o MazyOS não achar sozinho. Só precisa mexer aqui se Motores disser **Falta instalar** e você sabe que está instalado. Vai o caminho completo, como `/opt/homebrew/bin/claude`.",
+          "order": 6
         }
       }
     },
@@ -250,7 +294,6 @@
     "@types/vscode": "^1.96.0",
     "@vscode/vsce": "^4.1.0",
     "esbuild": "^0.28.2",
-    "lucide-react": "^0.560.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^5.9.0",

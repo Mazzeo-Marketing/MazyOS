@@ -1,0 +1,52 @@
+/* O poço usinado (dono: painel): o rebaixo fresado no metal, onde se escreve. Uma peça só: o
+   "Qual é o serviço?" de Abrir OS (abrir.css) e o "Mais algum ajuste?" do console (console.css)
+   usam esta mesma; cada um só diz a medida (margem, folga, altura do campo).
+
+   <div class="mz-poco [mz-abrir__poco | mz-ajuste__poco]">
+     <textarea class="mz-poco__campo …"></textarea>
+   </div>
+
+   A matéria, de fora pra dentro: a chapa em volta fica na sombra em cima (a parede de cima do
+   rebaixo) e a quina de baixo pega a luz da oficina (2 px: é ela que diz "rebaixo" a 1x); o aro
+   escuro é o corte da fresa; dentro, a parede de cima joga sombra no fundo, e o fundo é o preto
+   mais fundo da tela à noite (o mesmo do vidro do aparelho) e tinta clara de dia. */
+
+.mz-poco {
+  position: relative;
+  overflow: hidden;
+  background: var(--mz-poco-fundo);
+  box-shadow:
+    inset 0 0 0 1px var(--mz-poco-aro),
+    inset 0 4px 6px -2px var(--mz-poco-sombra),
+    inset 0 2px 0 -1px var(--mz-poco-sombra),
+    0 0 0 1px var(--mz-poco-borda),
+    0 3px 0 0 var(--mz-poco-labio),
+    0 -2px 0 0 var(--mz-chapa-labio);
+}
+.mz-poco:has(.mz-poco__campo:focus-visible) {
+  outline: 2px solid var(--mz-foco);
+  outline-offset: 3px;
+}
+.mz-poco__campo {
+  display: block;
+  width: 100%;
+  margin: 0;
+  border: 0;
+  resize: none;
+  font: inherit;
+  font-size: 15px;
+  color: var(--mz-poco-tinta);
+  background: transparent;
+  caret-color: var(--mz-laranja);
+  field-sizing: content;
+}
+.mz-poco__campo::placeholder { color: var(--mz-poco-tinta-2); opacity: 1; }
+.mz-poco__campo:focus-visible { outline: none; }
+
+/* ── alto contraste: o rebaixo vira contorno de 1 px na cor do tema ── */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-poco { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-poco:has(.mz-poco__campo:focus-visible) { outline-color: var(--mz-hc-ativa); }
+@media (forced-colors: active) {
+  .mz-poco { border: 1px solid CanvasText; box-shadow: none; }
+  .mz-poco:has(.mz-poco__campo:focus-visible) { outline: 2px solid Highlight; }
+}

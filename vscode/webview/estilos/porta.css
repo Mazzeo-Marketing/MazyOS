@@ -1,0 +1,874 @@
+/* A porta (dono: porta). A oficina fechada e a abertura do dia.
+
+   A fachada é um vão de garagem visto da rua, um pouco de baixo. De trás pra frente:
+     a parede (o chão do painel) · o vão: o marco de aço dos dois lados, a caixa do rolo em cima, as
+     guias e a porta de enrolar · o Mazy de pé no piso, na frente da porta · a soleira, a beira do
+     piso (um degrau acima da rua: um objeto, com face alta, quina acesa e sombra na rua), com a
+     cantoneira de aço e o fio amarelo, que esconde as pernas dele e o pé da porta; rente ao piso a
+     porta e o corpo dele descem pra sombra antes de sumir atrás dela.
+   Da soleira pra baixo é a rua: o convite. A luz é uma só, a da luminária em cima e à esquerda: uma
+   poça no alto da porta; a caixa joga sombra nas primeiras lâminas; a sombra do Mazy cai nas
+   lâminas, pra direita; rente ao piso, atrás da soleira, tudo escurece.
+
+   <section class="mz-porta mz-porta--fechada [mz-porta--conversando]">
+     <div class="mz-porta__aparelho [--acordado]"> o VisorFechado do aparelho (Visor.tsx) </div>
+     <section class="mz-bancada mz-porta__cena">                (Bancada.tsx, bancada = true)
+       <div class="mz-bancada__palco"> .mz-enrolar · .mz-porta__luz · .mz-porta__rente · .mz-mazy </div>
+       <div class="mz-bancada__tampo"></div>                    a soleira
+       <div class="mz-bancada__base"><div class="mz-porta__frente"> título · texto · tecla · motor · plaqueta </div></div>
+     </section>
+   </section>
+
+   O vão (Porta.tsx, PortaDeEnrolar):
+   <div class="mz-enrolar [--cheia] [--subindo]">
+     <span class="mz-enrolar__vao"><span class="mz-enrolar__cortina">
+       <span class="mz-enrolar__lamina" style="--j:N">…  (--j = distância até o pé)
+       <span class="mz-enrolar__barra"> puxador · fechadura </span> [a plaqueta da abertura]
+     </span></span>
+     .mz-enrolar__guia--esq/--dir · .mz-enrolar__marco--esq/--dir · .mz-enrolar__caixa
+   </div>
+   A porta cresce pra ocupar a altura que sobra (o palco é um contêiner de tamanho) e o Mazy cresce
+   com ela. Nenhum literal de cor: tudo sai dos tokens (--mz-enrolar-*, --mz-porta-*, --mz-placa-*). */
+
+/* ── o vão ─────────────────────────────────────────────────────── */
+.mz-enrolar {
+  --mz-caixa-h: 26px;   /* a caixa do rolo */
+  --mz-parede: 3px;     /* a parede que aparece fora do marco */
+  --mz-marco-w: 7px;    /* o marco */
+  --mz-guia-w: 6px;     /* parede, marco e guia somam a margem do texto: a porta começa onde o texto começa */
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  pointer-events: none;
+}
+.mz-enrolar__vao {
+  position: absolute;
+  z-index: 1;
+  top: var(--mz-caixa-h);
+  bottom: 0;
+  left: calc(var(--mz-parede) + var(--mz-marco-w) + var(--mz-guia-w) - 3px);
+  right: calc(var(--mz-parede) + var(--mz-marco-w) + var(--mz-guia-w) - 3px);
+  overflow: hidden;
+}
+/* a cortina é uma peça só (porta de verdade não sanfona): sobe inteira, com o que estiver presa nela */
+.mz-enrolar__cortina {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--mz-pe-escondido, 0px) * -1);
+  display: flex;
+  flex-direction: column;
+}
+
+/* a lâmina: 15 px de perfil. Fio de luz, a face alta abaulada, a dobra do meio, a face de baixo e o
+   sulco do encaixe (o que separa uma lâmina da outra a 1x) */
+.mz-enrolar__lamina {
+  position: relative;
+  flex: none;
+  height: 15px;
+  background: linear-gradient(
+    180deg,
+    var(--mz-enrolar-luz) 0 1px,
+    var(--mz-enrolar-alta) 1px 4px,
+    var(--mz-enrolar-face) 4px 8px,
+    var(--mz-enrolar-dobra) 8px 9px,
+    var(--mz-enrolar-labio) 9px 10px,
+    var(--mz-enrolar-baixa) 10px 12px,
+    var(--mz-enrolar-sulco) 12px 15px
+  ), var(--mz-enrolar-baixa);
+}
+/* a luz cai de cima: as lâminas perto do pé ficam mais escuras (parado, nada anima aqui) */
+.mz-enrolar__lamina::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--mz-enrolar-sombra);
+  opacity: clamp(0, calc(0.5 - var(--j) * 0.03), 0.5);
+}
+body.vscode-light .mz-enrolar__lamina::after { opacity: clamp(0, calc(0.24 - var(--j) * 0.014), 0.24); }
+
+/* a barra de baixo: mais grossa, com a borracha que veda no chão, o puxador e a fechadura (só se vê
+   quando a porta sobe: parada, ela fica atrás da soleira) */
+.mz-enrolar__barra {
+  position: relative;
+  flex: none;
+  height: 17px;
+  background: linear-gradient(
+    180deg,
+    var(--mz-enrolar-luz) 0 1px,
+    var(--mz-enrolar-barra-alta) 1px 4px,
+    var(--mz-enrolar-barra) 4px 11px,
+    var(--mz-enrolar-dobra) 11px 12px,
+    var(--mz-enrolar-sulco) 12px 13px,
+    var(--mz-enrolar-borracha) 13px 17px
+  );
+}
+.mz-enrolar__puxador {
+  position: absolute;
+  left: 14%;
+  top: 3px;
+  width: 44px;
+  height: 8px;
+  background: linear-gradient(180deg, var(--mz-enrolar-puxador-luz) 0 1px, var(--mz-enrolar-puxador) 1px 4px, var(--mz-enrolar-puxador-baixo) 4px);
+  clip-path: polygon(2px 0, calc(100% - 2px) 0, 100% 2px, 100% 100%, 0 100%, 0 2px);
+}
+.mz-enrolar__fechadura {
+  position: absolute;
+  left: calc(14% + 56px);
+  top: 2px;
+  width: 9px;
+  height: 9px;
+  background: linear-gradient(180deg, var(--mz-enrolar-puxador-luz) 0 1px, var(--mz-enrolar-puxador) 1px 5px, var(--mz-enrolar-puxador-baixo) 5px);
+  clip-path: polygon(2.5px 0, 6.5px 0, 9px 2.5px, 9px 6.5px, 6.5px 9px, 2.5px 9px, 0 6.5px, 0 2.5px);
+}
+.mz-enrolar__fechadura::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 2px;
+  width: 1px;
+  height: 5px;
+  background: var(--mz-enrolar-tranca);
+}
+
+/* as guias: o trilho em U onde a cortina corre, por dentro do marco */
+.mz-enrolar__guia {
+  position: absolute;
+  z-index: 2;
+  top: var(--mz-caixa-h);
+  bottom: 0;
+  width: var(--mz-guia-w);
+}
+.mz-enrolar__guia--esq {
+  left: calc(var(--mz-parede) + var(--mz-marco-w));
+  background: linear-gradient(90deg, var(--mz-enrolar-guia) 0 2px, var(--mz-enrolar-guia-luz) 2px 3px, var(--mz-enrolar-guia) 3px 4px, var(--mz-enrolar-sulco) 4px 6px);
+}
+.mz-enrolar__guia--dir {
+  right: calc(var(--mz-parede) + var(--mz-marco-w));
+  background: linear-gradient(270deg, var(--mz-enrolar-guia) 0 2px, var(--mz-enrolar-guia-luz) 2px 3px, var(--mz-enrolar-guia) 3px 4px, var(--mz-enrolar-sulco) 4px 6px);
+}
+
+/* o marco: o umbral de aço dos dois lados do vão. A luz vem da esquerda: no da esquerda acende a
+   aresta de fora; no da direita, a de dentro (que olha pra luz). Embaixo do marco, a fresta escura
+   até a porta; de cima pra baixo, ele escurece rente ao piso. */
+.mz-enrolar__marco {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--mz-caixa-h) - 4px);
+  bottom: 0;
+  width: var(--mz-marco-w);
+}
+.mz-enrolar__marco--esq {
+  left: var(--mz-parede);
+  background:
+    linear-gradient(180deg, transparent 40%, var(--mz-porta-rente)),
+    linear-gradient(90deg, var(--mz-porta-marco-luz) 0 1px, var(--mz-porta-marco-alto) 1px 4px, var(--mz-porta-marco) 4px calc(100% - 2px), var(--mz-porta-marco-fundo) calc(100% - 2px));
+}
+.mz-enrolar__marco--dir {
+  right: var(--mz-parede);
+  background:
+    linear-gradient(180deg, transparent 40%, var(--mz-porta-rente)),
+    linear-gradient(90deg, var(--mz-porta-marco-fundo) 0 1px, var(--mz-porta-marco-luz) 1px 2px, var(--mz-porta-marco-alto) 2px 5px, var(--mz-porta-marco) 5px calc(100% - 1px), var(--mz-porta-marco-fundo) calc(100% - 1px));
+}
+
+/* a caixa do rolo: a chapa dobrada que esconde a porta enrolada. A face de cima pega a luz, a frente
+   é abaulada (clara em cima, escura embaixo, como cilindro), o lábio de baixo, e a sombra dela cai
+   nas primeiras lâminas. Nas pontas, as tampas com o eixo. */
+.mz-enrolar__caixa {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 1px;
+  right: 1px;
+  height: var(--mz-caixa-h);
+  border-radius: 4px 4px 1px 1px;
+  background:
+    linear-gradient(
+      180deg,
+      var(--mz-enrolar-caixa-luz) 0 1px,
+      var(--mz-enrolar-caixa-alta) 1px 18%,
+      var(--mz-enrolar-caixa) 34%,
+      var(--mz-enrolar-caixa) 52%,
+      var(--mz-enrolar-caixa-baixo) 76%,
+      var(--mz-enrolar-dobra) 76% calc(76% + 1px),
+      var(--mz-enrolar-caixa) calc(76% + 1px) 86%,
+      var(--mz-enrolar-sulco) 86%
+    );
+  box-shadow: 0 5px 7px -3px var(--mz-sombra-70);
+}
+.mz-enrolar__caixa::before,
+.mz-enrolar__caixa::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--mz-parede) + var(--mz-marco-w) + 1px);
+  background:
+    radial-gradient(circle 2.6px at 50% 46%, var(--mz-enrolar-puxador-luz) 0 0.8px, var(--mz-enrolar-puxador-baixo) 1.8px, var(--mz-enrolar-sulco) 2.6px, transparent 3px),
+    linear-gradient(180deg, var(--mz-enrolar-caixa-luz) 0 1px, var(--mz-enrolar-caixa-baixo) 1px 86%, var(--mz-enrolar-sulco) 86%);
+}
+.mz-enrolar__caixa::before { left: 0; border-radius: 4px 0 0 1px; box-shadow: inset -1px 0 0 var(--mz-enrolar-sulco); }
+.mz-enrolar__caixa::after { right: 0; border-radius: 0 4px 1px 0; box-shadow: inset 1px 0 0 var(--mz-enrolar-sulco); }
+
+/* ── a porta e o aparelho ──────────────────────────────────────── */
+.mz-porta { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+.mz-porta > .mz-porta__aparelho { margin-top: 2px; }
+
+/* o aparelho apagado: os traços em espera, um pouco acima do apagado; nenhum LED aceso */
+.mz-visor--fechado .mz-digito[data-d='-'] i:nth-child(7) {
+  background: color-mix(in srgb, var(--mz-led-cinza) 58%, transparent) !important;
+}
+.mz-visor--fechado .mz-visor__repouso p { color: var(--mz-visor-texto-2); }
+/* a conversa da planta acontecendo: a frase acende em laranja (o calor do que está sendo feito);
+   os dígitos ficam apagados, porque OS ainda não tem */
+.mz-porta__aparelho--acordado .mz-visor__repouso b { color: var(--mz-led-laranja); text-shadow: 0 0 calc(var(--mz-led-halo) * 4) color-mix(in srgb, var(--mz-led-laranja) 45%, transparent); }
+
+/* carregando: o aparelho e o vão inteiro até o pé, quieto (o primeiro quadro da abertura) */
+.mz-porta--carregando { margin-bottom: -20px; }
+.mz-porta--carregando > .mz-enrolar { flex: 1 1 auto; min-height: 240px; margin: 12px -16px 0; }
+
+/* ── a cena: o vão, a luz, o Mazy e a soleira ──────────────────── */
+.mz-porta > .mz-porta__cena {
+  --mz-porta-h: 196px;      /* a altura mínima do vão; ele cresce com a janela */
+  --mz-pe-escondido: 22px;  /* o pé da porta, atrás da soleira */
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  margin: 12px -16px 0;
+}
+.mz-porta > .mz-porta__cena > .mz-bancada__palco {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: var(--mz-porta-h);
+  container: porta / inline-size;
+  /* o Mazy cresce com a porta, até o tamanho de presença (Porta.tsx mede o palco e escreve
+     --mz-mazy-w aqui); nunca passa da cabeça da porta */
+  --mz-mazy-w: 156px;
+  --mz-mazy-x: max(16px, 6cqw);
+}
+.mz-porta > .mz-porta__cena > .mz-bancada__tampo,
+.mz-porta > .mz-porta__cena > .mz-bancada__base { margin-inline: 0; }
+/* o vão fica no pé do palco: cresce com a janela até uma porta de loja (uma vez e meia mais alta que
+   larga); se ainda sobrar altura, é parede em cima, onde o aparelho está pendurado */
+.mz-porta__cena > .mz-bancada__palco > .mz-enrolar { position: absolute; left: 0; right: 0; bottom: 0; height: min(100%, var(--mz-vao-max)); }
+.mz-porta > .mz-porta__cena > .mz-bancada__palco { --mz-vao-max: calc(150cqw - 40px); }
+/* a luz da porta é a da luminária, não a do Mazy na bancada */
+.mz-porta > .mz-porta__cena > .mz-bancada__palco::before { content: none; }
+/* a pose grande vem do arquivo de 720 (ele passa de 240 px na janela alta) */
+.mz-porta__cena .mz-mazy__pose[data-pose='mestre'] { --mz-pose: image-set(url("../imagens/mazy-mestre-480.webp") 1x, url("../imagens/mazy-mestre-720.webp") 2x); }
+/* a sombra dele na porta: a luz vem de cima e da esquerda, ele está a um passo das lâminas */
+.mz-porta__cena .mz-mazy__pose { filter: drop-shadow(12px 5px 6px var(--mz-porta-sombra-mazy)); }
+
+/* a poça da luminária no alto da porta, de cima e da esquerda (começa embaixo da caixa) */
+.mz-porta__luz {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(min(100%, var(--mz-vao-max)) - 26px);
+  z-index: 1;
+  background: radial-gradient(62% 80% at 22% 0, var(--mz-porta-poca), transparent 72%);
+  opacity: 0.8;
+  pointer-events: none;
+}
+/* rente ao piso, atrás da soleira, tudo escurece (a porta, o marco e o corpo dele): é a sombra de
+   contato do piso que a soleira esconde. Fica por cima do Mazy, pra o corpo dele descer pra sombra
+   antes de sumir atrás da beira, e não ser cortado seco por ela */
+.mz-porta__rente {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(44px, 20%, 76px);
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--mz-porta-rente) 55%, transparent) 55%, var(--mz-porta-rente));
+  pointer-events: none;
+}
+
+/* a soleira (o tampo da bancada, aqui): a beira do piso da oficina, que é um degrau acima da rua; de
+   quem olha da calçada, um pouco de baixo, ela esconde as pernas dele e o pé da porta. É um objeto:
+   a emenda escura com o piso, a quina da cantoneira pegando a luz, o fio amarelo pintado na beira (o
+   único da casa), a aba de aço com o lábio de baixo e a face do degrau, alta, mais clara em cima.
+   Embaixo, a sombra dela na rua. */
+.mz-porta > .mz-porta__cena > .mz-bancada__tampo {
+  position: relative;
+  z-index: 3;
+  height: 40px;
+  border: 0;
+  background:
+    /* a poça da luminária (em cima e à esquerda) pega na face do degrau também */
+    radial-gradient(55% 160% at 22% 0, var(--mz-luz-quente-08), transparent 70%),
+    linear-gradient(
+    180deg,
+    var(--mz-porta-marco-fundo) 0 1px,
+    var(--mz-porta-soleira-luz) 1px 3px,
+    color-mix(in srgb, var(--mz-amarelo) 90%, var(--mz-porta-soleira-aco)) 3px 5px,
+    var(--mz-porta-soleira-aco) 5px 9px,
+    var(--mz-porta-soleira-aco-baixo) 9px 10px,
+    var(--mz-porta-soleira-face) 10px,
+    var(--mz-porta-soleira-face-baixo) calc(100% - 1px),
+    var(--mz-porta-marco-fundo) calc(100% - 1px)
+  );
+  box-shadow: 0 14px 16px -10px var(--mz-porta-soleira-sombra);
+}
+.mz-porta > .mz-porta__cena > .mz-bancada__tampo::before,
+.mz-porta > .mz-porta__cena > .mz-bancada__tampo::after { content: none; }
+
+/* a rua: o convite fica no chão, sem chapa */
+.mz-porta > .mz-porta__cena > .mz-bancada__base {
+  padding: 22px 16px 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* ── o convite ─────────────────────────────────────────────────── */
+.mz-porta__frente {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--mz-texto);
+}
+.mz-porta__titulo {
+  font-size: var(--mz-t-fala);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--mz-texto);
+  text-wrap: balance;
+}
+.mz-porta__texto {
+  margin-top: 6px;
+  font-size: var(--mz-t-texto);
+  line-height: 1.45;
+  color: var(--mz-texto-2);
+  text-wrap: pretty;
+}
+.mz-porta__agora { outline: none; }
+.mz-porta__agora:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: 3px; }
+
+/* a plaqueta de instrução, rebitada como a de máquina. De noite é alumínio anodizado escuro, com a
+   luz de cima na aresta; de dia, alumínio escovado. O invólucro dá a espessura da chapa (2 px) e a
+   sombra dela, que a chapa recortada no chanfro não teria. Uma linha por passo, o número batido
+   num rebaixo redondo. */
+.mz-porta__chapa {
+  margin-top: 18px;
+  filter: drop-shadow(0 2px 0 var(--mz-porta-espessura)) drop-shadow(0 6px 7px var(--mz-porta-soleira-sombra));
+}
+.mz-porta__instrucao {
+  --mz-c: 5px;
+  position: relative;
+  padding: 11px 16px 12px;
+  color: var(--mz-placa-tinta);
+  background:
+    radial-gradient(circle 2.6px at 8px 8px, var(--mz-placa-rebite-luz) 0 1px, var(--mz-placa-rebite) 2.6px, transparent 3px),
+    radial-gradient(circle 2.6px at calc(100% - 8px) 8px, var(--mz-placa-rebite-luz) 0 1px, var(--mz-placa-rebite) 2.6px, transparent 3px),
+    radial-gradient(circle 2.6px at 8px calc(100% - 8px), var(--mz-placa-rebite-luz) 0 1px, var(--mz-placa-rebite) 2.6px, transparent 3px),
+    radial-gradient(circle 2.6px at calc(100% - 8px) calc(100% - 8px), var(--mz-placa-rebite-luz) 0 1px, var(--mz-placa-rebite) 2.6px, transparent 3px),
+    var(--mz-escovado),
+    linear-gradient(170deg, var(--mz-placa-alta) 0, var(--mz-placa) 50%, var(--mz-placa-baixa));
+  box-shadow: inset 0 1px 0 var(--mz-placa-luz), inset 0 0 0 1px var(--mz-placa-borda);
+  clip-path: polygon(var(--mz-c) 0, calc(100% - var(--mz-c)) 0, 100% var(--mz-c), 100% calc(100% - var(--mz-c)), calc(100% - var(--mz-c)) 100%, var(--mz-c) 100%, 0 calc(100% - var(--mz-c)), 0 var(--mz-c));
+}
+.mz-porta__instrucao-titulo {
+  padding: 0 4px 7px;
+  border-bottom: 1px solid var(--mz-placa-fio);
+  font-family: var(--mz-fonte-impressa);
+  font-weight: 900;
+  font-size: 16px;
+  line-height: 1.15;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  text-shadow: var(--mz-placa-gravado);
+  color: var(--mz-placa-tinta);
+}
+.mz-porta__passos { margin: 0; padding: 0 0 0 2px; list-style: none; }
+.mz-porta__passo {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding-top: 8px;
+}
+/* o número no rebaixo: a puncionadeira bateu o algarismo num furo raso */
+.mz-porta__passo-n {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: var(--mz-t-mini);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--mz-placa-tinta);
+  background: var(--mz-placa-rebaixo);
+  box-shadow: inset 0 1px 2px var(--mz-sombra-45), 0 1px 0 var(--mz-placa-luz);
+}
+.mz-porta__passo-texto {
+  min-width: 0;
+  padding-top: 2px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--mz-placa-tinta);
+  text-wrap: pretty;
+}
+/* em curso: o passo feito ganha a lâmpada verde, o de agora fica em brasa, o de depois espera */
+.mz-porta__passo[data-situacao='feito'] .mz-porta__passo-n { color: var(--mz-tinta); background: var(--mz-verde); box-shadow: inset 0 0 0 1px var(--mz-sombra-30), 0 0 calc(var(--mz-led-halo) * 3) color-mix(in srgb, var(--mz-verde) 45%, transparent); }
+.mz-porta__passo[data-situacao='agora'] .mz-porta__passo-n { color: var(--mz-tinta); background: var(--mz-laranja); box-shadow: inset 0 0 0 1px var(--mz-sombra-30); }
+.mz-porta__passo[data-situacao='agora'] .mz-porta__passo-n::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--mz-laranja);
+  opacity: 0;
+  animation: mz-porta-brasa 1.6s var(--mz-sai) infinite;
+}
+.mz-porta__passo[data-situacao='depois'] .mz-porta__passo-texto { color: var(--mz-placa-tinta-2); }
+@keyframes mz-porta-brasa {
+  0% { opacity: 0.85; transform: scale(0.8); }
+  70%, 100% { opacity: 0; transform: scale(1.15); }
+}
+
+/* o motor: quem conversa, a lâmpada e a palavra; "Trocar" abre os outros ali */
+.mz-porta__motor { margin-top: 10px; }
+.mz-porta__motor-linha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 30px;
+}
+.mz-porta__cracha { flex: none; color: var(--mz-texto); }
+.mz-porta__motor-nome {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  min-width: 0;
+  font-size: var(--mz-t-nota);
+  line-height: 1.35;
+  color: var(--mz-texto-2);
+}
+.mz-porta__motor-nome b { font-weight: 650; color: var(--mz-texto); white-space: nowrap; }
+.mz-porta__motor-estado,
+.mz-porta__outro-estado {
+  flex: none;
+  font-size: var(--mz-t-nota);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--mz-texto-2);
+  white-space: nowrap;
+}
+.mz-porta__motor-nome .mz-porta__lampada { margin-left: 2px; margin-right: -2px; }
+/* a lâmpada: LED quadrado no rebaixo, como as do rack */
+.mz-porta__lampada {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--mz-led-cinza);
+  box-shadow: inset 0 0 0 1px var(--mz-sombra-30);
+}
+.mz-porta__lampada--ok { background: var(--mz-led-verde); box-shadow: 0 0 calc(var(--mz-led-halo) * 3) color-mix(in srgb, var(--mz-led-verde) 45%, transparent); }
+.mz-porta__lampada--espera { background: var(--mz-led-laranja); animation: mz-porta-pisca 1s steps(2, jump-none) infinite; }
+.mz-porta__lampada--falta { background: var(--mz-led-vermelho); }
+@keyframes mz-porta-pisca { 50% { opacity: 0.3; } }
+
+.mz-porta .mz-porta__trocar,
+.mz-porta .mz-porta__link {
+  min-height: 0;
+  padding: 0;
+  font-size: var(--mz-t-nota);
+  font-weight: 600;
+  color: var(--mz-texto);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.mz-porta .mz-porta__trocar { flex: none; min-height: 28px; }
+.mz-porta .mz-porta__trocar:hover,
+.mz-porta .mz-porta__link:hover { color: var(--mz-laranja-texto); }
+.mz-porta__outros {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--mz-fio);
+}
+.mz-porta__outro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 38px;
+  border-bottom: 1px solid var(--mz-fio);
+}
+.mz-porta__outro-texto {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  min-width: 0;
+  padding: 4px 0;
+}
+.mz-porta__outro-texto > b { font-size: var(--mz-t-nota); font-weight: 650; line-height: 1.35; color: var(--mz-texto); }
+.mz-porta__outro-estado { font-weight: 500; color: var(--mz-texto-2); }
+.mz-porta__outro-acao {
+  flex: none;
+  min-height: 28px;
+  padding: 0 2px;
+  font-size: var(--mz-t-nota);
+  font-weight: 650;
+  color: var(--mz-texto);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.mz-porta__outro-acao:hover { color: var(--mz-laranja-texto); }
+
+/* o que falta, a tecla e a nota de baixo */
+.mz-porta__falta {
+  margin-top: 12px;
+  padding-left: 10px;
+  border-left: 2px solid var(--mz-led-vermelho);
+  font-size: var(--mz-t-nota);
+  line-height: 1.45;
+  color: var(--mz-texto-2);
+  text-wrap: pretty;
+}
+.mz-porta__falta--conferindo { border-left-color: var(--mz-led-laranja); }
+.mz-porta__acionar { position: relative; margin-top: 16px; }
+.mz-porta__chapa + .mz-porta__acionar { margin-top: 18px; }
+.mz-porta__acionar > .mz-tecla { width: 100%; }
+/* o foco da tecla de ação: a tecla é recortada no chanfro (o outline dela não aparece) e é laranja;
+   o anel mora no invólucro, por fora: duplo, escuro por dentro e na cor de foco do tema por fora,
+   pra aparecer sobre o laranja e sobre o chão */
+.mz-porta__acionar:has(> .mz-tecla:focus-visible)::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 2px solid var(--mz-foco);
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px var(--mz-foco-acao);
+  pointer-events: none;
+}
+.mz-porta__nota {
+  margin-top: 10px;
+  font-size: var(--mz-t-nota);
+  line-height: 1.45;
+  color: var(--mz-texto-2);
+  text-wrap: pretty;
+}
+.mz-porta__nota b { font-weight: 650; color: var(--mz-texto); }
+
+/* ── larguras ──────────────────────────────────────────────────── */
+@container painel (max-width: 280px) {
+  .mz-enrolar { --mz-caixa-h: 22px; }
+  .mz-porta > .mz-porta__cena { --mz-porta-h: 172px; }
+  .mz-porta > .mz-porta__cena > .mz-bancada__palco { --mz-mazy-x: 14px; }
+  .mz-porta__luz { height: calc(min(100%, var(--mz-vao-max)) - 22px); }
+  .mz-porta__titulo { font-size: 19px; }
+  .mz-porta__instrucao { padding-inline: 12px; }
+  .mz-porta__passo { grid-template-columns: 20px minmax(0, 1fr); gap: 8px; }
+  .mz-porta__passo-n { width: 20px; height: 20px; }
+  .mz-porta__passo-texto { font-size: 13px; }
+  .mz-enrolar__puxador { left: 10%; width: 30px; }
+  .mz-enrolar__fechadura { left: calc(10% + 40px); }
+}
+@container painel (min-width: 380px) {
+  .mz-enrolar { --mz-caixa-h: 28px; }
+  .mz-porta > .mz-porta__cena { --mz-porta-h: 212px; }
+  .mz-porta__luz { height: calc(min(100%, var(--mz-vao-max)) - 28px); }
+}
+
+/* ── alturas: painel baixo (terminal aberto embaixo, notebook de 768 px) ──
+   A tecla fica acima da dobra a 600 px: o vão fica mais baixo e o Mazy menor. */
+@media (max-height: 760px) {
+  .mz-porta > .mz-porta__cena { --mz-porta-h: 150px; margin-top: 10px; }
+  .mz-porta > .mz-porta__cena > .mz-bancada__base { padding-top: 18px; }
+  .mz-porta__texto { margin-top: 4px; }
+}
+
+/* ── a abertura do dia ─────────────────────────────────────────────
+   Mora no painel (main.mz-painel), por cima do vão da oficina aberta (Abertura.tsx):
+   <div class="mz-abertura mz-abertura--montada [--pulando]">
+     <div class="mz-abertura__vao" style="top; height; --mz-porta-h; --mz-pe-escondido">
+       <div class="mz-enrolar mz-enrolar--subindo"> … a cortina leva
+         <span class="mz-abertura__lugar"><span class="mz-abertura__chapa"><span class="mz-abertura__plaqueta">
+           Planta conferida · a conta · as folhas </span></span></span></div>
+       <span class="mz-abertura__luz"></span>
+     </div>
+   </div>
+   O tempo (tokens.css): 0–260 ms a luminária dá partida na porta, piscando como tubo · a partir de
+   --mz-abertura-led-em o aparelho acende os três dígitos inteiros, um depois do outro (nunca um
+   segmento solto) · a plaqueta confere uma lâmpada por folha e fica parada, legível, até
+   --mz-abertura-sobe-em (mais de 1 s) · a porta sobe inteira (--mz-d-abertura-sobe) e a plaqueta vai
+   com ela pra dentro da caixa, sem esmaecer · a caixa sobe e o marco e as guias saem pros lados
+   (--mz-abertura-recolhe-em) · acaba em --mz-d-abertura. Pular: --mz-d-sai de opacidade. */
+.mz-painel:has(> .mz-abertura) { position: relative; }
+.mz-abertura {
+  position: absolute;
+  z-index: 40;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity var(--mz-d-sai) linear;
+}
+/* o relógio da abertura: não mexe em nada, só diz quando ela acabou (animationend) */
+.mz-abertura--montada { animation: mz-abertura-relogio var(--mz-d-abertura) linear both; }
+@keyframes mz-abertura-relogio { from, to { visibility: visible; } }
+.mz-abertura--pulando { opacity: 0; }
+.mz-abertura__vao {
+  position: absolute;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+}
+.mz-abertura__vao > .mz-enrolar { position: absolute; inset: 0; }
+
+/* a porta sobe inteira: o motor dá o tranco (entra) e ela corre até sumir na caixa (sai) */
+.mz-enrolar--subindo .mz-enrolar__cortina {
+  animation: mz-porta-sobe var(--mz-d-abertura-sobe) linear var(--mz-abertura-sobe-em) both;
+}
+@keyframes mz-porta-sobe {
+  0% { transform: none; animation-timing-function: var(--mz-entra); }
+  16% { transform: translateY(calc((var(--mz-porta-h) + var(--mz-pe-escondido)) * -0.06)); animation-timing-function: var(--mz-sai); }
+  100% { transform: translateY(calc((var(--mz-porta-h) + var(--mz-pe-escondido)) * -1)); }
+}
+/* o vão recolhe: a caixa sobe pra trás do aparelho; o marco e as guias saem pros lados */
+.mz-enrolar--subindo .mz-enrolar__caixa { animation: mz-abertura-caixa var(--mz-d-abertura-recolhe) var(--mz-entra) var(--mz-abertura-recolhe-em) both; }
+.mz-enrolar--subindo :is(.mz-enrolar__marco--esq, .mz-enrolar__guia--esq) { animation: mz-abertura-esq var(--mz-d-abertura-recolhe) var(--mz-entra) var(--mz-abertura-recolhe-em) both; }
+.mz-enrolar--subindo :is(.mz-enrolar__marco--dir, .mz-enrolar__guia--dir) { animation: mz-abertura-dir var(--mz-d-abertura-recolhe) var(--mz-entra) var(--mz-abertura-recolhe-em) both; }
+@keyframes mz-abertura-caixa { to { transform: translateY(calc(-100% - 8px)); } }
+@keyframes mz-abertura-esq { to { transform: translateX(calc(-100% - 24px)); } }
+@keyframes mz-abertura-dir { to { transform: translateX(calc(100% + 24px)); } }
+
+/* a luminária: dá partida na porta (pisca como tubo) e, quando a porta sobe, a luz vai pra dentro */
+.mz-abertura__luz {
+  position: absolute;
+  z-index: 3;
+  inset: var(--mz-caixa-h, 26px) 0 0;
+  animation: mz-abertura-apaga var(--mz-d-curta) linear var(--mz-abertura-sobe-em) forwards;
+}
+.mz-abertura__luz::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 70% at 22% 0, var(--mz-porta-poca), transparent 72%);
+  animation: mz-abertura-partida 260ms linear both;
+}
+@keyframes mz-abertura-partida {
+  0% { opacity: 0; }
+  15% { opacity: 0.9; }
+  28% { opacity: 0.15; }
+  46% { opacity: 1; }
+  60% { opacity: 0.4; }
+  100% { opacity: 0.9; }
+}
+@keyframes mz-abertura-apaga { to { opacity: 0; } }
+
+/* o aparelho na abertura: o teste de LED acende cada dígito inteiro (o 8 completo), um depois do
+   outro, e o 888 fica aceso até a porta subir. Segmento solto lia como número quebrado. */
+.mz-painel:has(> .mz-abertura) > .mz-aparelho .mz-visor--testando .mz-digito i {
+  animation: mz-abertura-segmento 1ms steps(1, end) calc(var(--mz-abertura-led-em) + var(--mz-i, 0) * 90ms) both;
+}
+@keyframes mz-abertura-segmento {
+  from { opacity: 0.09; }
+  to { opacity: 1; }
+}
+
+/* a plaqueta da conferência, rebitada nas lâminas, no meio da porta que se vê: sobe com ela */
+.mz-abertura__lugar {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  bottom: var(--mz-pe-escondido);
+  height: calc(var(--mz-porta-h) - var(--mz-caixa-h));
+  display: grid;
+  place-items: center;
+  container: conferencia / size;
+}
+.mz-abertura__chapa {
+  display: block;
+  width: min(248px, calc(100cqw - 24px));
+  filter: drop-shadow(0 2px 0 var(--mz-porta-espessura)) drop-shadow(0 6px 7px var(--mz-porta-soleira-sombra));
+}
+.mz-abertura__plaqueta {
+  --mz-c: 5px;
+  display: block;
+  padding: 10px 14px 11px;
+  color: var(--mz-aluminio-tinta);
+  background:
+    radial-gradient(circle 2.4px at 7px 7px, var(--mz-placa-rebite-luz) 0 1px, var(--mz-placa-rebite) 2.4px, transparent 2.8px),
+    radial-gradient(circle 2.4px at calc(100% - 7px) 7px, var(--mz-placa-rebite-luz) 0 1px, var(--mz-placa-rebite) 2.4px, transparent 2.8px),
+    radial-gradient(circle 2.4px at 7px calc(100% - 7px), var(--mz-placa-rebite-luz) 0 1px, var(--mz-placa-rebite) 2.4px, transparent 2.8px),
+    radial-gradient(circle 2.4px at calc(100% - 7px) calc(100% - 7px), var(--mz-placa-rebite-luz) 0 1px, var(--mz-placa-rebite) 2.4px, transparent 2.8px),
+    var(--mz-escovado),
+    linear-gradient(170deg, color-mix(in srgb, var(--mz-aluminio) 88%, var(--mz-aluminio-100)) 0, var(--mz-aluminio) 50%, color-mix(in srgb, var(--mz-aluminio) 86%, var(--mz-grafite-0)));
+  box-shadow: inset 0 1px 0 var(--mz-luz-60), inset 0 0 0 1px var(--mz-aluminio-borda);
+  clip-path: polygon(var(--mz-c) 0, calc(100% - var(--mz-c)) 0, 100% var(--mz-c), 100% calc(100% - var(--mz-c)), calc(100% - var(--mz-c)) 100%, var(--mz-c) 100%, 0 calc(100% - var(--mz-c)), 0 var(--mz-c));
+}
+.mz-abertura__titulo {
+  display: block;
+  padding: 0 6px;
+  font-family: var(--mz-fonte-impressa);
+  font-weight: 900;
+  font-size: 18px;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 var(--mz-luz-40);
+}
+.mz-abertura__conta {
+  display: block;
+  padding: 1px 6px 6px;
+  border-bottom: 1px solid var(--mz-aluminio-fio);
+  font-size: var(--mz-t-mini);
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--mz-aluminio-tinta-2);
+}
+.mz-abertura__folhas { display: block; margin-top: 6px; padding: 0 6px; }
+.mz-abertura__folha {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: var(--mz-t-mini);
+  line-height: 18px;
+  white-space: nowrap;
+}
+.mz-abertura__folha > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mz-abertura__folha > b { flex: none; font-weight: 600; }
+.mz-abertura__folha--branco > b { color: var(--mz-tinta-pane-26); }
+/* a porta baixa demais pra lista: fica o título e a conta */
+@container conferencia (max-height: 150px) {
+  .mz-abertura__folhas { display: none; }
+  .mz-abertura__conta { padding-bottom: 0; border-bottom: 0; }
+}
+/* painel estreito: a lâmpada verde já diz "desenhada"; a palavra fica só na folha em branco */
+@container painel (max-width: 280px) {
+  .mz-abertura__folha:not(.mz-abertura__folha--branco) > b { display: none; }
+  .mz-abertura__plaqueta { padding-inline: 10px; }
+  .mz-abertura__folha { align-items: baseline; white-space: normal; line-height: 16px; padding-block: 1px; }
+  .mz-abertura__folha > span { overflow: visible; }
+  .mz-abertura__lampada { transform: translateY(-1px); }
+}
+/* a lâmpada da folha: apagada no rebaixo, acende em ordem (verde = desenhada; vazada = em branco) */
+.mz-abertura__lampada {
+  position: relative;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--mz-aluminio) 70%, var(--mz-grafite-0));
+  box-shadow: inset 0 1px 1px var(--mz-sombra-45);
+}
+.mz-abertura__lampada::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--mz-led-verde);
+  box-shadow: 0 0 calc(var(--mz-led-halo) * 2.5) color-mix(in srgb, var(--mz-led-verde) 45%, transparent);
+  opacity: 0;
+  animation: mz-acender 1ms steps(1, end) both;
+  animation-delay: calc(380ms + var(--i, 0) * 120ms);
+}
+.mz-abertura__folha--branco .mz-abertura__lampada::after {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--mz-tinta-pane-26);
+}
+
+/* movimento reduzido: a abertura nem monta (Abertura.tsx); se montar, não aparece. A brasa do passo
+   de agora e a lâmpada conferindo ficam paradas, acesas. */
+@media (prefers-reduced-motion: reduce) {
+  .mz-abertura { display: none; }
+  .mz-porta__passo[data-situacao='agora'] .mz-porta__passo-n::after { animation: none; opacity: 0.6; transform: none; }
+  .mz-porta__lampada--espera { animation: none; }
+}
+
+/* ── alto contraste: o relevo vira fio de 1 px na cor do tema ──── */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-enrolar__lamina {
+  background: linear-gradient(180deg, var(--mz-hc-borda) 0 1px, transparent 1px), var(--mz-hc-fundo);
+}
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-enrolar__lamina::after, .mz-porta__luz, .mz-porta__rente, .mz-abertura__luz) { display: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-enrolar__caixa, .mz-enrolar__barra, .mz-enrolar__guia, .mz-enrolar__marco) {
+  background: var(--mz-hc-fundo);
+  box-shadow: inset 0 0 0 1px var(--mz-hc-borda);
+}
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-enrolar__caixa::before, .mz-enrolar__caixa::after) { display: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-enrolar__puxador, .mz-enrolar__fechadura) { background: var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-enrolar__fechadura::after { background: var(--mz-hc-fundo); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-porta > .mz-porta__cena > .mz-bancada__tampo {
+  height: 6px;
+  background: var(--mz-hc-fundo);
+  box-shadow: none;
+  border-top: 2px solid var(--mz-hc-borda);
+  border-bottom: 1px solid var(--mz-hc-borda);
+}
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-porta__cena .mz-mazy__pose { filter: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-porta__chapa, .mz-abertura__chapa) { filter: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-visor--fechado .mz-digito[data-d='-'] i:nth-child(7) { background: var(--mz-hc-texto) !important; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-porta__aparelho--acordado .mz-visor__repouso b { color: var(--mz-hc-texto); text-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-porta__instrucao, .mz-abertura__plaqueta) {
+  background: var(--mz-hc-fundo);
+  color: var(--mz-hc-texto);
+  box-shadow: inset 0 0 0 1px var(--mz-hc-borda);
+  clip-path: none;
+}
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-porta__instrucao-titulo, .mz-porta__passo-texto, .mz-abertura__titulo, .mz-abertura__conta, .mz-abertura__folha > b) {
+  color: var(--mz-hc-texto) !important;
+  text-shadow: none;
+}
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) :is(.mz-porta__instrucao-titulo, .mz-abertura__conta) { border-bottom-color: var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-porta__passo-n {
+  color: var(--mz-hc-texto);
+  background: var(--mz-hc-fundo);
+  box-shadow: inset 0 0 0 1px var(--mz-hc-borda);
+}
+/* em curso: o feito e o de agora viram lâmpada na cor de destaque do tema */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-porta__passo:is([data-situacao='feito'], [data-situacao='agora']) .mz-porta__passo-n {
+  color: var(--mz-hc-fundo);
+  background: var(--mz-hc-texto);
+}
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-porta__passo[data-situacao='agora'] .mz-porta__passo-n::after { box-shadow: 0 0 0 2px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-porta__lampada { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-porta__lampada--ok { background: var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-porta__falta { border-left-color: var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-porta__acionar:has(> .mz-tecla:focus-visible)::after { border-color: var(--mz-hc-ativa); box-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-abertura__lampada { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-abertura__lampada::after { background: var(--mz-hc-texto); box-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-abertura__folha--branco .mz-abertura__lampada::after { background: transparent; }
+
+@media (forced-colors: active) {
+  .mz-enrolar__lamina { forced-color-adjust: none; background: Canvas; border-bottom: 1px solid CanvasText; }
+  .mz-enrolar__lamina::after,
+  .mz-porta__luz,
+  .mz-porta__rente,
+  .mz-abertura__luz,
+  .mz-enrolar__caixa::before,
+  .mz-enrolar__caixa::after { display: none; }
+  .mz-enrolar__caixa,
+  .mz-enrolar__barra,
+  .mz-enrolar__guia,
+  .mz-enrolar__marco,
+  .mz-porta__instrucao,
+  .mz-abertura__plaqueta,
+  .mz-porta__passo-n,
+  .mz-porta__lampada,
+  .mz-abertura__lampada { border: 1px solid CanvasText; }
+  .mz-porta > .mz-porta__cena > .mz-bancada__tampo { forced-color-adjust: none; background: CanvasText; height: 2px; box-shadow: none; }
+  .mz-porta__instrucao,
+  .mz-abertura__plaqueta { clip-path: none; }
+  .mz-porta__chapa,
+  .mz-abertura__chapa { filter: none; }
+  .mz-porta__passo:is([data-situacao='feito'], [data-situacao='agora']) .mz-porta__passo-n,
+  .mz-porta__lampada--ok,
+  .mz-abertura__lampada::after { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .mz-porta__cena .mz-mazy__pose { filter: none; }
+}

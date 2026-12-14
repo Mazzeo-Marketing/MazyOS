@@ -1,120 +1,195 @@
-/* O painel da barra lateral: uma coluna de 260 a 420 px. */
+/* O painel (barra lateral, 240 a 420 px). De cima pra baixo: o topo calado, o aparelho, a leitura
+   curta, o quadro de OS e, no pé, um móvel só: a bancada (o Mazy atrás do tampo), a frente dela com
+   a estação de abrir OS, e o gaveteiro embaixo. Uma protagonista por momento:
+   --rodando: o aparelho manda; a estação recolhe; o Mazy trabalha, menor e calado.
+   --livre: o aparelho descansa apagado; a estação de abrir OS e o Mazy mandam.
+   --pronto (a chamada) e --desfecho (o pronto que ficou, a pane, o parado): a cena da bancada
+   manda, com a tecla na frente dela; a estação recolhe até a pessoa clicar no poço.
+
+   <main class="mz-painel mz-painel--livre">
+     <header class="mz-topo">…</header> .mz-aparelho · [.mz-leitura--mini] · .mz-quadro · .mz-bancada · .mz-gaveteiro
+   </main>
+   Com uma gaveta aberta: .mz-topo · .mz-lugar.
+
+   O palco do Mazy tem altura fixa no painel (--mz-palco-base): ele muda de tamanho dentro do palco,
+   e nada embaixo pula quando ele troca de pose. */
 
 .mz-painel {
-  container-type: inline-size;
-  padding: var(--mz-4) 14px var(--mz-2);
-  min-height: 100vh;
+  container: painel / inline-size;
   display: flex;
   flex-direction: column;
+  min-height: 100vh;
+  padding: 0 16px 20px;
+  overflow-x: clip;
 }
 
-.mz-secoes {
-  margin-top: var(--mz-3);
-}
-
-.mz-secao-rodando {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--mz-tinta-texto);
-  font-weight: 600;
-}
-.mz-secao-rodando::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--mz-tinta);
-  animation: mz-respira 1.4s ease-in-out infinite;
-}
-
-.mz-rodape {
-  margin-top: auto;
-  padding: var(--mz-3) 0 var(--mz-1);
+/* ── o topo, calado ────────────────────────────────────────────── */
+.mz-topo {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--mz-2);
-  border-top: 1px solid var(--mz-linha-fina);
-  color: var(--mz-fg-calado);
-  font-size: var(--mz-t-1);
+  gap: 8px;
+  height: 44px;
+  margin-right: -6px;
 }
-.mz-secoes + .mz-rodape,
-.mz-agentes + .mz-rodape {
-  margin-top: var(--mz-6);
-}
-.mz-rodape-marca {
+.mz-letreiro {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-.mz-rodape-acoes {
-  display: inline-flex;
-  gap: 2px;
-}
-
-/* Memória */
-.mz-memoria {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 1px;
-}
-.mz-memoria-item {
-  display: flex;
-  align-items: center;
-  gap: var(--mz-2);
-  width: 100%;
-  min-height: 30px;
-  padding: 5px 8px;
-  border-radius: var(--mz-r-2);
-  text-align: left;
-  transition: background var(--mz-rapido) var(--mz-curva);
-}
-.mz-memoria-item:hover {
-  background: var(--mz-realce);
-}
-.mz-memoria-icone {
-  flex: none;
-  color: var(--mz-fg-calado);
-}
-.mz-memoria-rotulo {
-  flex: 1;
+  gap: 8px;
   min-width: 0;
+  font-family: var(--mz-fonte-impressa);
+  font-weight: 900;
+  font-size: 17px;
+  line-height: 1;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+  color: var(--mz-texto);
+}
+.mz-letreiro small {
+  font-family: var(--mz-fonte-texto);
+  font-weight: 500;
+  font-size: var(--mz-t-nota);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--mz-texto-2);
+  line-height: 1.3; /* o corte de reticência não come o acento (Ó) */
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12.5px;
 }
-.mz-memoria-estado {
-  flex: none;
-  font-size: var(--mz-t-1);
-  color: var(--mz-fg-calado);
+.mz-topo__acoes { display: flex; gap: 2px; }
+
+/* ── a pilha ───────────────────────────────────────────────────── */
+.mz-painel { --mz-fenda-w: calc(100% - 20px); }
+.mz-painel > .mz-aparelho { margin-top: 2px; }
+.mz-painel .mz-visor--com-fenda { padding-bottom: 11px; }
+.mz-painel > .mz-leitura--mini { margin-top: 0; }
+.mz-painel > .mz-quadro { margin: 14px -16px 0; }
+.mz-painel > .mz-quadro .mz-quadro__rolo { padding-inline: 16px; scroll-padding-inline: 16px; }
+.mz-painel > .mz-quadro .mz-quadro__mais { margin-right: 12px; }
+/* a 320 cabem três chaveiros inteiros antes do batente (ele é peça do trilho e ficou mais largo) */
+@container painel (min-width: 281px) {
+  .mz-painel > .mz-quadro .mz-quadro__rolo { gap: 8px; }
+  .mz-painel > .mz-quadro .mz-quadro__mais { margin-left: 3px; }
 }
-.mz-memoria-item[data-tipo='vazio'] .mz-memoria-estado {
-  color: var(--mz-atencao);
+.mz-painel > .mz-lugar { margin-top: 0; }
+
+/* o aparelho é a peça da frente: quem assenta embaixo dele (o quadro, a leitura que sai da fenda)
+   passa por trás da caixa, nunca por cima */
+.mz-painel > .mz-aparelho { position: relative; z-index: 3; }
+.mz-painel > :is(.mz-leitura, .mz-quadro, .mz-bancada, .mz-gaveteiro) { position: relative; z-index: 1; }
+.mz-painel > .mz-leitura { z-index: 2; }
+
+/* a leitura curta que sai: fica fora do fluxo (altura zero: a planta assenta na hora) e volta pra
+   dentro da fenda, por trás do aparelho, o espelho de quando nasceu. Ela passa por trás do quadro
+   que sobe (os chaveiros nunca ficam com texto translúcido por cima) */
+.mz-painel > .mz-painel__leitura-sai { position: relative; z-index: 0; height: 0; }
+.mz-painel__leitura-sai > .mz-leitura { position: absolute; inset: 0 0 auto; margin: 0 auto; animation: mz-leitura-volta var(--mz-d-leitura-sai) var(--mz-sai) both; }
+@keyframes mz-leitura-volta { to { opacity: 0; transform: translateY(-100%); } }
+
+/* o móvel: a bancada e o gaveteiro de ponta a ponta; o palco do Mazy fica na margem do texto */
+.mz-painel > .mz-bancada { margin: 8px -16px 0; }
+.mz-painel > .mz-bancada > .mz-bancada__palco { margin-inline: 16px; }
+.mz-painel > .mz-gaveteiro { margin: 0 -16px; }
+
+/* ── o palco de altura fixa e o Mazy dentro dele ─────────────────── */
+.mz-painel .mz-bancada {
+  --mz-palco-base: 156px;
+  --mz-palco-h: calc(var(--mz-palco-base) * 0.928);
+  --mz-mazy-w: var(--mz-palco-base);
+  --mz-mazy-x: 2px;
 }
-.mz-memoria-item[data-tipo='ausente'] .mz-memoria-rotulo {
-  color: var(--mz-fg-calado);
+/* trabalhando, ele é menor: o aparelho é quem manda */
+.mz-painel .mz-bancada--recuado { --mz-mazy-w: calc(var(--mz-palco-base) * 0.84); --mz-mazy-x: 6px; }
+/* e o palco encolhe com ele: o boné chega perto dos chaveiros, sem vão de chão entre o quadro e a
+   bancada (a planta assenta a diferença quando o momento troca: usePlantaQueAssenta) */
+.mz-painel .mz-bancada--recuado { --mz-palco-h: calc(var(--mz-mazy-w) * 0.84); }
+.mz-painel .mz-bancada--ops { --mz-mazy-w: calc(var(--mz-palco-base) * 0.94); }
+
+/* a fala de quem está trabalhando é calada: um convite, não uma manchete */
+.mz-painel .mz-bancada--recuado .mz-bancada__fala b { font-size: 16px; line-height: 1.2; color: var(--mz-texto-2); }
+.mz-painel .mz-bancada--recuado .mz-bancada__fala span { color: var(--mz-texto-3); }
+/* debruçado, os cotovelos ocupam o quadro inteiro: a fala não passa por baixo dele */
+.mz-painel .mz-bancada--recuado .mz-bancada__fala { max-width: calc(100% - var(--mz-mazy-w) - var(--mz-mazy-x) - 6px); }
+/* o pronto: o número da OS na cor do LED verde (o mesmo que o aparelho mostra) */
+.mz-painel .mz-bancada--pronto .mz-bancada__fala em { color: var(--mz-ok); }
+.mz-painel .mz-bancada--pane .mz-bancada__fala span { color: var(--mz-texto); }
+/* sem OS nenhuma ainda: a fala chama a primeira, um pouco maior */
+.mz-painel .mz-bancada--estreia .mz-bancada__fala b { font-size: 22px; letter-spacing: -0.02em; }
+
+/* ── a tecla da cena, na frente da bancada (pronto, pane, parado) ── */
+.mz-painel__chamada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-bottom: 18px;
+}
+.mz-painel__chamada > .mz-tecla { flex: 1 1 auto; max-width: 100%; }
+.mz-painel__chamada > .mz-tecla .mz-tecla__tampa { justify-content: center; }
+.mz-painel__chamada[data-tom='pane'] > .mz-tecla,
+.mz-painel__chamada[data-tom='parado'] > .mz-tecla { flex: 0 1 auto; }
+.mz-painel__dispensar { margin-left: auto; color: var(--mz-texto-2); }
+/* a tecla da chamada (e o Dispensar) nasce com a peça, depois que Abrir OS desceu e a planta assentou
+   (--mz-d-media): nunca por cima da plaqueta que ainda está descendo (só opacidade e 4 px) */
+.mz-chamada .mz-painel__chamada { animation: mz-painel-tecla-chega 260ms var(--mz-sai) var(--mz-d-media) both; }
+@keyframes mz-painel-tecla-chega { from { opacity: 0; transform: translateY(-4px); } }
+
+/* ── larguras ──────────────────────────────────────────────────────
+   Dois degraus: estreito (até 280 px: some o que não cabe) e largo (de 380 px). */
+@container painel (max-width: 280px) {
+  .mz-quem__modelo { display: none; }
+  .mz-abrir__pe .mz-tecla .mz-icone { display: none; }
+  .mz-visor__numero { font-size: 46px; }
+  .mz-visor__corpo { gap: 11px; }
+  .mz-visor__modelo { display: none; }
+  .mz-visor__relogio { font-size: 15px; }
+  .mz-visor__vidro { padding-inline: 11px; }
+  .mz-visor__repouso .mz-digitos { font-size: 26px; }
+  .mz-visor__repouso .mz-visor__resto { display: none; }
+  .mz-painel .mz-bancada { --mz-palco-base: 128px; }
+  .mz-bancada__fala span { display: none; }
+  .mz-bancada__fala b { font-size: 17px; }
+  .mz-painel .mz-bancada--estreia .mz-bancada__fala b { font-size: 18px; }
+  .mz-abrir__casa,
+  .mz-abrir__numero { font-size: 19px; }
+  .mz-abrir__plaqueta { padding-inline: 14px; gap: 8px; }
+  /* a chave do motor fica com a marca e a lâmpada (o nome segue no rótulo acessível) */
+  .mz-abrir__pe .mz-quem__nome { display: none; }
+  .mz-letreiro small { display: none; }
+  .mz-abrir__acionar--com-atalho .mz-tecla__tampa { padding-left: 10px; }
+  .mz-painel__chamada { gap: 6px 10px; }
+}
+@container painel (min-width: 380px) {
+  .mz-visor__numero { font-size: 64px; }
+  .mz-painel .mz-bancada { --mz-palco-base: 168px; }
 }
 
-.mz-medidor {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-variant-numeric: tabular-nums;
+/* ── alturas ───────────────────────────────────────────────────────
+   Painel baixo (barra lateral com terminal aberto embaixo, notebook de 768 px): a protagonista de
+   cada momento continua na primeira dobra. A 600 px a tecla Abrir OS fica acima da dobra: o Mazy e o
+   palco encolhem, a fala fica numa linha, o foco do negócio sai da estação (ele mora na planta da
+   casa) e o poço abre com duas linhas. */
+@media (max-height: 760px) {
+  .mz-painel .mz-bancada { --mz-palco-base: 124px; }
+  .mz-bancada__fala span { display: none; }
+  .mz-bancada__fala b { font-size: 17px; }
+  .mz-painel .mz-bancada--estreia .mz-bancada__fala b { font-size: 19px; }
+  .mz-painel .mz-leitura--mini .mz-leitura__linhas > li:nth-child(n + 3) { display: none; }
+  .mz-abrir__foco { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; margin-top: 10px; }
+  .mz-abrir__foco .mz-abrir__rotulo { display: none; }
+  .mz-abrir__pedido { margin-top: 12px; }
+  .mz-bancada__base { padding-top: 14px; padding-bottom: 14px; }
+  .mz-painel > .mz-quadro .mz-quadro__rolo { padding-bottom: 10px; }
 }
-.mz-medidor-barras {
-  display: inline-flex;
-  gap: 2px;
+@media (max-height: 660px) {
+  .mz-painel .mz-bancada { --mz-palco-base: 104px; }
+  .mz-abrir__foco { display: none; }
+  .mz-painel > .mz-bancada { margin-top: 8px; }
+  .mz-painel .mz-chaveiro:not([aria-current='true']) .mz-emblema { display: none; }
 }
-.mz-medidor-barras span {
-  width: 9px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--mz-realce-forte);
-}
-.mz-medidor-barras span[data-cheio] {
-  background: var(--mz-ok);
+@container painel (max-width: 280px) {
+  @media (max-height: 760px) {
+    .mz-painel .mz-bancada { --mz-palco-base: 112px; }
+  }
 }

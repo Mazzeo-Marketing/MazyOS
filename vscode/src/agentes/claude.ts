@@ -42,7 +42,7 @@ export const claude: Agente = {
   id: 'claude',
   nome: 'Claude Code',
   marca: 'Claude',
-  descricao: 'Usa a sua conta Claude (Pro, Max ou Team) ou uma chave da API da Anthropic.',
+  descricao: 'Usa a sua conta Claude (Pro, Max ou Team) ou uma chave da Anthropic.',
   executavel: 'claude',
   aceitaChave: true,
   variavelChave: 'ANTHROPIC_API_KEY',

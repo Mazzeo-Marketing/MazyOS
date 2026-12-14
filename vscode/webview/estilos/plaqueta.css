@@ -1,0 +1,205 @@
+/* A plaqueta da peça (dono: console). A chapa de identificação rebitada, como a de motor: a OS
+   estampada, a linha-resumo, o motor, os passos com as parcelas em caixas, o tempo, as peças, o
+   custo e a punção do mestre (os olhos do Mazy batidos em rebaixo) no canto de baixo.
+   Rebite só aqui, na plaqueta de Abrir OS, na do ajuste e na plaqueta de dados dos motores.
+
+   À noite a chapa é alumínio no escuro (um terço do alumínio sobre a chapa), com a gravação clara:
+   ela acompanha a resposta e não rouba o olho do aparelho, que é a peça mais luminosa da tela.
+   De dia, o alumínio escovado de verdade, com a gravação escura. */
+
+.mz-plaqueta {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.mz-plaqueta__chapa {
+  --mz-c: 5px;
+  position: relative;
+  padding: 14px 18px 12px;
+  color: var(--mz-plaqueta-tinta);
+  background:
+    var(--mz-escovado),
+    linear-gradient(180deg, var(--mz-luz-35) 0 1px, transparent 1px),
+    linear-gradient(172deg, color-mix(in srgb, var(--mz-plaqueta-face) 90%, var(--mz-aluminio-100)) 0, var(--mz-plaqueta-face) 46%, color-mix(in srgb, var(--mz-plaqueta-face) 90%, var(--mz-grafite-0)) 100%);
+  box-shadow:
+    inset 0 0 0 1px var(--mz-aluminio-borda),
+    inset 0 -1px 0 var(--mz-sombra-25),
+    0 1px 0 var(--mz-chapa-borda),
+    0 8px 14px -9px var(--mz-chapa-sombra);
+  clip-path: polygon(var(--mz-c) 0, calc(100% - var(--mz-c)) 0, 100% var(--mz-c), 100% calc(100% - var(--mz-c)), calc(100% - var(--mz-c)) 100%, var(--mz-c) 100%, 0 calc(100% - var(--mz-c)), 0 var(--mz-c));
+  font-family: var(--mz-fonte-texto);
+  font-size: var(--mz-t-nota);
+  line-height: 1.4;
+}
+/* os rebites: cabeça redonda de alumínio, um em cada canto */
+.mz-rebite {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, var(--mz-aluminio-100) 0 0.8px, color-mix(in srgb, var(--mz-aluminio) 70%, var(--mz-aluminio-100)) 1.6px, color-mix(in srgb, var(--mz-aluminio) 64%, var(--mz-grafite-0)) 3.5px);
+  box-shadow: 0 0.5px 0 var(--mz-sombra-35), inset 0 0 0 0.5px var(--mz-sombra-25);
+}
+.mz-rebite--1 { left: 6px; top: 6px; }
+.mz-rebite--2 { right: 6px; top: 6px; }
+.mz-rebite--3 { right: 6px; bottom: 6px; }
+.mz-rebite--4 { left: 6px; bottom: 6px; }
+
+/* ── a cabeça: OS estampada, a linha-resumo, a hora ── */
+.mz-plaqueta__cabeca {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'os quando' 'resumo resumo';
+  align-items: end;
+  column-gap: 12px;
+  row-gap: 4px;
+  padding: 0 2px 10px;
+  border-bottom: 1px solid var(--mz-plaqueta-fio);
+}
+.mz-plaqueta__os {
+  grid-area: os;
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  margin: 0;
+  font-family: var(--mz-fonte-impressa);
+  font-weight: 900;
+  font-size: 32px;
+  line-height: 1;
+  padding-top: 4px;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--mz-plaqueta-tinta);
+  /* estampado: a luz pega a borda de baixo do sulco */
+  text-shadow: 0 1px 0 var(--mz-plaqueta-relevo);
+}
+.mz-plaqueta__os small { font-size: 0.48em; letter-spacing: 0.1em; color: var(--mz-plaqueta-tinta-2); }
+.mz-plaqueta__quando {
+  grid-area: quando;
+  margin: 0 0 3px;
+  font-family: var(--mz-fonte-maquina);
+  font-size: var(--mz-t-micro);
+  color: var(--mz-plaqueta-tinta-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.mz-plaqueta__resumo {
+  grid-area: resumo;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 650;
+  font-size: 16px;
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+  color: var(--mz-plaqueta-tinta);
+  text-wrap: balance;
+}
+/* a lâmpada do estado: um LED pequeno engastado na chapa */
+.mz-plaqueta__lampada {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mz-aluminio-tinta-2);
+  box-shadow: inset 0 1px 1px var(--mz-sombra-50), 0 0 0 1.5px color-mix(in srgb, var(--mz-plaqueta-tinta) 30%, transparent);
+}
+.mz-plaqueta__lampada[data-luz='pronto'] { background: var(--mz-led-verde); }
+.mz-plaqueta__lampada[data-luz='pane'] { background: var(--mz-led-vermelho); }
+.mz-plaqueta__lampada[data-luz='bancada'] { background: var(--mz-led-laranja); }
+
+/* ── os campos gravados ── */
+.mz-plaqueta__campos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin: 10px 0 0;
+  padding: 0 2px;
+}
+.mz-plaqueta__campo { min-width: 0; }
+.mz-plaqueta__campo--largo { grid-column: 1 / -1; display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: baseline; }
+.mz-plaqueta__campo dt {
+  font-weight: 700;
+  font-size: 10.5px;
+  line-height: 16px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mz-plaqueta-tinta-2);
+}
+.mz-plaqueta__campo dd { margin: 0; min-width: 0; }
+.mz-plaqueta__campo b { font-weight: 650; font-variant-numeric: tabular-nums; color: var(--mz-plaqueta-tinta); }
+.mz-plaqueta__campo--largo b { font-size: var(--mz-t-texto); }
+.mz-plaqueta__campo:not(.mz-plaqueta__campo--largo) b { display: block; font-size: 16px; line-height: 1.2; text-wrap: balance; }
+.mz-plaqueta__campo:not(.mz-plaqueta__campo--largo) b:not(:only-child) { font-size: 16px; }
+
+/* as parcelas: caixinhas gravadas, o número grande e o que ele conta */
+.mz-plaqueta__parcelas { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.mz-plaqueta__parcela {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 3px 7px 3px 6px;
+  font-size: var(--mz-t-mini);
+  color: var(--mz-plaqueta-tinta-2);
+  box-shadow: inset 0 0 0 1px var(--mz-plaqueta-fio), inset 0 1px 0 var(--mz-sombra-08);
+}
+.mz-plaqueta__parcela b { font-size: var(--mz-t-texto); font-weight: 700; color: var(--mz-plaqueta-tinta); }
+
+/* ── o pé: ver a leitura e a punção do mestre ── */
+.mz-plaqueta__pe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+  margin-top: 12px;
+  padding: 8px 2px 0;
+  border-top: 1px solid var(--mz-plaqueta-fio);
+}
+.mz-plaqueta__abrir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  margin: -4px 0 -4px -4px;
+  padding: 0 4px;
+  font-family: var(--mz-fonte-texto);
+  font-size: var(--mz-t-nota);
+  font-weight: 650;
+  color: var(--mz-plaqueta-tinta);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.mz-plaqueta__abrir:hover { text-decoration-thickness: 2px; }
+.mz-plaqueta__abrir:focus-visible { outline: 2px solid var(--mz-plaqueta-foco); outline-offset: 1px; }
+.mz-plaqueta__abrir .mz-icone { width: 14px; height: 14px; }
+/* a punção: batida em rebaixo (sombra em cima, luz embaixo), sem tinta */
+.mz-plaqueta__puncao {
+  flex: none;
+  width: 22px;
+  height: 11px;
+  margin-left: auto;
+  margin-right: 10px;
+  fill: color-mix(in srgb, var(--mz-plaqueta-face) 72%, var(--mz-grafite-0));
+  filter: drop-shadow(0 1px 0 var(--mz-luz-40));
+}
+.mz-plaqueta--aberto .mz-plaqueta__chapa { clip-path: none; }
+
+/* ── alto contraste: a chapa vira o fundo do tema com a borda; sem rebite e sem relevo ── */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-plaqueta__chapa { background: var(--mz-hc-fundo); box-shadow: inset 0 0 0 1px var(--mz-hc-borda); clip-path: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-rebite { display: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-plaqueta__os { text-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-plaqueta__puncao { fill: var(--mz-hc-texto); filter: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-plaqueta__lampada { box-shadow: 0 0 0 1px var(--mz-hc-texto); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-plaqueta__lampada[data-luz='parada'] { background: var(--mz-hc-fundo); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-plaqueta__abrir:focus-visible { outline-color: var(--mz-foco); }
+@media (forced-colors: active) {
+  .mz-plaqueta__chapa { border: 1px solid CanvasText; clip-path: none; }
+  .mz-rebite { display: none; }
+  .mz-plaqueta__puncao { fill: CanvasText; filter: none; }
+  .mz-plaqueta__lampada { forced-color-adjust: none; border: 1px solid CanvasText; background: Canvas; }
+  .mz-plaqueta__lampada:not([data-luz='parada']) { background: Highlight; }
+}

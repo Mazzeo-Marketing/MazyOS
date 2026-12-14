@@ -1,181 +1,1258 @@
-/* Tokens do MazyOS.
-   Superfícies e texto vêm do tema do editor (--vscode-*). A marca entra por cima:
-   a brasa (terracota), a tinta de cada agente, a serifada de display e o movimento. */
+/* A Oficina: tokens. Uma garagem de preparação de madrugada.
+   Três matérias e uma luz:
+   - o APARELHO (o scanner de bancada): a única coisa que acende. Vidro escuro, LED, carcaça com
+     para-choque de borracha. Escuro por dentro nos dois temas.
+   - o AÇO PINTADO (armário, bancada, gaveteiro, módulo de leitura, motores): chapa dobrada,
+     pintura epóxi fosca, parafuso aparente. É a parede e a mobília.
+   - o ALUMÍNIO (plaqueta da OS, chaveiro do claveiro, plaqueta da peça): chapa clara gravada.
+     É o que tem número e identifica. Nunca papel.
+   - a LUZ: uma luminária de trabalho, de cima e da esquerda. Fio de luz em cima do que sobe,
+     lábio escuro embaixo, e o calor (laranja) só no que está sendo trabalhado.
+   Três blocos, sempre os três: a oficina à noite (:root e body.vscode-dark, o padrão), a oficina
+   de dia (body.vscode-light) e o alto contraste (no fim deste arquivo; as cores do tema e as
+   regras de contorno moram em contraste.css). Nenhum outro .css tem literal de cor: cor nova
+   nasce aqui, com os três valores. */
 
-@font-face {
-  font-family: 'Instrument Serif';
-  src: url('../fontes/instrument-serif.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
+:root,
+body.vscode-dark,
+.mz-tema-escuro {
+  /* ── a marca (fixo) ───────────────────────────────────────── */
+  --mz-laranja: #f26122;   /* calor: metal em brasa, LED, o que está sendo trabalhado */
+  --mz-creme: #f4eee4;     /* tinta e luz: giz, gravação, serigrafia */
+  --mz-tinta: #170a03;
+  --mz-amarelo: #ffe01b;   /* a faixa de segurança do chão, em dose mínima */
+  --mz-verde: #22c55e;     /* pronto */
+  --mz-vermelho: #ff3b30;  /* pane */
+
+  /* ── o chão: concreto queimado à noite ────────────────────── */
+  --mz-chao: #121110;
+  --mz-chao-2: #1b1a18;
+  --mz-chao-3: #262421;
+  --mz-fio: rgba(236, 230, 220, 0.09);
+  --mz-fio-forte: rgba(236, 230, 220, 0.18);
+  --mz-texto: #ece6dc;
+  --mz-texto-2: #b3ab9f;
+  --mz-texto-3: #8f877b;
+  /* a luminária: um cone morno de cima e da esquerda; o resto da garagem fica no escuro */
+  --mz-lampada: radial-gradient(120% 70% at 12% -8%, rgba(255, 214, 170, 0.075), transparent 60%);
+
+  /* ── aço pintado: armário, bancada, gaveta, módulo ───────── */
+  --mz-chapa: #1e1d1b;
+  --mz-chapa-alta: #282624;
+  --mz-chapa-baixa: #171614;
+  --mz-chapa-luz: rgba(255, 240, 222, 0.11);   /* a dobra de cima pega a luz */
+  --mz-chapa-labio: rgba(0, 0, 0, 0.6);        /* a dobra de baixo */
+  --mz-chapa-borda: #0b0a09;
+  --mz-chapa-sombra: rgba(0, 0, 0, 0.55);
+  --mz-chapa-gravado: #9a9184;                  /* serigrafia na chapa: rótulo de gaveta */
+  /* o poço: o rebaixo usinado onde o campo mora */
+  --mz-poco: #0c0b0a;
+  --mz-poco-sombra: rgba(0, 0, 0, 0.9);
+  /* a espuma da gaveta (onde cada ferramenta tem a sua silhueta recortada) */
+  --mz-espuma: #0f0f0e;
+  --mz-espuma-recorte: #070707;
+  /* parafuso allen: cabeça de aço com o sextavado */
+
+  /* ── alumínio: plaqueta, chaveiro, plaqueta da peça ───────── */
+  --mz-aluminio: #cdc9c1;           /* alumínio escovado, o da vez */
+  --mz-aluminio-velho: #9f9b94;     /* alumínio que já passou pela mão: mais escuro, recua */
+  --mz-aluminio-borda: transparent;
+  --mz-aluminio-tinta: #191714;     /* gravação: fundo do sulco */
+  --mz-aluminio-tinta-2: #3d3a35;
+  --mz-aluminio-tinta-3: #57534c;
+  --mz-aluminio-fio: rgba(25, 23, 20, 0.22);
+  --mz-aluminio-risco: rgba(25, 23, 20, 0.14);
+  --mz-aluminio-espessura: #6f6b65;
+  --mz-aluminio-contorno: transparent;
+  --mz-escovado: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px);
+  --mz-furo: var(--mz-chao);
+  --mz-furo-aro: rgba(25, 23, 20, 0.4);
+  --mz-tinta-numero: #9c3208;    /* o número estampado e pintado de laranja queimado */
+  --mz-tinta-verde: #0f5f2a;
+  --mz-tinta-vermelha: #98200f;
+  --mz-tinta-cinza: #55514b;
+
+  /* ── a leitura: o módulo de registro preso embaixo do scanner ── */
+  --mz-leitura-face: #2a2826;   /* a face do módulo: aço anodizado grafite, um degrau acima do chão (1,28:1) */
+  --mz-leitura-sulco: #0a0a09;   /* o trilho do cursor */
+  --mz-leitura-tinta: #e7e0d5;   /* o texto frio */
+  --mz-leitura-tinta-2: #bab2a6;   /* hora e arquivo: AA também sobre a faixa em brasa (4,9:1 no pior risco) */
+  --mz-quente: #ff7a2e;          /* a linha em brasa: o passo que está sendo trabalhado */
+
+  /* ── o scanner: aparelho, escuro por dentro nos dois temas ── */
+  /* a carcaça fica um degrau acima do chão (nunca no valor dele) e a aresta de cima acende:
+     reduzida a 50 %, a silhueta do aparelho continua inteira; o vidro é o preto mais fundo */
+  --mz-visor-caixa: #35322e;
+  --mz-visor-caixa-topo: #7a746b;   /* a aresta de cima, onde a luminária bate */
+  --mz-visor-caixa-baixo: #24221f;
+  --mz-visor-caixa-luz: rgba(255, 240, 225, 0.34);
+  --mz-visor-caixa-quina: rgba(255, 240, 225, 0.1);  /* a quina da esquerda pega um pouco da luz */
+  --mz-visor-borracha: #1f1d1b;  /* o para-choque dos cantos: borracha, abaixo da pintura, acima do chão */
+  --mz-visor-aro: #040403;
+  --mz-visor-sombra: rgba(0, 0, 0, 0.62);
+  --mz-visor-vidro: #0a0908;
+  --mz-visor-vidro-alto: #12100e;
+  --mz-visor-trama: rgba(255, 240, 225, 0.045);
+  --mz-visor-reflexo: rgba(255, 245, 235, 0.03);
+  --mz-visor-fio: rgba(239, 230, 216, 0.12);
+  --mz-visor-texto: #efe6d8;
+  --mz-visor-texto-2: #a49a8e;
+  --mz-fenda: #050404;
+
+  --mz-led-laranja: #ff6a1f;
+  --mz-led-verde: #3ee07f;
+  --mz-led-vermelho: #ff4a3d;
+  --mz-led-cinza: #b3aaa0;
+  --mz-led-forca-apagado: 9%;
+  --mz-led-halo: 2px;
+
+  /* ── aço cru (trilho, gancho, batente, porta de enrolar) ──── */
+  --mz-aco-luz: #a39d95;
+  --mz-aco: #66615a;
+  --mz-aco-sombra: #34312d;
+  --mz-nicho: #0e0d0c;
+  --mz-nicho-labio: rgba(255, 240, 225, 0.08);
+
+  /* ── o tampo de aço da bancada (dono: painel; o pé do console usa os mesmos) ──
+     Uma bancada só, de chapa dobrada: a quina de cima pega a luz (3 a 4 px), a frente pintada fica
+     um degrau acima do chão e da chapa do armário, e a sombra do tampo cai embaixo. Desenho em
+     bancada.css (.mz-bancada__tampo); o console desenha o pé com quina, frente e sombra. */
+  --mz-bancada: #24221f;
+  --mz-bancada-alta: #2d2b28;
+  --mz-bancada-quina: #b1a99c;
+  --mz-bancada-borda: #0b0a09;
+  --mz-bancada-frente: #34312c;
+  --mz-sombra-contato: rgba(0, 0, 0, 0.66);
+  --mz-tampo-sombra: rgba(0, 0, 0, 0.74);
+  --mz-tampo-veio: none;                             /* à noite o aço é pintado: sem veio */
+
+  /* a faixa de segurança: só na soleira da porta e na beira de quem corta o serviço */
+
+  /* ── teclas ───────────────────────────────────────────────── */
+  --mz-acao: #f26122;
+  --mz-acao-alto: #f7743a;
+  --mz-acao-saia: #9c3a0c;
+  --mz-acao-texto: #170a03;
+  --mz-tecla: #2a2826;
+  --mz-tecla-alto: #33312e;
+  --mz-tecla-saia: #0a0909;
+  --mz-tecla-texto: #ece6dc;
+  --mz-tecla-anel: transparent;
+  --mz-tecla-luz: rgba(255, 240, 225, 0.12);
+  --mz-tecla-poco: rgba(0, 0, 0, 0.45);
+  --mz-tecla-poco-sombra: rgba(0, 0, 0, 0.6);
+
+  /* ── estado (tinta, não luz) ──────────────────────────────── */
+  --mz-ok: #4ccf7f;
+  --mz-erro: #ff7a6e;
+  --mz-neutro: #a39a8e;
+  --mz-laranja-texto: #f47a3e;
+  --mz-foco: #ffb27f;
+  --mz-foco-aluminio: #8f2d06;
+  --mz-foco-acao: #170a03;
+  --mz-foco-creme: var(--mz-creme);  /* o anel de dentro do foco duplo da tecla de cor (o de fora é --mz-foco-acao) */
+  --mz-selecao: rgba(242, 97, 34, 0.38);
+
+  --mz-ruido: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='r'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .6 0 0 0 0 .56 0 0 0 0 .5 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23r)'/%3E%3C/svg%3E");
+
+  /* ── tipo ─────────────────────────────────────────────────── */
+  --mz-fonte-texto: 'Bricolage Grotesque', system-ui, sans-serif;
+  --mz-fonte-impressa: 'Big Shoulders', 'Bricolage Grotesque', sans-serif;   /* estêncil, plaqueta, número de série */
+  --mz-fonte-maquina: var(--vscode-editor-font-family, ui-monospace, Menlo, monospace);
+
+  --mz-t-micro: 10.5px;
+  --mz-t-mini: 11.5px;
+  --mz-t-nota: 12.5px;
+  --mz-t-texto: 14px;
+  --mz-t-leitura: 16px;
+  --mz-t-passo: 17px;
+  --mz-t-fala: 20px;
+  --mz-t-titulo: 26px;
+  --mz-t-passo-g: 28px;
+
+  /* ── medida ───────────────────────────────────────────────── */
+  --mz-e2: 8px;
+  --mz-e3: 12px;
+  --mz-e4: 16px;
+  --mz-e5: 24px;
+  --mz-chanfro: 6px;
+  --mz-chanfro-g: 10px;
+  --mz-entrelinha: 24px;
+  --mz-leitura-largura: 440px;   /* largura do módulo de leitura no console */
+  --mz-aparelho-rodape: 25px;   /* o rodapé da carcaça do aparelho: os contadores de passo e de peças (algarismo de 12,5 px) */
+  --mz-aparelho-rodape-g: 31px; /* o mesmo rodapé no console, onde o algarismo do tambor tem 15 px */
+
+  /* ── tempo ────────────────────────────────────────────────── */
+  --mz-sai: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --mz-entra: cubic-bezier(0.5, 0, 0.9, 0.4);
+  --mz-mola: cubic-bezier(0.34, 1.4, 0.5, 1);
+  --mz-d-tecla: 90ms;
+  --mz-d-curta: 160ms;
+  --mz-d-media: 360ms;
+
+  /* ── literais levados pra cá (gerado por tokenizar.py; renomeie à vontade, um por um) ──
+     papel: sem prefixo = superfície, sombra ou luz; tinta- = texto; borda- = contorno.
+     família: grafite/aço/alumínio (neutros por luz), brasa, pane, pronto, sombra, luz, fuligem. */
+  --mz-borda-brasa-59: #ff7a2e;
+  --mz-aco-13: #26201c;
+  --mz-aco-14: #2a231d;
+  --mz-aco-15: #2a2521;
+  --mz-aco-18: #352c25;
+  --mz-aco-21: #3a342f;
+  --mz-aco-25: #463f39;
+  --mz-aco-26: #4a423b;
+  --mz-aco-31: #575049;
+  --mz-aco-32: #5a5149;
+  --mz-aco-33: #5d544c;
+  --mz-aco-39: #6e645b;
+  --mz-aco-40: #6f675d;
+  --mz-aco-45: #7d736a;
+  --mz-aluminio-100: #fff;
+  --mz-aluminio-52: #8e867b;
+  --mz-aluminio-60: #a39b90;
+  --mz-aluminio-65: #aea69b;
+  --mz-aluminio-67: #b6aea2;
+  --mz-aluminio-68: #b9afa4;
+  --mz-aluminio-69: #bab2a7;
+  --mz-aluminio-75: #c8c1b7;
+  --mz-aluminio-76: #c9c5bd;
+  --mz-aluminio-81: #d6d0c7;
+  --mz-aluminio-82: #d8d2c9;
+  --mz-aluminio-84: #dcd6ce;
+  --mz-aluminio-86: #e2ded6;
+  --mz-aluminio-88: #e6e1da;
+  --mz-aluminio-93: #f1ede7;
+  --mz-aluminio-95: #f5f2ee;
+  --mz-brasa-29: #5c4a36;
+  --mz-brasa-35: #a8380a;
+  --mz-brasa-85: #ffd2b0;
+  --mz-grafite-0: #000;
+  --mz-grafite-11: #1a1c1d;
+  --mz-grafite-2: #060504;
+  --mz-grafite-4: #0b0908;
+  --mz-grafite-6: #110e0c;
+  --mz-grafite-9: #1c1714;
+  --mz-luz-04: rgba(255, 255, 255, 0.04);
+  --mz-luz-07: rgba(255, 255, 255, 0.07);
+  --mz-luz-25: rgba(255, 255, 255, 0.25);
+  --mz-luz-35: rgba(255, 255, 255, 0.35);
+  --mz-luz-40: rgba(255, 255, 255, 0.4);
+  --mz-luz-45: rgba(255, 255, 255, 0.45);
+  --mz-luz-55: rgba(255, 255, 255, 0.55);
+  --mz-luz-60: rgba(255, 255, 255, 0.6);
+  --mz-luz-85: rgba(255, 255, 255, 0.85);
+  --mz-luz-95: rgba(255, 255, 255, 0.95);
+  --mz-luz-quente-08: rgba(255, 238, 220, 0.08);
+  --mz-luz-quente-13: rgba(255, 240, 225, 0.13);
+  --mz-luz-quente-17: rgba(255, 238, 220, 0.17);
+  --mz-luz-quente-22: rgba(255, 240, 225, 0.22);
+  --mz-luz-quente-45: rgba(255, 200, 160, 0.45);
+  --mz-luz-quente-55: rgba(255, 205, 195, 0.55);
+  --mz-luz-quente-70: rgba(255, 214, 190, 0.7);
+  --mz-pane-28: #7e1a12;
+  --mz-pane-41: #b52b1c;
+  --mz-pane-45: #c4301f;
+  --mz-pane-50: #d6342a;
+  --mz-pane-56: #e5473b;
+  --mz-sombra-08: rgba(30, 20, 12, 0.08);
+  --mz-sombra-18: rgba(0, 0, 0, 0.18);
+  --mz-sombra-20: rgba(0, 0, 0, 0.2);
+  --mz-sombra-25: rgba(0, 0, 0, 0.25);
+  --mz-sombra-30: rgba(0, 0, 0, 0.3);
+  --mz-sombra-35: rgba(0, 0, 0, 0.35);
+  --mz-sombra-40: rgba(0, 0, 0, 0.4);
+  --mz-sombra-45: rgba(0, 0, 0, 0.45);
+  --mz-sombra-50: rgba(0, 0, 0, 0.5);
+  --mz-sombra-55: rgba(0, 0, 0, 0.55);
+  --mz-sombra-60: rgba(0, 0, 0, 0.6);
+  --mz-sombra-70: rgba(0, 0, 0, 0.7);
+  --mz-sombra-85: rgba(0, 0, 0, 0.85);
+  --mz-sombra-90: rgba(0, 0, 0, 0.9);
+  --mz-mascara: #000;
+  --mz-tinta-aluminio-66: #b3ab9f;
+  --mz-tinta-aluminio-82: #d9d3c8;
+  --mz-tinta-aluminio-89: #e9e6df;
+  --mz-tinta-brasa-59: #ff7a2e;
+  --mz-tinta-brasa-97: #fff3ee;
+  --mz-tinta-grafite-10: #1d1b18;
+  --mz-tinta-pane-26: #7d1408;
+
+  /* a luz do Mazy: o radial difuso preso no tampo, atrás dele */
+  --mz-luz-do-mazy: rgba(255, 196, 140, 0.085);
+  /* reservas do alto contraste: só valem quando o tema do editor não manda a cor (contraste.css) */
+  --mz-reserva-hc-fundo: #000;
+  --mz-reserva-hc-texto: #fff;
+  --mz-reserva-hc-borda: #6fc3df;
+  --mz-reserva-hc-ativa: #f38518;
+  --mz-reserva-hc-verde: #73c991;
+  --mz-reserva-hc-vermelho: #f48771;
+  --mz-reserva-hcc-fundo: #fff;
+  --mz-reserva-hcc-texto: #292929;
+  --mz-reserva-hcc-borda: #0f4a85;
+  --mz-reserva-hcc-ativa: #006bbd;
+  --mz-reserva-hcc-laranja: #895503;
+  --mz-reserva-hcc-verde: #007100;
+  --mz-reserva-hcc-vermelho: #b5200d;
+
+  /* ══ o sistema da oficina (dono: aparelho) ═══════════════════════════════════════════════
+     Sete matérias e o que cada uma faz. O nome diz a matéria; o valor muda com a hora do dia.
+     aço (chapa pintada, régua, batente) · alumínio (chaveiro, plaqueta, carcaça de dia)
+     grafite (carcaça à noite) · borracha (para-choque) · vidro (o do aparelho, preto nos dois
+     temas) · brasa (o calor do que está na bancada) · tinta (o texto gravado, sempre escuro
+     sobre metal claro). */
+
+  /* ── o aparelho de LED: a carcaça ── */
+  --mz-visor-materia: var(--mz-ruido);               /* a pele da carcaça: pintura epóxi com grão */
+  --mz-visor-gravado: #9a9184;                       /* a serigrafia (LEITOR DE OS, PASSO, PEÇAS): 5,1:1 */
+  --mz-visor-sulco: rgba(0, 0, 0, 0.55);             /* a junta entre o vidro e o rodapé */
+  --mz-visor-sulco-luz: rgba(255, 240, 225, 0.07);
+  --mz-visor-borracha-luz: #5c574f;                  /* o para-choque pega luz na dobra de cima */
+  --mz-visor-reflexo-topo: rgba(255, 246, 236, 0.055); /* a luminária batendo no vidro, de cima */
+  /* a brasa sob o vidro: o calor parado na aba de baixo enquanto a OS está na bancada.
+     À noite ela vaza do vidro pra aba de grafite; de dia ela vive só dentro do vidro (o alumínio
+     claro lavava a cor e virava mancha rosa): a força de cada lugar é um número, 0 a 1 */
+  --mz-brasa-sob: rgba(255, 106, 31, 0.34);
+  --mz-brasa-sob-borda: rgba(255, 106, 31, 0);
+  --mz-brasa-aba: 1;
+  --mz-brasa-vidro: 0.6;
+  /* os contadores mecânicos do rodapé: tambor preto, algarismo pintado */
+  --mz-tambor: #1d1b19;
+  --mz-tambor-curva: rgba(0, 0, 0, 0.75);            /* a curvatura do tambor escurece em cima e embaixo */
+  --mz-tambor-brilho: rgba(255, 245, 235, 0.07);
+  --mz-tambor-aro: #070606;
+  --mz-tambor-tinta: #f4eee4;                        /* 15:1 */
+  --mz-tambor-tinta-apagada: #8a8378;                /* os traços de um contador sem número */
+  --mz-parafuso-aparelho: radial-gradient(circle at 42% 38%, #bdb6ab 0 0.8px, #6b665f 1.8px, #2b2926 2.9px, transparent 3.3px);
+
+  /* ── o quadro de OS: o chaveiro ── */
+  --mz-chaveiro-aluminio: #b3afa6;                   /* alumínio cru: o de antes */
+  --mz-chaveiro-anodizado: #d8622a;                  /* anodizado laranja: o da vez */
+  --mz-chaveiro-anodizado-alto: #e47038;
+  --mz-chaveiro-tinta: #191714;                      /* 8,3:1 no cru */
+  --mz-chaveiro-tinta-2: #3d3a35;                    /* 5,1:1 no cru */
+  --mz-chaveiro-tinta-vez: #1c0b02;                  /* 5,2:1 no anodizado: o da vez é sempre tinta escura */
+  --mz-chaveiro-tinta-vez-2: #2b1206;                /* 4,8:1 */
+  --mz-chaveiro-tinta-pane: #6e1006;                 /* 5,1:1 no cru */
+  --mz-chaveiro-borda: transparent;
+  --mz-chaveiro-luz: rgba(255, 255, 255, 0.32);      /* o fio de luz da borda de cima */
+  --mz-chaveiro-sombra: rgba(0, 0, 0, 0.42);
+  --mz-chaveiro-queda: none;                         /* a sombra que o chaveiro joga no piso (de dia) */
+  --mz-esmalte-bancada: #7a2604;                     /* o filete do pé: esmalte cozido, não luz */
+  --mz-esmalte-pronto: #1d8a46;
+  --mz-esmalte-pane: #c4301f;
+  --mz-esmalte-parado: #5d5952;
+  --mz-batente: #2c2926;                             /* o fim da régua: aço escuro, número claro */
+  --mz-batente-tinta: #ece6dc;                       /* 12:1 */
+
+  /* ── a lâmpada de estado: cúpula colorida num aro de metal ── */
+  --mz-lampada-aro: #57524b;
+  --mz-lampada-apagada: #3a3632;
+  --mz-lampada-brilho: rgba(255, 255, 255, 0.55);
+
+  /* ── a plaqueta rebitada e o rebite ── */
+  --mz-rebite: radial-gradient(circle at 38% 34%, #f4f1ec 0 0.7px, #a49e95 1.7px, #57524b 2.7px, rgba(0, 0, 0, 0.35) 3.2px, transparent 3.6px);
+
+  /* ── o poço usinado: o campo rebaixado no metal, onde se escreve ── */
+  --mz-poco-borda: #050404;
+  --mz-poco-labio: rgba(255, 240, 225, 0.12);        /* a aresta de baixo do rebaixo pega a luz */
+  --mz-poco-tinta: #ece6dc;
+  --mz-poco-tinta-2: #a39b8f;                        /* o placeholder: 6,9:1 */
+
+  /* ── a tecla travada: afundada, sem cor de ação, só o LED aceso ── */
+  --mz-tecla-travada: #1b1a18;
+  --mz-tecla-travada-texto: #b3ab9f;                 /* 7,7:1 */
+
+  /* ── o tempo (um lugar só: o CSS usa var(); o TypeScript lê com tempo() de Pecas.tsx) ── */
+  --mz-d-digito: 40ms;          /* cada dígito do aparelho acende 40 ms depois do anterior */
+  --mz-d-pisca: 1100ms;         /* o pisca de toda luz que diz "trabalhando", em fase */
+  --mz-d-esfria: 1200ms;        /* a brasa que apaga, a célula do rastro que esfria */
+  --mz-d-chega: 620ms;          /* o chaveiro novo pendura no gancho */
+  --mz-d-sai: 160ms;            /* o que sai de cena (aviso, chaveiro escondido) */
+  --mz-d-chamada: 2400ms;       /* a chamada inteira, do laranja ao verde e o respiro */
+  --mz-d-chamada-verde: 1150ms; /* quando, dentro da chamada, o verde acende */
+  --mz-d-troca: 830ms;          /* a troca de pose do Mazy (abaixa e volta) */
+  --mz-d-troca-chamada: 1700ms; /* a troca na chamada: abaixa aos 850 ms, volta com o verde */
+  --mz-d-troca-sai: 240ms;      /* a pose que sai abaixa atrás do tampo (Bancada.tsx e bancada.css) */
+  --mz-d-troca-atraso: 850ms;   /* na chamada, ele só abaixa aos 0,85 s (Bancada.tsx e bancada.css) */
+  --mz-d-gaveta: 300ms;         /* puxar a gaveta, e empurrar de volta (Gaveteiro.tsx e gaveteiro.css) */
+  --mz-d-sobe: 380ms;           /* o serviço mandado sobe pra dentro da máquina (AbrirOS.tsx e abrir.css) */
+  --mz-d-leitura-sai: 240ms;    /* a leitura curta volta pra fenda quando a OS sai do aparelho (Painel.tsx) */
+
+  color-scheme: dark;
+
+  /* ── as matérias das superfícies (vieram de cada arquivo; renomeie à vontade, nos três blocos) ── */
+  --mz-poco-fundo: var(--mz-poco);
+  --mz-poco-aro: var(--mz-chapa-borda);
+  --mz-gravado: var(--mz-chapa-gravado);
+  --mz-folha-face: color-mix(in srgb, var(--mz-chapa-alta) 88%, var(--mz-texto));
+  --mz-folha-risco: color-mix(in srgb, var(--mz-texto) 26%, transparent);
+  --mz-folha-traco: color-mix(in srgb, var(--mz-texto) 40%, transparent);
+  /* o gaveteiro de ferramentas, à noite: aço pintado um degrau acima do chão, a aresta de cima
+     acesa, a fresta entre as gavetas no preto mais fundo; a espuma de duas camadas */
+  --mz-fer-carcaca: #1a1917;
+  --mz-fer-vao: #070605;
+  --mz-fer-frente: #292725;
+  --mz-fer-frente-alta: #353230;
+  --mz-fer-luz: rgba(255, 240, 222, 0.2);
+  --mz-fer-labio: rgba(0, 0, 0, 0.62);
+  --mz-fer-sombra: rgba(0, 0, 0, 0.6);
+  --mz-fer-gravado: #a39a8d;
+  --mz-fer-porta: #0d0c0b;
+  --mz-fer-texto: var(--mz-texto);
+  --mz-fer-texto-2: var(--mz-texto-2);
+  --mz-fer-barra-luz: #c9c3ba;
+  --mz-fer-barra: #77716a;
+  --mz-fer-barra-sombra: #35322e;
+  --mz-fer-etiqueta: var(--mz-aluminio-86);
+  --mz-fer-etiqueta-baixa: var(--mz-aluminio-76);
+  --mz-fer-etiqueta-tinta: var(--mz-tinta-grafite-10);
+  --mz-fer-espuma: #161514;
+  --mz-fer-tinta: var(--mz-tinta-aluminio-89);
+  --mz-fer-tinta-2: var(--mz-tinta-aluminio-66);
+  --mz-fer-ferramenta: var(--mz-tinta-aluminio-82);
+  --mz-fer-brasa: var(--mz-tinta-brasa-59);
+  --mz-fer-foco: var(--mz-borda-brasa-59);
+  --mz-fer-sombra-funda: var(--mz-sombra-90);
+  --mz-fer-sombra-media: var(--mz-sombra-70);
+  /* o bolso: o fundo é a espuma de baixo (cinza), a parede de baixo e da direita pega luz */
+  --mz-recorte-fundo: #433e39;
+  --mz-recorte-aro: #625c55;
+  --mz-recorte-sombra: #0b0a09;
+  --mz-recorte-beira: #040303;
+  /* o gaveteiro (dono: painel): frente de aço pintado um degrau acima do chão, fresta preta,
+     porta-etiqueta de alumínio no escuro, alça de alumínio com sombra */
+  --mz-gav-caixa: #1a1917;
+  --mz-gav-vao: #050404;
+  --mz-gav-frente: #272522;
+  --mz-gav-frente-alta: #33302c;
+  --mz-gav-luz: rgba(255, 240, 222, 0.17);
+  --mz-gav-labio: rgba(0, 0, 0, 0.62);
+  --mz-gav-etiqueta: #191816;                        /* o porta-etiqueta: rebaixado, mais fundo que a frente */
+  --mz-gav-etiqueta-aro: rgba(0, 0, 0, 0.55);        /* a parede de cima do rebaixo, na sombra */
+  --mz-gav-etiqueta-tinta: #e6e1d8;                  /* 13:1 no rebaixo */
+  --mz-gav-alca: #8c877f;
+  --mz-gav-alca-luz: #d2ccc2;
+  --mz-gav-alca-sombra: rgba(0, 0, 0, 0.75);
+  --mz-leitura-brasa: color-mix(in srgb, var(--mz-led-laranja) 15%, transparent);
+  /* os motores (dono: motores): o rack. Chão < frente da gaveta < gaveta puxada; o vão do rack e os
+     furos são o preto mais fundo; o montante é aço cru, mais claro que a tinta, com a aresta acesa */
+  --mz-motor-face-alta: #282624;
+  --mz-motor-face: #201e1c;
+  --mz-motor-face-baixa: #181715;
+  --mz-motor-luz: rgba(255, 238, 218, 0.2);
+  --mz-motor-quina: #5a554e;
+  --mz-motor-labio: rgba(0, 0, 0, 0.72);
+  --mz-motor-borda: #070606;
+  --mz-motor-sombra: rgba(0, 0, 0, 0.62);
+  --mz-motor-sombra-funda: rgba(0, 0, 0, 0.8);
+  --mz-motor-brilho: var(--mz-luz-quente-08);
+  --mz-motor-vao: #070606;
+  --mz-motor-furo: #020202;
+  --mz-motor-montante-alta: #4e4a44;
+  --mz-motor-montante: #3a3733;
+  --mz-motor-montante-baixa: #262421;
+  --mz-motor-montante-luz: rgba(255, 240, 222, 0.34);
+  --mz-motor-puxada-alta: #423e38;
+  --mz-motor-puxada: #312e2a;
+  --mz-motor-tampo-fundo: #121110;
+  --mz-motor-tampo: #4d4943;
+  --mz-motor-parafuso: radial-gradient(circle at 50% 50%, #0b0a09 0 1.3px, transparent 1.6px), radial-gradient(circle at 38% 32%, #c3bcb2 0 1px, #7d776f 2.6px, #3b3834 4.3px, #0b0a09 5px, transparent 5.5px);
+  --mz-motor-poco: var(--mz-poco);
+  --mz-motor-poco-sombra: var(--mz-poco-sombra);
+  --mz-motor-aco-luz: var(--mz-aco-luz);
+  --mz-motor-aco: var(--mz-aco);
+  --mz-motor-aco-sombra: var(--mz-aco-sombra);
+  --mz-motor-aro: var(--mz-chapa-borda);
+  --mz-motor-baquelite: #141210;
+  --mz-motor-baquelite-alta: #3b3733;
+  --mz-motor-baquelite-luz: rgba(255, 240, 225, 0.24);
+  --mz-motor-indice: var(--mz-laranja);
+  --mz-motor-contorno: transparent;
+  --mz-motor-ativa: transparent;
+  /* a plaqueta de dados: a bandeja da gaveta em uso, puxada (fundo de aço no escuro, laterais e
+     parede de trás; a frente faz sombra nela em cima). Texto claro, AA. */
+  --mz-dados-fundo: #1c1b19;
+  --mz-dados-parede: #34312d;
+  --mz-dados-parede-baixa: #262421;
+  --mz-dados-parede-luz: rgba(255, 240, 222, 0.24);
+  --mz-dados-parede-sombra: rgba(0, 0, 0, 0.6);
+  --mz-dados-sombra: rgba(0, 0, 0, 0.6);
+  --mz-dados-tinta: var(--mz-texto);
+  --mz-dados-tinta-2: var(--mz-texto-2);
+  --mz-dados-tinta-3: var(--mz-texto-3);
+  --mz-dados-risco: rgba(255, 240, 222, 0.1);
+  --mz-dados-campo: var(--mz-poco);
+  --mz-dados-campo-luz: rgba(255, 240, 222, 0.12);
+  --mz-dados-foco: var(--mz-foco);
+  --mz-planta-fundo: var(--mz-grafite-11);
+  --mz-planta-risco: var(--mz-texto);
+  --mz-planta-risco-2: var(--mz-texto-2);
+  --mz-planta-quadro: color-mix(in srgb, var(--mz-texto) 42%, transparent);
+  --mz-planta-fino: color-mix(in srgb, var(--mz-texto) 24%, transparent);
+  --mz-planta-malha: color-mix(in srgb, var(--mz-texto) 7%, transparent);
+  --mz-planta-malha-forte: color-mix(in srgb, var(--mz-texto) 14%, transparent);
+  --mz-planta-branco: var(--mz-erro);
+  --mz-planta-aba: var(--mz-chapa);
+  --mz-planta-aba-alta: var(--mz-chapa-alta);
+  --mz-planta-aba-luz: var(--mz-chapa-luz);
+  --mz-planta-aba-borda: var(--mz-chapa-borda);
+  --mz-planta-sombra: var(--mz-chapa-sombra);
+  /* a plaqueta à noite é alumínio no escuro (cerca de um terço do alumínio sobre a chapa): ela
+     acompanha a resposta e não rouba o olho do aparelho, que é a peça mais luminosa. Com a face
+     baixa, a gravação passa a ser clara (AA medido na face e no brilho de cima) */
+  --mz-plaqueta-face: color-mix(in srgb, var(--mz-aluminio) 32%, var(--mz-chapa));
+  --mz-plaqueta-tinta: #f1ece3;
+  --mz-plaqueta-tinta-2: #dcd6cb;
+  --mz-plaqueta-fio: rgba(255, 244, 230, 0.2);
+  --mz-plaqueta-numero: #ffa266;   /* o número da próxima OS: laranja claro, 3:1 de letra grande */
+  --mz-plaqueta-relevo: rgba(0, 0, 0, 0.45);   /* estampado: a sombra no fundo do sulco */
+  --mz-plaqueta-foco: var(--mz-foco);
+  --mz-enrolar-luz: var(--mz-luz-quente-17);
+  --mz-enrolar-alta: var(--mz-aco-31);
+  --mz-enrolar-face: var(--mz-aco-25);
+  --mz-enrolar-baixa: var(--mz-aco-21);
+  --mz-enrolar-dobra: var(--mz-aco-15);
+  --mz-enrolar-labio: var(--mz-luz-quente-08);
+  --mz-enrolar-sulco: var(--mz-grafite-6);
+  --mz-enrolar-sombra: var(--mz-grafite-2);
+  --mz-enrolar-caixa-luz: var(--mz-luz-quente-22);
+  --mz-enrolar-caixa-alta: var(--mz-aco-32);
+  --mz-enrolar-caixa: var(--mz-aco-21);
+  --mz-enrolar-caixa-baixo: var(--mz-aco-13);
+  --mz-enrolar-guia: var(--mz-aco-15);
+  --mz-enrolar-guia-luz: var(--mz-aco-39);
+  --mz-enrolar-barra-alta: var(--mz-aco-33);
+  --mz-enrolar-barra: var(--mz-aco-26);
+  --mz-enrolar-borracha: var(--mz-grafite-4);
+  --mz-enrolar-puxador-luz: var(--mz-aluminio-68);
+  --mz-enrolar-puxador: var(--mz-aco-45);
+  --mz-enrolar-puxador-baixo: var(--mz-aco-21);
+  --mz-enrolar-tranca: var(--mz-grafite-9);
+  --mz-porta-poca: var(--mz-luz-quente-45);
+  --mz-porta-sombra-mazy: var(--mz-sombra-50);
+  --mz-placa-alta: color-mix(in srgb, var(--mz-aluminio) 19%, var(--mz-chao-2));
+  --mz-placa: color-mix(in srgb, var(--mz-aluminio) 12%, var(--mz-chao-2));
+  --mz-placa-baixa: color-mix(in srgb, var(--mz-aluminio) 8%, var(--mz-chao));
+  --mz-placa-borda: color-mix(in srgb, var(--mz-aluminio) 26%, var(--mz-chao));
+  --mz-placa-luz: var(--mz-luz-quente-13);
+  --mz-placa-fio: var(--mz-fio-forte);
+  --mz-placa-tinta: var(--mz-texto);
+  --mz-placa-tinta-2: var(--mz-texto-2);
+  --mz-placa-gravado: 0 -1px 0 var(--mz-sombra-60);
+  --mz-placa-rebite-luz: color-mix(in srgb, var(--mz-aluminio) 55%, var(--mz-chao-2));
+  --mz-placa-rebite: color-mix(in srgb, var(--mz-aluminio) 10%, var(--mz-grafite-0));
+  --mz-placa-rebaixo: color-mix(in srgb, var(--mz-aluminio) 6%, var(--mz-grafite-0));
+  /* a porta (dono: porta): o vão de garagem e a soleira. O marco é aço estrutural, um degrau acima
+     do chão, com a aresta acesa; o fundo é a fresta entre o marco e a porta. A soleira é a beira do
+     piso da oficina: a cantoneira (a quina pega a luz; o fio amarelo da casa) e a face do degrau. */
+  --mz-porta-marco: #2e2925;
+  --mz-porta-marco-alto: #433c36;
+  --mz-porta-marco-luz: rgba(255, 238, 220, 0.26);
+  --mz-porta-marco-fundo: #070605;
+  --mz-porta-soleira-luz: #b3aa9c;
+  --mz-porta-soleira-aco: #4e4740;
+  --mz-porta-soleira-aco-baixo: #2a2521;
+  --mz-porta-soleira-face: #37332e;
+  --mz-porta-soleira-face-baixo: #221f1c;
+  --mz-porta-soleira-sombra: rgba(0, 0, 0, 0.75);
+  --mz-porta-rente: rgba(0, 0, 0, 0.62);
+  --mz-porta-espessura: #050404;
+  /* a abertura: a porta sobe depois da conferência (legível ~1 s) e o vão recolhe */
+  --mz-d-abertura: 1840ms;
+  --mz-abertura-led-em: 160ms;
+  --mz-abertura-sobe-em: 1100ms;
+  --mz-d-abertura-sobe: 520ms;
+  --mz-abertura-recolhe-em: 1620ms;
+  --mz-d-abertura-recolhe: 200ms;
+  --mz-etiqueta: color-mix(in srgb, var(--mz-aluminio) 16%, var(--mz-chapa));
+  --mz-etiqueta-tinta: var(--mz-texto);
+  --mz-etiqueta-tinta-2: var(--mz-texto-2);
+  --mz-etiqueta-luz: var(--mz-chapa-luz);
+  /* a resposta (dono: resposta): a chapa de entrega, um degrau acima do chão, com a aresta de
+     cima acesa; a cabeça é a dobra virada pra luz, o pé é a dobra de baixo, na sombra */
+  --mz-resposta-vivo: var(--mz-quente);
+  --mz-resposta-numero: var(--mz-laranja-texto);
+  --mz-resposta-face: #23211e;
+  --mz-resposta-face-baixa: #1d1b19;
+  --mz-resposta-cabeca: #2e2c28;
+  --mz-resposta-cabeca-baixa: #272522;
+  --mz-resposta-quina: rgba(255, 240, 222, 0.34);
+  --mz-resposta-fresta: #040303;
+  --mz-resposta-pe-frente: #141311;
+  --mz-resposta-pe-quina: rgba(255, 240, 222, 0.24);
+  --mz-resposta-poco: var(--mz-poco);
+  --mz-resposta-poco-sombra: var(--mz-poco-sombra);
+  --mz-resposta-peca: #3d3a35;
+  --mz-resposta-peca-baixa: #2f2d29;
+  --mz-resposta-etiqueta-borda: #7d776e;   /* o contorno da etiqueta: 3:1 contra a face */
+  --mz-resposta-placa-alta: color-mix(in srgb, var(--mz-aluminio) 27%, var(--mz-chao-2));
+  --mz-resposta-placa: color-mix(in srgb, var(--mz-aluminio) 19%, var(--mz-chao-2));
+  --mz-resposta-placa-tinta: var(--mz-texto);
+  --mz-resposta-placa-tinta-2: var(--mz-texto-2);
+  --mz-resposta-placa-borda: #050404;
+  --mz-resposta-luz: var(--mz-chapa-luz);
+  --mz-resposta-labio: var(--mz-chapa-labio);
+  --mz-resposta-borda: var(--mz-chapa-borda);
+  --mz-resposta-sombra: rgba(0, 0, 0, 0.72);
+  --mz-resposta-furo: #090808;
+  --mz-resposta-polegar: var(--mz-texto-3);
 }
-@font-face {
-  font-family: 'Instrument Serif';
-  src: url('../fontes/instrument-serif-italico.woff2') format('woff2');
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
+
+/* ── a oficina de dia: concreto claro, armário pintado de cinza-claro, luz da claraboia ── */
+body.vscode-light,
+.mz-tema-claro {
+  --mz-chao: #dcdad5;
+  --mz-chao-2: #e7e5e1;
+  --mz-chao-3: #d0cdc7;
+  --mz-fio: rgba(25, 23, 20, 0.13);
+  --mz-fio-forte: rgba(25, 23, 20, 0.26);
+  --mz-texto: #191714;
+  --mz-texto-2: #49443d;
+  --mz-texto-3: #5f5a52;
+  --mz-lampada: radial-gradient(120% 70% at 12% -8%, rgba(255, 255, 255, 0.55), transparent 62%);
+
+  --mz-chapa: #ebe9e5;
+  --mz-chapa-alta: #f4f3f0;
+  --mz-chapa-baixa: #e1dfda;
+  --mz-chapa-luz: rgba(255, 255, 255, 0.95);
+  --mz-chapa-labio: rgba(60, 50, 40, 0.28);
+  --mz-chapa-borda: #a7a299;
+  --mz-chapa-sombra: rgba(60, 48, 36, 0.24);
+  --mz-chapa-gravado: #5f5a52;
+  --mz-poco: #f7f6f3;
+  --mz-poco-sombra: rgba(60, 48, 36, 0.32);
+  --mz-espuma: #2a2927;
+  --mz-espuma-recorte: #1a1918;
+
+  --mz-aluminio: #d8d5ce;
+  --mz-aluminio-velho: #c6c2ba;
+  --mz-aluminio-borda: rgba(25, 23, 20, 0.32);
+  --mz-aluminio-contorno: rgba(25, 23, 20, 0.3);
+  --mz-aluminio-espessura: #a39e95;
+  --mz-escovado: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0 1px, transparent 1px 3px);
+  --mz-furo: #8a857d;
+  --mz-furo-aro: rgba(25, 23, 20, 0.45);
+  --mz-tinta-numero: #a33407;
+
+  --mz-leitura-face: #f7f6f3;   /* um degrau acima do chão de dia (1,29:1) */
+  --mz-leitura-sulco: #cfccc6;
+  --mz-leitura-tinta: #1b1916;
+  --mz-leitura-tinta-2: #5e594f;
+  --mz-quente: #b23a07;
+
+  --mz-aco-luz: #e6e3de;
+  --mz-aco: #a9a49c;
+  --mz-aco-sombra: #7b766e;
+  --mz-nicho: #c4c0b8;   /* o fundo do nicho de dia: na sombra do teto da estante, abaixo do aço claro */
+  --mz-nicho-labio: rgba(255, 255, 255, 0.85);
+  /* o tampo de dia: aço pintado claro; a quina quase branca, a frente um degrau abaixo do chão */
+  --mz-bancada: #d6d3cd;
+  --mz-bancada-alta: #e4e2dd;
+  --mz-bancada-quina: #fbfaf7;
+  --mz-bancada-borda: #857f75;
+  --mz-bancada-frente: #b9b4aa;
+  --mz-sombra-contato: rgba(50, 40, 30, 0.36);
+  --mz-tampo-sombra: rgba(50, 40, 30, 0.4);
+  --mz-tampo-veio: var(--mz-escovado);              /* de dia a frente mostra o escovado */
+  --mz-visor-sombra: rgba(50, 40, 30, 0.34);
+
+  --mz-acao-saia: #b9470f;
+  --mz-tecla: #f8f7f4;
+  --mz-tecla-alto: #ffffff;
+  --mz-tecla-saia: #c4bfb6;
+  --mz-tecla-texto: #191714;
+  --mz-tecla-anel: rgba(25, 23, 20, 0.24);
+  --mz-tecla-luz: rgba(255, 255, 255, 0.9);
+  --mz-tecla-poco: rgba(60, 48, 36, 0.16);
+  --mz-tecla-poco-sombra: rgba(60, 48, 36, 0.3);
+
+  --mz-ok: #0f5f2a;
+  --mz-erro: #b3261e;
+  --mz-neutro: #5f5a52;
+  --mz-laranja-texto: #a33407;
+  --mz-foco: #a33407;
+  --mz-selecao: rgba(242, 97, 34, 0.26);
+  --mz-ruido: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='r'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .28 0 0 0 0 .25 0 0 0 .1 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23r)'/%3E%3C/svg%3E");
+
+  /* (o literal que vale igual de dia não se repete aqui: o body herda o da noite) */
+  --mz-luz-do-mazy: rgba(255, 255, 255, 0.55);
+
+  /* ══ o sistema da oficina de dia ══════════════════════════════════════════════════════
+     De dia a carcaça do aparelho e as plaquetas são alumínio escovado em volta do vidro preto:
+     o vidro, os dígitos e os tambores continuam escuros (é aparelho, não muda com a luz). */
+  --mz-visor-caixa: #c3c0ba;
+  --mz-visor-caixa-topo: #f1efeb;
+  --mz-visor-caixa-baixo: #9d9991;
+  --mz-visor-caixa-luz: rgba(255, 255, 255, 0.9);
+  --mz-visor-materia: repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0 1px, rgba(60, 50, 40, 0.045) 1px 2px, transparent 2px 3px);
+  --mz-visor-gravado: #2b2824;                       /* 5,3:1 no pior pixel do alumínio do rodapé (o #3f3b35 dava 4,4:1) */
+  --mz-visor-sulco: rgba(60, 50, 40, 0.42);
+  --mz-visor-sulco-luz: rgba(255, 255, 255, 0.85);
+  --mz-visor-borracha: #1a1918;
+  --mz-visor-borracha-luz: #4a4743;
+  --mz-visor-aro: #050403;
+  --mz-visor-caixa-quina: rgba(255, 255, 255, 0.55);
+  --mz-brasa-sob: rgba(255, 106, 31, 0.5);
+  --mz-brasa-aba: 0;
+  --mz-brasa-vidro: 1;
+  --mz-parafuso-aparelho: radial-gradient(circle at 42% 38%, #ffffff 0 0.8px, #a6a198 1.8px, #5f5a53 2.9px, transparent 3.3px);
+
+  --mz-chaveiro-aluminio: #f2f0ec;                   /* alumínio pegando a luz de cima: um degrau acima do piso */
+  --mz-chaveiro-anodizado: #e06a30;
+  --mz-chaveiro-anodizado-alto: #ec7a40;
+  --mz-chaveiro-tinta-2: #46423c;                    /* 6,9:1 */
+  --mz-chaveiro-tinta-pane: #8a1c0c;                 /* 6,4:1 */
+  --mz-chaveiro-borda: rgba(25, 23, 20, 0.34);
+  --mz-chaveiro-luz: rgba(255, 255, 255, 0.75);
+  --mz-chaveiro-sombra: rgba(60, 48, 36, 0.45);
+  --mz-chaveiro-queda: drop-shadow(0 2px 1.5px rgba(60, 48, 36, 0.32));
+  --mz-batente: #6a655d;
+  --mz-batente-tinta: #ffffff;                       /* 5,8:1 */
+
+  --mz-lampada-aro: #8a857d;
+  --mz-lampada-apagada: #a39e95;
+  --mz-rebite: radial-gradient(circle at 38% 34%, #ffffff 0 0.8px, #c2bdb4 1.8px, #7b766e 2.8px, rgba(60, 48, 36, 0.3) 3.3px, transparent 3.7px);
+
+  --mz-poco-borda: #a7a299;
+  --mz-poco-labio: rgba(255, 255, 255, 0.95);
+  --mz-poco-tinta: #191714;
+  --mz-poco-tinta-2: #5f5a52;                        /* 6,4:1 no poço claro */
+
+  --mz-tecla-travada: #d0cdc7;
+  --mz-tecla-travada-texto: #49443d;                 /* 6,1:1 */
+
+  color-scheme: light;
+
+  /* ── as matérias das superfícies (vieram de cada arquivo; renomeie à vontade, nos três blocos) ── */
+  --mz-poco-fundo: var(--mz-poco);
+  --mz-poco-aro: var(--mz-chapa-borda);
+  --mz-gravado: var(--mz-chapa-gravado);
+  --mz-folha-face: var(--mz-chapa-alta);
+  --mz-folha-risco: color-mix(in srgb, var(--mz-texto) 26%, transparent);
+  --mz-folha-traco: color-mix(in srgb, var(--mz-texto) 40%, transparent);
+  /* o gaveteiro de dia: aço pintado claro (cinza de máquina), a etiqueta de alumínio mais clara
+     que a frente e presa num porta-etiqueta de aço escuro; a espuma continua escura */
+  --mz-fer-carcaca: #bdb9b2;
+  --mz-fer-vao: #6f6a62;
+  --mz-fer-frente: #d3d0ca;
+  --mz-fer-frente-alta: #e2e0db;
+  --mz-fer-luz: rgba(255, 255, 255, 0.95);
+  --mz-fer-labio: rgba(55, 45, 35, 0.38);
+  --mz-fer-sombra: rgba(50, 40, 30, 0.34);
+  --mz-fer-gravado: #655f56;
+  --mz-fer-porta: #7b766d;
+  --mz-fer-texto: var(--mz-texto);
+  --mz-fer-texto-2: #423d37;
+  --mz-fer-barra-luz: #ffffff;
+  --mz-fer-barra: #b7b2aa;
+  --mz-fer-barra-sombra: #77726a;
+  --mz-fer-etiqueta: #fbfaf8;
+  --mz-fer-etiqueta-baixa: #ebe9e4;
+  --mz-fer-etiqueta-tinta: var(--mz-tinta-grafite-10);
+  --mz-fer-espuma: #232220;
+  --mz-fer-tinta: var(--mz-tinta-aluminio-89);
+  --mz-fer-tinta-2: var(--mz-tinta-aluminio-66);
+  --mz-fer-ferramenta: var(--mz-tinta-aluminio-82);
+  --mz-fer-brasa: var(--mz-tinta-brasa-59);
+  --mz-fer-foco: var(--mz-borda-brasa-59);
+  --mz-fer-sombra-funda: var(--mz-sombra-90);
+  --mz-fer-sombra-media: var(--mz-sombra-70);
+  --mz-recorte-fundo: #4d4842;
+  --mz-recorte-aro: #69635b;
+  --mz-recorte-sombra: #0c0b0a;
+  --mz-recorte-beira: #070606;
+  /* o gaveteiro de dia: aço pintado claro, fresta de sombra, etiqueta de alumínio claro */
+  --mz-gav-caixa: #c3bfb7;
+  --mz-gav-vao: #5f5a52;
+  --mz-gav-frente: #e2dfd9;
+  --mz-gav-frente-alta: #f0eeea;
+  --mz-gav-luz: rgba(255, 255, 255, 0.95);
+  --mz-gav-labio: rgba(60, 50, 40, 0.32);
+  --mz-gav-etiqueta: #cdc9c1;                        /* o rebaixo, um degrau abaixo da frente clara */
+  --mz-gav-etiqueta-aro: rgba(60, 50, 40, 0.42);
+  --mz-gav-etiqueta-tinta: #191714;                  /* 11:1 no rebaixo */
+  --mz-gav-alca: #aaa59c;
+  --mz-gav-alca-luz: #ffffff;
+  --mz-gav-alca-sombra: rgba(50, 40, 30, 0.45);
+  --mz-leitura-brasa: color-mix(in srgb, var(--mz-led-laranja) 11%, transparent);   /* de dia a brasa é calor, não salmão */
+  /* os motores de dia: aço pintado claro num rack de vão escuro, com sombra de verdade */
+  --mz-motor-face-alta: #f3f2ef;
+  --mz-motor-face: #e5e3de;
+  --mz-motor-face-baixa: #d6d3cd;
+  --mz-motor-luz: rgba(255, 255, 255, 1);
+  --mz-motor-quina: #ffffff;
+  --mz-motor-labio: rgba(60, 50, 40, 0.38);
+  --mz-motor-borda: #8a857c;
+  --mz-motor-sombra: rgba(50, 40, 30, 0.32);
+  --mz-motor-sombra-funda: rgba(40, 32, 24, 0.46);
+  --mz-motor-brilho: var(--mz-luz-55);
+  --mz-motor-vao: #4d4943;
+  --mz-motor-furo: #262320;
+  --mz-motor-montante-alta: #d9d6d0;
+  --mz-motor-montante: #bdb8b0;
+  --mz-motor-montante-baixa: #9b958c;
+  --mz-motor-montante-luz: rgba(255, 255, 255, 0.95);
+  --mz-motor-puxada-alta: #ffffff;
+  --mz-motor-puxada: #f0eeea;
+  --mz-motor-tampo-fundo: #85807a;
+  --mz-motor-tampo: #fbfaf8;
+  --mz-motor-parafuso: radial-gradient(circle at 50% 50%, #3a3631 0 1.3px, transparent 1.6px), radial-gradient(circle at 38% 32%, #ffffff 0 1px, #c4bfb7 2.6px, #858078 4.3px, #4d4943 5px, transparent 5.5px);
+  --mz-motor-poco: var(--mz-poco);
+  --mz-motor-poco-sombra: var(--mz-poco-sombra);
+  --mz-motor-aco-luz: var(--mz-aco-luz);
+  --mz-motor-aco: var(--mz-aco);
+  --mz-motor-aco-sombra: var(--mz-aco-sombra);
+  --mz-motor-aro: var(--mz-texto-3);
+  --mz-motor-baquelite: #1c1a18;
+  --mz-motor-baquelite-alta: #4a453f;
+  --mz-motor-baquelite-luz: rgba(255, 255, 255, 0.3);
+  --mz-motor-indice: var(--mz-laranja);
+  /* a plaqueta de dados de dia: a bandeja de aço pintado claro, um degrau abaixo da frente */
+  --mz-dados-fundo: #d9d6d0;
+  --mz-dados-parede: #c2bdb5;
+  --mz-dados-parede-baixa: #aea99f;
+  --mz-dados-parede-luz: rgba(255, 255, 255, 0.95);
+  --mz-dados-parede-sombra: rgba(60, 50, 40, 0.3);
+  --mz-dados-sombra: rgba(50, 40, 30, 0.26);
+  --mz-dados-tinta: var(--mz-texto);
+  --mz-dados-tinta-2: var(--mz-texto-2);
+  --mz-dados-tinta-3: var(--mz-texto-3);
+  --mz-dados-risco: rgba(60, 50, 40, 0.18);
+  --mz-dados-campo: var(--mz-poco);
+  --mz-dados-campo-luz: rgba(255, 255, 255, 0.9);
+  --mz-dados-foco: var(--mz-foco);
+  --mz-planta-fundo: var(--mz-chapa-alta);
+  --mz-planta-risco: var(--mz-texto);
+  --mz-planta-risco-2: var(--mz-texto-2);
+  --mz-planta-quadro: color-mix(in srgb, var(--mz-texto) 55%, transparent);
+  --mz-planta-fino: color-mix(in srgb, var(--mz-texto) 30%, transparent);
+  --mz-planta-malha: color-mix(in srgb, var(--mz-texto) 9%, transparent);
+  --mz-planta-malha-forte: color-mix(in srgb, var(--mz-texto) 17%, transparent);
+  --mz-planta-branco: var(--mz-erro);
+  --mz-planta-aba: var(--mz-chapa);
+  --mz-planta-aba-alta: var(--mz-chapa-alta);
+  --mz-planta-aba-luz: var(--mz-chapa-luz);
+  --mz-planta-aba-borda: var(--mz-chapa-borda);
+  --mz-planta-sombra: var(--mz-chapa-sombra);
+  --mz-plaqueta-face: var(--mz-aluminio);
+  --mz-plaqueta-tinta: var(--mz-aluminio-tinta);
+  --mz-plaqueta-tinta-2: var(--mz-aluminio-tinta-2);
+  --mz-plaqueta-fio: var(--mz-aluminio-fio);
+  --mz-plaqueta-numero: var(--mz-tinta-numero);
+  --mz-plaqueta-relevo: var(--mz-luz-45);
+  --mz-plaqueta-foco: var(--mz-foco-aluminio);
+  --mz-enrolar-luz: var(--mz-luz-95);
+  --mz-enrolar-alta: var(--mz-aluminio-88);
+  --mz-enrolar-face: var(--mz-aluminio-81);
+  --mz-enrolar-baixa: var(--mz-aluminio-76);
+  --mz-enrolar-dobra: var(--mz-aluminio-65);
+  --mz-enrolar-labio: var(--mz-luz-55);
+  --mz-enrolar-sulco: var(--mz-aluminio-52);
+  --mz-enrolar-sombra: var(--mz-brasa-29);
+  --mz-enrolar-caixa-luz: var(--mz-aluminio-100);
+  --mz-enrolar-caixa-alta: var(--mz-aluminio-93);
+  --mz-enrolar-caixa: var(--mz-aluminio-82);
+  --mz-enrolar-caixa-baixo: var(--mz-aluminio-67);
+  --mz-enrolar-guia: var(--mz-aluminio-69);
+  --mz-enrolar-guia-luz: var(--mz-aluminio-95);
+  --mz-enrolar-barra-alta: var(--mz-aluminio-84);
+  --mz-enrolar-barra: var(--mz-aluminio-75);
+  --mz-enrolar-borracha: var(--mz-aco-25);
+  --mz-enrolar-puxador-luz: var(--mz-aluminio-100);
+  --mz-enrolar-puxador: var(--mz-aluminio-60);
+  --mz-enrolar-puxador-baixo: var(--mz-aco-40);
+  --mz-enrolar-tranca: var(--mz-aco-21);
+  --mz-porta-poca: var(--mz-luz-45);
+  --mz-porta-sombra-mazy: var(--mz-sombra-25);
+  --mz-placa-alta: color-mix(in srgb, var(--mz-aluminio) 88%, var(--mz-aluminio-100));
+  --mz-placa: var(--mz-aluminio);
+  --mz-placa-baixa: color-mix(in srgb, var(--mz-aluminio) 86%, var(--mz-grafite-0));
+  --mz-placa-borda: var(--mz-aluminio-borda);
+  --mz-placa-luz: var(--mz-luz-60);
+  --mz-placa-fio: var(--mz-aluminio-fio);
+  --mz-placa-tinta: var(--mz-aluminio-tinta);
+  --mz-placa-tinta-2: var(--mz-aluminio-tinta-2);
+  --mz-placa-gravado: 0 1px 0 var(--mz-luz-40);
+  --mz-placa-rebite-luz: color-mix(in srgb, var(--mz-aluminio) 60%, var(--mz-aluminio-100));
+  --mz-placa-rebite: color-mix(in srgb, var(--mz-aluminio) 62%, var(--mz-grafite-0));
+  --mz-placa-rebaixo: color-mix(in srgb, var(--mz-aluminio) 82%, var(--mz-grafite-0));
+  /* a porta de dia: marco de aço pintado claro, soleira de cantoneira e concreto, sombra de verdade */
+  --mz-porta-marco: #aaa49b;
+  --mz-porta-marco-alto: #cdc8c0;
+  --mz-porta-marco-luz: rgba(255, 255, 255, 0.92);
+  --mz-porta-marco-fundo: #5f5a52;
+  --mz-porta-soleira-luz: #fdfcfa;
+  --mz-porta-soleira-aco: #a8a298;
+  --mz-porta-soleira-aco-baixo: #7f796f;
+  --mz-porta-soleira-face: #bfbab2;
+  --mz-porta-soleira-face-baixo: #a39d94;
+  --mz-porta-soleira-sombra: rgba(50, 40, 30, 0.42);
+  --mz-porta-rente: rgba(60, 48, 36, 0.34);
+  --mz-porta-espessura: #8a8379;
+  --mz-etiqueta: var(--mz-aluminio);
+  --mz-etiqueta-tinta: var(--mz-aluminio-tinta);
+  --mz-etiqueta-tinta-2: var(--mz-aluminio-tinta-2);
+  --mz-etiqueta-luz: var(--mz-chapa-luz);
+  /* a resposta de dia: aço pintado claro, a dobra de cima mais clara, o pé na sombra, alumínio
+     escovado de verdade na citação */
+  --mz-resposta-vivo: var(--mz-laranja-texto);
+  --mz-resposta-numero: var(--mz-laranja-texto);
+  --mz-resposta-face: #f0efeb;
+  --mz-resposta-face-baixa: #e6e4df;
+  --mz-resposta-cabeca: #f9f8f5;
+  --mz-resposta-cabeca-baixa: #f1efeb;
+  --mz-resposta-quina: rgba(255, 255, 255, 1);
+  --mz-resposta-fresta: #a29d94;
+  --mz-resposta-pe-frente: #c6c2ba;
+  --mz-resposta-pe-quina: rgba(255, 255, 255, 0.92);
+  --mz-resposta-poco: color-mix(in srgb, var(--mz-resposta-face) 91%, var(--mz-texto));
+  --mz-resposta-poco-sombra: rgba(60, 48, 36, 0.36);
+  --mz-resposta-peca: #fcfbf9;
+  --mz-resposta-peca-baixa: #e9e7e2;
+  --mz-resposta-etiqueta-borda: #837e76;
+  --mz-resposta-placa-alta: #e2dfd9;
+  --mz-resposta-placa: #d0ccc4;
+  --mz-resposta-placa-tinta: var(--mz-aluminio-tinta);
+  --mz-resposta-placa-tinta-2: var(--mz-aluminio-tinta-2);
+  --mz-resposta-placa-borda: #8c877e;
+  --mz-resposta-luz: var(--mz-chapa-luz);
+  --mz-resposta-labio: var(--mz-chapa-labio);
+  --mz-resposta-borda: var(--mz-chapa-borda);
+  --mz-resposta-sombra: rgba(60, 48, 36, 0.34);
+  --mz-resposta-furo: #a9a49b;
+  --mz-resposta-polegar: var(--mz-texto-3);
 }
 
-:root {
-  /* Paleta da marca (mazyos.com.br) */
-  --mz-carvao: #141413;
-  --mz-carvao-2: #1a1917;
-  --mz-carvao-3: #0d0d0c;
-  --mz-creme: #faf9f5;
-  --mz-creme-2: #f4efe6;
-  --mz-brasa: #d97757;
-  --mz-folha: #2e9b68;
-  --mz-ouro: #b8925a;
-  --mz-mare: #0e6b63;
-  --mz-mare-funda: #123430;
-  --mz-pedra: #6b665e;
-
-  /* Tipografia */
-  --mz-serifa: 'Instrument Serif', Georgia, 'Iowan Old Style', 'Times New Roman', serif;
-  --mz-texto: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif);
-  --mz-mono: var(--vscode-editor-font-family, ui-monospace, 'SF Mono', Menlo, Consolas, monospace);
-  --mz-tam: var(--vscode-font-size, 13px);
-
-  /* Escala tipográfica (texto de interface) */
-  --mz-t-1: 11px;
-  --mz-t-2: 12px;
-  --mz-t-3: 13px;
-  --mz-t-4: 14px;
-  /* Escala da serifada (ela é estreita: pede tamanhos maiores) */
-  --mz-s-1: 17px;
-  --mz-s-2: 20px;
-  --mz-s-3: 26px;
-  --mz-s-4: 34px;
-  --mz-s-5: 44px;
-
-  /* Espaços, escala de 4 px */
-  --mz-1: 4px;
-  --mz-2: 8px;
-  --mz-3: 12px;
-  --mz-4: 16px;
-  --mz-5: 20px;
-  --mz-6: 24px;
-  --mz-8: 32px;
-  --mz-10: 40px;
-
-  /* Raios por hierarquia: peça pequena, linha, cartão, compositor, pílula */
-  --mz-r-1: 4px;
-  --mz-r-2: 6px;
-  --mz-r-3: 9px;
-  --mz-r-4: 13px;
-  --mz-r-pilula: 999px;
-
-  /* Movimento */
-  --mz-rapido: 120ms;
-  --mz-medio: 180ms;
-  --mz-lento: 420ms;
-  --mz-curva: cubic-bezier(0.2, 0.7, 0.2, 1);
-  --mz-curva-saida: cubic-bezier(0.4, 0, 1, 1);
-
-  /* Tema escuro (padrão). As cores do editor mandam; os fallbacks servem ao dev.html. */
-  --mz-fundo: var(--vscode-sideBar-background, #181817);
-  --mz-fundo-editor: var(--vscode-editor-background, #1c1b19);
-  --mz-fg: var(--vscode-foreground, #e6e1d8);
-  --mz-fg-calado: var(--vscode-descriptionForeground, #a19b91);
-  --mz-borda: var(--vscode-widget-border, color-mix(in srgb, var(--mz-fg) 13%, transparent));
-  --mz-foco: var(--vscode-focusBorder, #d97757);
-  --mz-erro: var(--vscode-errorForeground, #f48771);
-
-  /* Superfícies esquentadas: um pouco de brasa e carvão por cima do tema */
-  --mz-quente: #3b3027;
-  --mz-elevado: color-mix(in oklab, var(--mz-fundo) 88%, var(--mz-quente));
-  --mz-elevado-2: color-mix(in oklab, var(--mz-fundo) 78%, var(--mz-quente));
-  --mz-poco: color-mix(in oklab, var(--mz-fundo) 72%, var(--mz-carvao-3));
-  --mz-realce: color-mix(in srgb, var(--mz-fg) 6%, transparent);
-  --mz-realce-forte: color-mix(in srgb, var(--mz-fg) 10%, transparent);
-  --mz-linha-fina: color-mix(in srgb, var(--mz-fg) 9%, transparent);
-
-  /* Cores de estado */
-  --mz-ok: #4cb582;
-  --mz-atencao: #d4a865;
-  --mz-texto-brasa: #e48c6e;
-
-  /* Tinta dos agentes: preenchimento, texto em cima do preenchimento, texto sobre o fundo */
-  --mz-ag-claude: #d97757;
-  --mz-ag-codex: #4fb3a6;
-  --mz-ag-antigravity: #c9a46c;
-  --mz-ag-claude-texto: #e48c6e;
-  --mz-ag-codex-texto: #67c2b5;
-  --mz-ag-antigravity-texto: #d3b27f;
-  --mz-sobre-tinta: #141413;
-
-  /* Sombras discretas */
-  --mz-sombra-1: 0 1px 0 color-mix(in srgb, #fff 3%, transparent) inset, 0 1px 2px rgb(0 0 0 / 0.28);
-  --mz-sombra-2: 0 1px 0 color-mix(in srgb, #fff 4%, transparent) inset, 0 10px 24px -14px rgb(0 0 0 / 0.7);
-  --mz-sombra-3: 0 18px 40px -18px rgb(0 0 0 / 0.75), 0 2px 6px rgb(0 0 0 / 0.3);
-}
-
-/* Tema claro: o creme entra no lugar do carvão */
-body.vscode-light {
-  --mz-fundo: var(--vscode-sideBar-background, #f8f7f3);
-  --mz-fundo-editor: var(--vscode-editor-background, #fffefb);
-  --mz-fg: var(--vscode-foreground, #2b2925);
-  --mz-fg-calado: var(--vscode-descriptionForeground, #6b665e);
-  --mz-erro: var(--vscode-errorForeground, #b3261e);
-  --mz-foco: var(--vscode-focusBorder, #b4532f);
-
-  --mz-quente: #efe5d3;
-  --mz-elevado: color-mix(in oklab, var(--mz-fundo) 40%, var(--mz-creme));
-  --mz-elevado-2: color-mix(in oklab, var(--mz-fundo) 30%, #fff);
-  --mz-poco: color-mix(in oklab, var(--mz-fundo) 55%, var(--mz-creme-2));
-  --mz-realce: color-mix(in srgb, var(--mz-carvao) 5%, transparent);
-  --mz-realce-forte: color-mix(in srgb, var(--mz-carvao) 9%, transparent);
-  --mz-linha-fina: color-mix(in srgb, var(--mz-carvao) 9%, transparent);
-
-  --mz-ok: #1f7a50;
-  --mz-atencao: #8a6324;
-  --mz-texto-brasa: #b4532f;
-
-  --mz-ag-claude: #b9583a;
-  --mz-ag-codex: #0e6b63;
-  --mz-ag-antigravity: #87652f;
-  --mz-ag-claude-texto: #a84d30;
-  --mz-ag-codex-texto: #0c5f58;
-  --mz-ag-antigravity-texto: #76572a;
-  --mz-sobre-tinta: #ffffff;
-
-  --mz-sombra-1: 0 1px 2px rgb(20 20 19 / 0.07);
-  --mz-sombra-2: 0 1px 2px rgb(20 20 19 / 0.05), 0 10px 24px -14px rgb(20 20 19 / 0.22);
-  --mz-sombra-3: 0 18px 40px -18px rgb(20 20 19 / 0.3), 0 2px 6px rgb(20 20 19 / 0.08);
-}
-
-/* Alto contraste: bordas do tema, nada de sombra nem mistura */
+/* ── alto contraste: os literais viram as cores do tema (texto, contorno, fundo) ou somem ── */
 body.vscode-high-contrast,
 body.vscode-high-contrast-light {
-  --mz-borda: var(--vscode-contrastBorder, currentColor);
-  --mz-linha-fina: var(--vscode-contrastBorder, currentColor);
-  --mz-elevado: var(--mz-fundo);
-  --mz-elevado-2: var(--mz-fundo);
-  --mz-poco: var(--mz-fundo);
-  --mz-sombra-1: none;
-  --mz-sombra-2: none;
-  --mz-sombra-3: none;
-}
+  --mz-luz-do-mazy: transparent;
+  --mz-borda-brasa-59: var(--mz-hc-borda);
+  --mz-aco-13: var(--mz-hc-fundo);
+  --mz-aco-14: var(--mz-hc-fundo);
+  --mz-aco-15: var(--mz-hc-fundo);
+  --mz-aco-18: var(--mz-hc-fundo);
+  --mz-aco-21: var(--mz-hc-fundo);
+  --mz-aco-25: var(--mz-hc-fundo);
+  --mz-aco-26: var(--mz-hc-fundo);
+  --mz-aco-31: var(--mz-hc-fundo);
+  --mz-aco-32: var(--mz-hc-fundo);
+  --mz-aco-33: var(--mz-hc-fundo);
+  --mz-aco-39: var(--mz-hc-fundo);
+  --mz-aco-40: var(--mz-hc-fundo);
+  --mz-aco-45: var(--mz-hc-fundo);
+  --mz-aluminio-100: var(--mz-hc-fundo);
+  --mz-aluminio-52: var(--mz-hc-fundo);
+  --mz-aluminio-60: var(--mz-hc-fundo);
+  --mz-aluminio-65: var(--mz-hc-fundo);
+  --mz-aluminio-67: var(--mz-hc-fundo);
+  --mz-aluminio-68: var(--mz-hc-fundo);
+  --mz-aluminio-69: var(--mz-hc-fundo);
+  --mz-aluminio-75: var(--mz-hc-fundo);
+  --mz-aluminio-76: var(--mz-hc-fundo);
+  --mz-aluminio-81: var(--mz-hc-fundo);
+  --mz-aluminio-82: var(--mz-hc-fundo);
+  --mz-aluminio-84: var(--mz-hc-fundo);
+  --mz-aluminio-86: var(--mz-hc-fundo);
+  --mz-aluminio-88: var(--mz-hc-fundo);
+  --mz-aluminio-93: var(--mz-hc-fundo);
+  --mz-aluminio-95: var(--mz-hc-fundo);
+  --mz-brasa-29: var(--mz-hc-fundo);
+  --mz-brasa-35: var(--mz-hc-fundo);
+  --mz-brasa-85: var(--mz-hc-fundo);
+  --mz-grafite-0: var(--mz-hc-fundo);
+  --mz-grafite-11: var(--mz-hc-fundo);
+  --mz-grafite-2: var(--mz-hc-fundo);
+  --mz-grafite-4: var(--mz-hc-fundo);
+  --mz-grafite-6: var(--mz-hc-fundo);
+  --mz-grafite-9: var(--mz-hc-fundo);
+  --mz-luz-04: transparent;
+  --mz-luz-07: transparent;
+  --mz-luz-25: transparent;
+  --mz-luz-35: transparent;
+  --mz-luz-40: transparent;
+  --mz-luz-45: transparent;
+  --mz-luz-55: transparent;
+  --mz-luz-60: transparent;
+  --mz-luz-85: transparent;
+  --mz-luz-95: transparent;
+  --mz-luz-quente-08: transparent;
+  --mz-luz-quente-13: transparent;
+  --mz-luz-quente-17: transparent;
+  --mz-luz-quente-22: transparent;
+  --mz-luz-quente-45: transparent;
+  --mz-luz-quente-55: transparent;
+  --mz-luz-quente-70: transparent;
+  --mz-pane-28: var(--mz-hc-fundo);
+  --mz-pane-41: var(--mz-hc-fundo);
+  --mz-pane-45: var(--mz-hc-fundo);
+  --mz-pane-50: var(--mz-hc-fundo);
+  --mz-pane-56: var(--mz-hc-fundo);
+  --mz-sombra-08: transparent;
+  --mz-sombra-18: transparent;
+  --mz-sombra-20: transparent;
+  --mz-sombra-25: transparent;
+  --mz-sombra-30: transparent;
+  --mz-sombra-35: transparent;
+  --mz-sombra-40: transparent;
+  --mz-sombra-45: transparent;
+  --mz-sombra-50: transparent;
+  --mz-sombra-55: transparent;
+  --mz-sombra-60: transparent;
+  --mz-sombra-70: transparent;
+  --mz-sombra-85: transparent;
+  --mz-sombra-90: transparent;
+  --mz-mascara: #000;
+  --mz-tinta-aluminio-66: var(--mz-hc-texto);
+  --mz-tinta-aluminio-82: var(--mz-hc-texto);
+  --mz-tinta-aluminio-89: var(--mz-hc-texto);
+  --mz-tinta-brasa-59: var(--mz-hc-texto);
+  --mz-tinta-brasa-97: var(--mz-hc-texto);
+  --mz-tinta-grafite-10: var(--mz-hc-texto);
+  --mz-tinta-pane-26: var(--mz-hc-texto);
 
-/* A tinta do agente escolhido: pinta o envio, o foco do pedido, o fio da linha do tempo e o pulso */
-[data-agente='claude'] {
-  --mz-tinta: var(--mz-ag-claude);
-  --mz-tinta-texto: var(--mz-ag-claude-texto);
-}
-[data-agente='codex'] {
-  --mz-tinta: var(--mz-ag-codex);
-  --mz-tinta-texto: var(--mz-ag-codex-texto);
-}
-[data-agente='antigravity'] {
-  --mz-tinta: var(--mz-ag-antigravity);
-  --mz-tinta-texto: var(--mz-ag-antigravity-texto);
-}
+  /* o sistema da oficina no alto contraste: relevo vira borda de 1 px, matéria vira fundo,
+     tinta vira o texto do tema, e o estado fica nas cores de aviso, sucesso e erro do tema */
+  --mz-escovado: none;
+  --mz-visor-materia: none;
+  --mz-visor-gravado: var(--mz-hc-texto);
+  --mz-visor-sulco: var(--mz-hc-borda);
+  --mz-visor-sulco-luz: transparent;
+  --mz-visor-borracha: var(--mz-hc-fundo);
+  --mz-visor-borracha-luz: var(--mz-hc-fundo);
+  --mz-visor-reflexo-topo: transparent;
+  --mz-visor-caixa-topo: var(--mz-hc-fundo);
+  --mz-visor-caixa-luz: transparent;
+  --mz-visor-caixa-quina: transparent;
+  --mz-brasa-sob: transparent;
+  --mz-brasa-sob-borda: transparent;
+  --mz-tambor: var(--mz-hc-fundo);
+  --mz-tambor-curva: transparent;
+  --mz-tambor-brilho: transparent;
+  --mz-tambor-aro: var(--mz-hc-borda);
+  --mz-tambor-tinta: var(--mz-hc-texto);
+  --mz-tambor-tinta-apagada: var(--mz-hc-texto);
+  --mz-parafuso-aparelho: none;
+  --mz-chaveiro-aluminio: var(--mz-hc-fundo);
+  --mz-chaveiro-anodizado: var(--mz-hc-fundo);
+  --mz-chaveiro-anodizado-alto: var(--mz-hc-fundo);
+  --mz-chaveiro-tinta: var(--mz-hc-texto);
+  --mz-chaveiro-tinta-2: var(--mz-hc-texto);
+  --mz-chaveiro-tinta-vez: var(--mz-hc-texto);
+  --mz-chaveiro-tinta-vez-2: var(--mz-hc-texto);
+  --mz-chaveiro-tinta-pane: var(--mz-hc-texto);
+  --mz-chaveiro-borda: var(--mz-hc-borda);
+  --mz-chaveiro-luz: transparent;
+  --mz-chaveiro-sombra: transparent;
+  --mz-chaveiro-queda: none;
+  --mz-esmalte-bancada: var(--mz-led-laranja);
+  --mz-esmalte-pronto: var(--mz-led-verde);
+  --mz-esmalte-pane: var(--mz-led-vermelho);
+  --mz-esmalte-parado: var(--mz-hc-texto);
+  --mz-batente: var(--mz-hc-fundo);
+  --mz-batente-tinta: var(--mz-hc-texto);
+  --mz-lampada-aro: var(--mz-hc-texto);
+  --mz-lampada-apagada: var(--mz-hc-fundo);
+  --mz-lampada-brilho: transparent;
+  --mz-rebite: radial-gradient(circle, var(--mz-hc-texto) 0 1.6px, transparent 2px);
+  --mz-poco-borda: var(--mz-hc-borda);
+  --mz-poco-labio: transparent;
+  --mz-poco-tinta: var(--mz-hc-texto);
+  --mz-poco-tinta-2: var(--mz-hc-texto);
+  --mz-tecla-travada: var(--mz-hc-fundo);
+  --mz-tecla-travada-texto: var(--mz-hc-texto);
 
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --mz-rapido: 0ms;
-    --mz-medio: 0ms;
-    --mz-lento: 0ms;
-  }
+  /* ── as matérias das superfícies (vieram de cada arquivo; renomeie à vontade, nos três blocos) ── */
+  --mz-poco-fundo: var(--mz-hc-fundo);
+  --mz-poco-aro: var(--mz-hc-borda);
+  --mz-gravado: var(--mz-hc-texto);
+  --mz-folha-face: var(--mz-hc-fundo);
+  --mz-folha-risco: var(--mz-hc-borda);
+  --mz-folha-traco: var(--mz-hc-texto);
+  --mz-fer-carcaca: var(--mz-hc-fundo);
+  --mz-fer-vao: var(--mz-hc-borda);
+  --mz-fer-frente: var(--mz-hc-fundo);
+  --mz-fer-frente-alta: var(--mz-hc-fundo);
+  --mz-fer-luz: transparent;
+  --mz-fer-labio: transparent;
+  --mz-fer-sombra: transparent;
+  --mz-fer-gravado: var(--mz-hc-texto);
+  --mz-fer-porta: var(--mz-hc-fundo);
+  --mz-fer-texto: var(--mz-texto);
+  --mz-fer-texto-2: var(--mz-texto-2);
+  --mz-fer-barra-luz: var(--mz-aco-luz);
+  --mz-fer-barra: var(--mz-aco);
+  --mz-fer-barra-sombra: var(--mz-aco-sombra);
+  --mz-fer-etiqueta: var(--mz-hc-fundo);
+  --mz-fer-etiqueta-baixa: var(--mz-hc-fundo);
+  --mz-fer-etiqueta-tinta: var(--mz-hc-texto);
+  --mz-fer-espuma: var(--mz-hc-fundo);
+  --mz-fer-tinta: var(--mz-hc-texto);
+  --mz-fer-tinta-2: var(--mz-hc-texto);
+  --mz-fer-ferramenta: var(--mz-hc-texto);
+  --mz-fer-brasa: var(--mz-hc-texto);
+  --mz-fer-foco: var(--mz-foco);
+  --mz-fer-sombra-funda: transparent;
+  --mz-fer-sombra-media: transparent;
+  --mz-recorte-fundo: var(--mz-hc-fundo);
+  --mz-recorte-aro: var(--mz-hc-borda);
+  --mz-recorte-sombra: var(--mz-hc-fundo);
+  --mz-recorte-beira: var(--mz-hc-borda);
+  --mz-gav-caixa: var(--mz-hc-fundo);
+  --mz-gav-vao: var(--mz-hc-fundo);
+  --mz-gav-frente: var(--mz-hc-fundo);
+  --mz-gav-frente-alta: var(--mz-hc-fundo);
+  --mz-gav-luz: transparent;
+  --mz-gav-labio: transparent;
+  --mz-gav-etiqueta: var(--mz-hc-fundo);
+  --mz-gav-etiqueta-aro: var(--mz-hc-borda);
+  --mz-gav-etiqueta-tinta: var(--mz-hc-texto);
+  --mz-tampo-veio: none;
+  --mz-gav-alca: var(--mz-hc-borda);
+  --mz-gav-alca-luz: var(--mz-hc-borda);
+  --mz-gav-alca-sombra: transparent;
+  --mz-leitura-brasa: transparent;
+  --mz-motor-face-alta: var(--mz-hc-fundo);
+  --mz-motor-face: var(--mz-hc-fundo);
+  --mz-motor-face-baixa: var(--mz-hc-fundo);
+  --mz-motor-luz: transparent;
+  --mz-motor-quina: transparent;
+  --mz-motor-labio: transparent;
+  --mz-motor-borda: var(--mz-hc-borda);
+  --mz-motor-sombra: transparent;
+  --mz-motor-sombra-funda: transparent;
+  --mz-motor-brilho: transparent;
+  --mz-motor-vao: var(--mz-hc-fundo);
+  --mz-motor-furo: var(--mz-hc-borda);
+  --mz-motor-montante-alta: var(--mz-hc-fundo);
+  --mz-motor-montante: var(--mz-hc-fundo);
+  --mz-motor-montante-baixa: var(--mz-hc-fundo);
+  --mz-motor-montante-luz: transparent;
+  --mz-motor-puxada-alta: var(--mz-hc-fundo);
+  --mz-motor-puxada: var(--mz-hc-fundo);
+  --mz-motor-tampo-fundo: var(--mz-hc-fundo);
+  --mz-motor-tampo: var(--mz-hc-fundo);
+  --mz-motor-parafuso: none;
+  --mz-motor-poco: var(--mz-hc-fundo);
+  --mz-motor-poco-sombra: transparent;
+  --mz-motor-aco-luz: var(--mz-aco-luz);
+  --mz-motor-aco: var(--mz-aco);
+  --mz-motor-aco-sombra: var(--mz-aco-sombra);
+  --mz-motor-aro: var(--mz-hc-texto);
+  --mz-motor-baquelite: var(--mz-hc-fundo);
+  --mz-motor-baquelite-alta: var(--mz-hc-fundo);
+  --mz-motor-baquelite-luz: transparent;
+  --mz-motor-indice: var(--mz-hc-ativa);
+  --mz-motor-contorno: transparent;
+  --mz-motor-ativa: var(--mz-hc-ativa);
+  --mz-dados-fundo: var(--mz-hc-fundo);
+  --mz-dados-parede: var(--mz-hc-fundo);
+  --mz-dados-parede-baixa: var(--mz-hc-fundo);
+  --mz-dados-parede-luz: transparent;
+  --mz-dados-parede-sombra: transparent;
+  --mz-dados-sombra: transparent;
+  --mz-dados-tinta: var(--mz-hc-texto);
+  --mz-dados-tinta-2: var(--mz-hc-texto);
+  --mz-dados-tinta-3: var(--mz-hc-texto);
+  --mz-dados-risco: var(--mz-hc-borda);
+  --mz-dados-campo: var(--mz-hc-fundo);
+  --mz-dados-campo-luz: transparent;
+  --mz-dados-foco: var(--mz-foco);
+  --mz-planta-fundo: var(--mz-hc-fundo);
+  --mz-planta-risco: var(--mz-hc-texto);
+  --mz-planta-risco-2: var(--mz-hc-texto);
+  --mz-planta-quadro: var(--mz-hc-borda);
+  --mz-planta-fino: var(--mz-hc-borda);
+  --mz-planta-malha: transparent;
+  --mz-planta-malha-forte: transparent;
+  --mz-planta-branco: var(--vscode-errorForeground, var(--mz-hc-texto));
+  --mz-planta-aba: var(--mz-hc-fundo);
+  --mz-planta-aba-alta: var(--mz-hc-fundo);
+  --mz-planta-aba-luz: transparent;
+  --mz-planta-aba-borda: var(--mz-hc-borda);
+  --mz-planta-sombra: transparent;
+  --mz-plaqueta-face: var(--mz-hc-fundo);
+  --mz-plaqueta-tinta: var(--mz-hc-texto);
+  --mz-plaqueta-tinta-2: var(--mz-hc-texto);
+  --mz-plaqueta-fio: var(--mz-hc-borda);
+  --mz-plaqueta-numero: var(--mz-hc-texto);
+  --mz-plaqueta-relevo: transparent;
+  --mz-plaqueta-foco: var(--mz-foco);
+  --mz-enrolar-luz: transparent;
+  --mz-enrolar-alta: var(--mz-hc-fundo);
+  --mz-enrolar-face: var(--mz-hc-fundo);
+  --mz-enrolar-baixa: var(--mz-aco-21);
+  --mz-enrolar-dobra: var(--mz-hc-fundo);
+  --mz-enrolar-labio: var(--mz-luz-quente-08);
+  --mz-enrolar-sulco: var(--mz-hc-borda);
+  --mz-enrolar-sombra: transparent;
+  --mz-enrolar-caixa-luz: var(--mz-luz-quente-22);
+  --mz-enrolar-caixa-alta: var(--mz-aco-32);
+  --mz-enrolar-caixa: var(--mz-aco-21);
+  --mz-enrolar-caixa-baixo: var(--mz-aco-13);
+  --mz-enrolar-guia: var(--mz-aco-15);
+  --mz-enrolar-guia-luz: var(--mz-aco-39);
+  --mz-enrolar-barra-alta: var(--mz-aco-33);
+  --mz-enrolar-barra: var(--mz-aco-26);
+  --mz-enrolar-borracha: var(--mz-grafite-4);
+  --mz-enrolar-puxador-luz: var(--mz-aluminio-68);
+  --mz-enrolar-puxador: var(--mz-aco-45);
+  --mz-enrolar-puxador-baixo: var(--mz-aco-21);
+  --mz-enrolar-tranca: var(--mz-grafite-9);
+  --mz-porta-poca: var(--mz-luz-quente-45);
+  --mz-porta-sombra-mazy: var(--mz-sombra-50);
+  --mz-placa-alta: color-mix(in srgb, var(--mz-aluminio) 19%, var(--mz-chao-2));
+  --mz-placa: color-mix(in srgb, var(--mz-aluminio) 12%, var(--mz-chao-2));
+  --mz-placa-baixa: color-mix(in srgb, var(--mz-aluminio) 8%, var(--mz-chao));
+  --mz-placa-borda: color-mix(in srgb, var(--mz-aluminio) 26%, var(--mz-chao));
+  --mz-placa-luz: var(--mz-luz-quente-13);
+  --mz-placa-fio: var(--mz-fio-forte);
+  --mz-placa-tinta: var(--mz-texto);
+  --mz-placa-tinta-2: var(--mz-texto-2);
+  --mz-placa-gravado: 0 -1px 0 var(--mz-sombra-60);
+  --mz-placa-rebite-luz: color-mix(in srgb, var(--mz-aluminio) 55%, var(--mz-chao-2));
+  --mz-placa-rebite: color-mix(in srgb, var(--mz-aluminio) 10%, var(--mz-grafite-0));
+  --mz-placa-rebaixo: color-mix(in srgb, var(--mz-aluminio) 6%, var(--mz-grafite-0));
+  --mz-porta-marco: var(--mz-hc-fundo);
+  --mz-porta-marco-alto: var(--mz-hc-fundo);
+  --mz-porta-marco-luz: var(--mz-hc-borda);
+  --mz-porta-marco-fundo: var(--mz-hc-borda);
+  --mz-porta-soleira-luz: var(--mz-hc-borda);
+  --mz-porta-soleira-aco: var(--mz-hc-fundo);
+  --mz-porta-soleira-aco-baixo: var(--mz-hc-fundo);
+  --mz-porta-soleira-face: var(--mz-hc-fundo);
+  --mz-porta-soleira-face-baixo: var(--mz-hc-fundo);
+  --mz-porta-soleira-sombra: transparent;
+  --mz-porta-rente: transparent;
+  --mz-porta-espessura: var(--mz-hc-borda);
+  --mz-etiqueta: var(--mz-hc-fundo);
+  --mz-etiqueta-tinta: var(--mz-hc-texto);
+  --mz-etiqueta-tinta-2: var(--mz-hc-texto);
+  --mz-etiqueta-luz: var(--mz-chapa-luz);
+  --mz-resposta-vivo: var(--mz-hc-ativa);
+  --mz-resposta-numero: var(--mz-hc-texto);
+  --mz-resposta-face: var(--mz-hc-fundo);
+  --mz-resposta-face-baixa: var(--mz-hc-fundo);
+  --mz-resposta-cabeca: var(--mz-hc-fundo);
+  --mz-resposta-cabeca-baixa: var(--mz-hc-fundo);
+  --mz-resposta-quina: transparent;
+  --mz-resposta-fresta: var(--mz-hc-borda);
+  --mz-resposta-pe-frente: var(--mz-hc-fundo);
+  --mz-resposta-pe-quina: transparent;
+  --mz-resposta-etiqueta-borda: var(--mz-hc-borda);
+  --mz-resposta-placa-alta: var(--mz-hc-fundo);
+  --mz-resposta-placa: var(--mz-hc-fundo);
+  --mz-resposta-placa-tinta: var(--mz-hc-texto);
+  --mz-resposta-placa-tinta-2: var(--mz-hc-texto);
+  --mz-resposta-placa-borda: var(--mz-hc-borda);
+  --mz-resposta-poco: var(--mz-hc-fundo);
+  --mz-resposta-poco-sombra: transparent;
+  --mz-resposta-peca: var(--mz-hc-fundo);
+  --mz-resposta-peca-baixa: var(--mz-hc-fundo);
+  --mz-resposta-luz: transparent;
+  --mz-resposta-labio: transparent;
+  --mz-resposta-borda: var(--mz-hc-borda);
+  --mz-resposta-sombra: transparent;
+  --mz-resposta-furo: var(--mz-hc-fundo);
+  --mz-resposta-polegar: var(--mz-hc-texto);
 }

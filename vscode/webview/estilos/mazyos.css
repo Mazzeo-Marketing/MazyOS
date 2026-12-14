@@ -1,0 +1,27 @@
+/* A Oficina: entrada única. A ordem importa: tokens, base, as peças, as plantas, os lugares, o
+   movimento e, por último, o alto contraste (que só troca tokens e anéis).
+   Dono de cada arquivo: r3/CONSTRUCAO-OFICINA.md (aparelho, painel, console, resposta,
+   ferramentas, motores, porta; esta entrada é de todos). */
+
+@import url("tokens.css");
+@import url("base.css");
+@import url("teclas.css");
+@import url("visor.css");
+@import url("quadro.css");
+@import url("poco.css");
+@import url("abrir.css");
+@import url("bancada.css");
+@import url("leitura.css");
+@import url("plaqueta.css");
+@import url("prateleira.css");
+@import url("resposta.css");
+@import url("gaveteiro.css");
+@import url("avisos.css");
+@import url("painel.css");
+@import url("console.css");
+@import url("porta.css");
+@import url("ferramentas.css");
+@import url("planta.css");
+@import url("motores.css");
+@import url("movimento.css");
+@import url("contraste.css");

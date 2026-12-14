@@ -1,170 +1,16 @@
 // O catálogo das skills do MazyOS embutido: lê `mazyos/skills/*/SKILL.md`, pega
 // `name` e `description` do frontmatter e junta com os metadados fixos da extensão
-// (grupo, modo, ícone, exemplo). Sem `vscode`.
+// (grupo, modo, exemplo e o verbo). Sem `vscode`.
 import { readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 
+import { METADADOS, verboDaSkill } from '../shared/catalogo'
 import type { Grupo, Skill } from '../shared/protocolo'
 
-type Meta = {
-  rotulo: string
-  /** Descrição curta pra interface, em segunda pessoa; substitui a do frontmatter. */
-  descricao: string
-  grupo: Grupo
-  modo: Skill['modo']
-  icone: string
-  exemplo: string
-}
+// A tabela fixa (rótulo, descrição, grupo, modo, exemplo e verbo) mora em `shared/catalogo.ts`,
+// sem Node, pra o mock da interface sair dela também e não mascarar o produto.
+export { METADADOS, VERBOS, verboDaSkill } from '../shared/catalogo'
 
-/**
- * Metadados de cada skill, na ordem em que aparecem dentro do grupo.
- * Modo `conversa` = a skill entrevista o usuário em várias rodadas (abre no terminal).
- * As que só pedem uma confirmação pontual ficam em `tarefa`: o agente pergunta no fim e o
- * usuário responde pelo "continuar" do console.
- */
-export const METADADOS: Readonly<Record<string, Meta>> = {
-  // Pra tocar o dia a dia
-  instalar: {
-    rotulo: 'Ligar o MazyOS',
-    descricao: 'Uma conversa de 10 perguntas e a pasta ganha a memória do seu negócio.',
-    grupo: 'dia-a-dia',
-    modo: 'conversa',
-    icone: 'sparkles',
-    exemplo: 'liga o MazyOS nesta pasta',
-  },
-  abrir: {
-    rotulo: 'Abrir o dia',
-    descricao: 'Resume o que está na memória e o foco do dia, pra começar sem repetir contexto.',
-    grupo: 'dia-a-dia',
-    modo: 'tarefa',
-    icone: 'sunrise',
-    exemplo: 'abre o dia com o resumo do negócio',
-  },
-  atualizar: {
-    rotulo: 'Atualizar a memória',
-    descricao: 'Passa pelo que mudou na pasta e atualiza a memória da empresa com você.',
-    grupo: 'dia-a-dia',
-    modo: 'conversa',
-    icone: 'refresh-cw',
-    exemplo: 'varre o projeto e atualiza a memória',
-  },
-  salvar: {
-    rotulo: 'Salvar no GitHub',
-    descricao: 'Guarda o trabalho no GitHub. Na primeira vez, configura o repositório.',
-    grupo: 'dia-a-dia',
-    modo: 'tarefa',
-    icone: 'save',
-    exemplo: 'salva o trabalho de hoje no GitHub',
-  },
-  'mapear-rotinas': {
-    rotulo: 'Mapear rotinas',
-    descricao: 'Levanta o que você faz toda semana e sugere skills pra automatizar.',
-    grupo: 'dia-a-dia',
-    modo: 'conversa',
-    icone: 'route',
-    exemplo: 'o que dá pra automatizar na minha semana?',
-  },
-  'novo-projeto': {
-    rotulo: 'Novo projeto',
-    descricao: 'Cria a pasta de um projeto ou cliente novo, com o contexto dele separado.',
-    grupo: 'dia-a-dia',
-    modo: 'conversa',
-    icone: 'folder-plus',
-    exemplo: 'novo projeto pro cliente Café Aurora',
-  },
-  // Conteúdo e SEO
-  carrossel: {
-    rotulo: 'Carrossel',
-    descricao: 'Um carrossel pro Instagram com a sua identidade: texto, ordem dos slides e legenda.',
-    grupo: 'conteudo',
-    modo: 'tarefa',
-    icone: 'gallery-horizontal',
-    exemplo: 'um carrossel sobre os 3 erros que mais vejo em clientes novos',
-  },
-  'aprovar-post': {
-    rotulo: 'Aprovar post',
-    descricao: 'Revisa um post antes de publicar: tom, erros, gancho e chamada.',
-    grupo: 'conteudo',
-    modo: 'tarefa',
-    icone: 'badge-check',
-    exemplo: 'aprova o post sobre o cardápio de inverno',
-  },
-  'publicar-tema': {
-    rotulo: 'Publicar tema',
-    descricao: 'Transforma um tema em conteúdo pronto pra publicar, em mais de um formato.',
-    grupo: 'conteudo',
-    modo: 'tarefa',
-    icone: 'megaphone',
-    exemplo: 'transforma o tema "como escolher um bom café" em artigo e carrossel',
-  },
-  seo: {
-    rotulo: 'SEO e GEO',
-    descricao: 'Pesquisa palavras-chave e diz como aparecer no Google e nas respostas de IA.',
-    grupo: 'conteudo',
-    modo: 'tarefa',
-    icone: 'search',
-    exemplo: 'pesquisa as palavras-chave do meu nicho em Curitiba',
-  },
-  'email-profissional': {
-    rotulo: 'E-mail profissional',
-    descricao: 'Escreve um e-mail no seu tom, do assunto à assinatura.',
-    grupo: 'conteudo',
-    modo: 'tarefa',
-    icone: 'mail',
-    exemplo: 'um e-mail cobrando com educação a fatura atrasada da Loja Lima',
-  },
-  'responder-avaliacoes': {
-    rotulo: 'Responder avaliações',
-    descricao: 'Responde avaliações do Google e das redes com a sua voz.',
-    grupo: 'conteudo',
-    modo: 'tarefa',
-    icone: 'star',
-    exemplo: 'responde esta avaliação: "atendimento ótimo, mas demorou"',
-  },
-  // Google Ads e Meta Ads
-  'anuncio-google': {
-    rotulo: 'Campanha no Google Ads',
-    descricao: 'Monta uma campanha de pesquisa no Google Ads: palavras, anúncios e orçamento.',
-    grupo: 'ads',
-    modo: 'tarefa',
-    icone: 'target',
-    exemplo: 'uma campanha de pesquisa pro serviço principal, R$ 30 por dia',
-  },
-  'relatorio-ads': {
-    rotulo: 'Relatório de anúncios',
-    descricao: 'Lê os dados das campanhas e entrega um relatório que dá pra mandar pro cliente.',
-    grupo: 'ads',
-    modo: 'tarefa',
-    icone: 'bar-chart-3',
-    exemplo: 'o relatório da semana com os CSVs que estão em dados/',
-  },
-  // Prospecção de clientes
-  'prospecta-maps': {
-    rotulo: 'Prospectar no Google Maps',
-    descricao: 'Acha negócios no Google Maps, prepara a prévia de um site e as mensagens de abordagem.',
-    grupo: 'prospeccao',
-    modo: 'conversa',
-    icone: 'map-pin',
-    exemplo: 'pega 20 padarias sem site em Curitiba',
-  },
-  // Produção
-  'analisar-dados': {
-    rotulo: 'Analisar dados',
-    descricao: 'Lê planilhas e CSVs da pasta dados/ e diz o que mudou e o que fazer.',
-    grupo: 'producao',
-    modo: 'tarefa',
-    icone: 'file-text',
-    exemplo: 'analisa a planilha de vendas em dados/ e me diz o que mudou',
-  },
-  'criacao-canonica-de-skills': {
-    rotulo: 'Criar uma skill',
-    descricao: 'Cria uma skill nova pra uma tarefa que você repete, no padrão do MazyOS.',
-    grupo: 'producao',
-    modo: 'conversa',
-    icone: 'wand-sparkles',
-    exemplo: 'cria uma skill pro orçamento que eu faço toda semana',
-  },
-}
 
 const ORDEM_GRUPOS: readonly Grupo[] = ['dia-a-dia', 'conteudo', 'ads', 'prospeccao', 'producao']
 
@@ -272,7 +118,7 @@ export async function lerCatalogo(raizPlugin: string): Promise<Skill[]> {
       grupo: meta?.grupo ?? 'producao',
       modo: meta?.modo ?? 'tarefa',
       exemplo: meta?.exemplo,
-      icone: meta?.icone ?? 'sparkles',
+      verbo: verboDaSkill(nome),
     })
   }
 

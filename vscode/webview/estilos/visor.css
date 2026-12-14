@@ -1,0 +1,715 @@
+/* O aparelho de LED: o leitor de OS preso na bancada. A peça que o dono amou e a única que acende.
+   Uma luz só (a luminária, de cima e da esquerda) e a luz que ele mesmo emite (LED, brasa).
+
+   <div class="mz-aparelho [mz-aparelho--brasa]">         a sombra na parede (::before)
+     <div class="mz-aparelho__caixa">                      a carcaça: grafite à noite, alumínio de dia
+       <section class="mz-visor mz-visor--preparando">     o estado (cor da luz) e o formato
+         <div class="mz-visor__vidro"> … </div>            vidro preto nos dois temas
+         [<span class="mz-visor__fenda">]                  a boca de onde a leitura sai (painel)
+       </section>
+       <span class="mz-aparelho__brasa">                   o calor parado na aba de baixo
+       <div class="mz-aparelho__rodape">                   contadores mecânicos, parafusos, serigrafia
+     </div>
+     <i class="mz-aparelho__canto mz-aparelho__canto--1…4">   os para-choques de borracha
+   </div>
+
+   Estado = cor da luz: --preparando (laranja), --pronto (verde), --voltou (vermelho),
+   --cancelado e --livre (apagados: o número fica no nível de apagado, ainda legível),
+   --testando (o teste de segmentos). Formato: padrão (painel), --livre, --grande (console
+   rodando), --faixa (console entregue). --acende: a primeira vez desta OS no vidro.
+
+   A caixa é física e fica: troca de estado é troca de luz (os dígitos trocam, o LED muda de cor),
+   nunca a caixa inteira sumindo por opacidade. */
+
+/* ── o invólucro: a sombra parada na parede ─────────────────────── */
+.mz-aparelho {
+  position: relative;
+  isolation: isolate;
+}
+.mz-aparelho::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 10px;
+  right: 10px;
+  top: 14px;
+  bottom: -4px;
+  background: var(--mz-visor-sombra);
+  box-shadow: 0 10px 16px -6px var(--mz-visor-sombra);
+  pointer-events: none;
+}
+
+/* ── os dígitos: sete segmentos em CSS, sem fonte ───────────────
+   <span class="mz-digitos" role="img" aria-label="048">
+     <span class="mz-digito" data-d="0"><i></i>×7</span>…  <span class="mz-digitos__pontos"></span>
+   </span>
+   A ordem dos <i> é a, b, c, d, e, f, g. O tamanho é o font-size: 1em = altura do dígito.
+   O halo é parado e mora em cada dígito: nada anima embaixo de um filtro (no teste de
+   segmentos, que anima os <i>, o halo sai). */
+.mz-digitos {
+  --mz-seg-on: var(--mz-led, var(--mz-led-laranja));
+  --mz-seg-off: color-mix(in srgb, var(--mz-seg-on) var(--mz-led-forca-apagado), transparent);
+  --mz-seg-halo: drop-shadow(0 0 var(--mz-led-halo) color-mix(in srgb, var(--mz-seg-on) 45%, transparent));
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 0.13em;
+  height: 1em;
+  line-height: 1;
+  flex: none;
+}
+.mz-digitos--verde { --mz-led: var(--mz-led-verde); }
+.mz-digitos--vermelho { --mz-led: var(--mz-led-vermelho); }
+.mz-digitos--cinza { --mz-led: var(--mz-led-cinza); }
+.mz-digitos--apagado { --mz-seg-halo: none; }
+
+.mz-digito {
+  position: relative;
+  display: block;
+  width: 0.52em;
+  height: 1em;
+  transform: skewX(-6deg);
+  filter: var(--mz-seg-halo);
+}
+.mz-digito i {
+  position: absolute;
+  inset: 0;
+  background: var(--mz-seg-off);
+}
+.mz-digito i:nth-child(1) { clip-path: polygon(14.23% 5%, 23.85% 0, 76.15% 0, 85.77% 5%, 76.15% 10%, 23.85% 10%); }
+.mz-digito i:nth-child(2) { clip-path: polygon(90.38% 7.4%, 100% 12.4%, 100% 42.6%, 90.38% 47.6%, 80.77% 42.6%, 80.77% 12.4%); }
+.mz-digito i:nth-child(3) { clip-path: polygon(90.38% 52.4%, 100% 57.4%, 100% 87.6%, 90.38% 92.6%, 80.77% 87.6%, 80.77% 57.4%); }
+.mz-digito i:nth-child(4) { clip-path: polygon(14.23% 95%, 23.85% 90%, 76.15% 90%, 85.77% 95%, 76.15% 100%, 23.85% 100%); }
+.mz-digito i:nth-child(5) { clip-path: polygon(9.62% 52.4%, 19.23% 57.4%, 19.23% 87.6%, 9.62% 92.6%, 0 87.6%, 0 57.4%); }
+.mz-digito i:nth-child(6) { clip-path: polygon(9.62% 7.4%, 19.23% 12.4%, 19.23% 42.6%, 9.62% 47.6%, 0 42.6%, 0 12.4%); }
+.mz-digito i:nth-child(7) { clip-path: polygon(14.23% 50%, 23.85% 45%, 76.15% 45%, 85.77% 50%, 76.15% 55%, 23.85% 55%); }
+
+/* qual segmento acende em cada dígito */
+.mz-digito:is([data-d='0'], [data-d='2'], [data-d='3'], [data-d='5'], [data-d='6'], [data-d='7'], [data-d='8'], [data-d='9']) i:nth-child(1),
+.mz-digito:is([data-d='0'], [data-d='1'], [data-d='2'], [data-d='3'], [data-d='4'], [data-d='7'], [data-d='8'], [data-d='9']) i:nth-child(2),
+.mz-digito:is([data-d='0'], [data-d='1'], [data-d='3'], [data-d='4'], [data-d='5'], [data-d='6'], [data-d='7'], [data-d='8'], [data-d='9']) i:nth-child(3),
+.mz-digito:is([data-d='0'], [data-d='2'], [data-d='3'], [data-d='5'], [data-d='6'], [data-d='8'], [data-d='9']) i:nth-child(4),
+.mz-digito:is([data-d='0'], [data-d='2'], [data-d='6'], [data-d='8']) i:nth-child(5),
+.mz-digito:is([data-d='0'], [data-d='4'], [data-d='5'], [data-d='6'], [data-d='8'], [data-d='9']) i:nth-child(6),
+.mz-digito:is([data-d='2'], [data-d='3'], [data-d='4'], [data-d='5'], [data-d='6'], [data-d='8'], [data-d='9'], [data-d='-']) i:nth-child(7) {
+  background: var(--mz-seg-on);
+}
+.mz-digitos--apagado .mz-digito i { background: var(--mz-seg-off) !important; }
+
+.mz-digitos__pontos {
+  position: relative;
+  width: 0.12em;
+  height: 1em;
+  margin: 0 -0.02em;
+  transform: skewX(-6deg);
+  filter: var(--mz-seg-halo);
+}
+.mz-digitos__pontos::before,
+.mz-digitos__pontos::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 0.1em;
+  height: 0.1em;
+  background: var(--mz-seg-on);
+}
+.mz-digitos__pontos::before { top: 0.28em; }
+.mz-digitos__pontos::after { top: 0.64em; }
+
+/* apagado: o número fica no nível de um aparelho que acabou de desligar. Cinza, sem halo, mas
+   ainda se lê (é a OS que parou, ou a próxima que vai acender). */
+.mz-digitos.mz-visor__resto {
+  --mz-seg-on: color-mix(in srgb, var(--mz-led-cinza) 34%, transparent);
+  --mz-seg-off: color-mix(in srgb, var(--mz-led-cinza) 7%, transparent);
+  --mz-seg-halo: none;
+}
+
+/* ── a carcaça ────────────────────────────────────────────────────
+   Grafite com grão à noite, alumínio escovado de dia (tokens). Fio de luz em cima, a pintura
+   escurece pro pé, lábio escuro na base. O vidro é encaixado nela com 6 px de aba. */
+.mz-aparelho__caixa {
+  --mz-c: var(--mz-chanfro-g);
+  position: relative;
+  padding: 6px 6px 0;
+  background-color: var(--mz-visor-caixa);
+  background-image:
+    var(--mz-visor-materia),
+    linear-gradient(180deg, var(--mz-visor-caixa-topo) 0, var(--mz-visor-caixa) 4px, var(--mz-visor-caixa) 48%, var(--mz-visor-caixa-baixo));
+  /* a aresta de cima acesa (2 px), a quina da esquerda pegando luz, o lábio de baixo no escuro */
+  box-shadow: inset 0 2px 0 var(--mz-visor-caixa-luz), inset 2px 0 0 var(--mz-visor-caixa-quina), inset 0 -2px 0 var(--mz-sombra-50);
+  clip-path: polygon(
+    var(--mz-c) 0, calc(100% - var(--mz-c)) 0, 100% var(--mz-c), 100% calc(100% - var(--mz-c)),
+    calc(100% - var(--mz-c)) 100%, var(--mz-c) 100%, 0 calc(100% - var(--mz-c)), 0 var(--mz-c)
+  );
+}
+/* dentro da carcaça, a seção é só o lugar do vidro: a carcaça é quem tem matéria */
+.mz-aparelho__caixa > .mz-visor.mz-visor {
+  --mz-c: var(--mz-chanfro-g);
+  position: static;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  clip-path: none;
+}
+
+/* sem a carcaça (um aparelho montado à mão, como o da oficina fechada), a seção é a caixa */
+.mz-visor {
+  --mz-c: var(--mz-chanfro-g);
+  --mz-led: var(--mz-led-laranja);
+  position: relative;
+  display: block;
+  padding: 6px;
+  color: var(--mz-visor-texto);
+  background-color: var(--mz-visor-caixa);
+  background-image:
+    var(--mz-visor-materia),
+    linear-gradient(180deg, var(--mz-visor-caixa-topo) 0, var(--mz-visor-caixa) 3px, var(--mz-visor-caixa) 40%, var(--mz-visor-caixa-baixo));
+  box-shadow: inset 0 1px 0 var(--mz-visor-caixa-luz), inset 0 -2px 0 var(--mz-sombra-50);
+}
+
+/* ── o vidro: preto nos dois temas, trama de pontos, um reflexo só ── */
+.mz-visor__vidro {
+  --mz-c: var(--mz-chanfro);
+  position: relative;
+  z-index: 1;
+  padding: 11px 13px 12px;
+  background:
+    linear-gradient(177deg, var(--mz-visor-reflexo-topo) 0, transparent 30%),
+    linear-gradient(112deg, transparent 0 60%, var(--mz-visor-reflexo) 60% 73%, transparent 73%),
+    radial-gradient(circle at 1px 1px, var(--mz-visor-trama) 0.8px, transparent 1.15px) 0 0 / 4px 4px,
+    linear-gradient(180deg, var(--mz-visor-vidro-alto), var(--mz-visor-vidro) 55%);
+  box-shadow: inset 0 0 0 1px var(--mz-visor-aro), inset 0 3px 6px var(--mz-sombra-85);
+}
+.mz-visor__vidro > * { position: relative; z-index: 1; }
+/* a brasa vista por baixo do vidro: um calor parado no pé, atrás do que está escrito */
+.mz-visor__vidro::before {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  left: 8%;
+  right: 8%;
+  bottom: 0;
+  height: 46px;
+  background: radial-gradient(50% 100% at 50% 100%, var(--mz-brasa-sob), var(--mz-brasa-sob-borda));
+  opacity: 0;
+  transition: opacity var(--mz-d-esfria) var(--mz-sai);
+  pointer-events: none;
+}
+/* a força em cada lugar vem do token: à noite vaza pra aba, de dia vive só no vidro (que é preto) */
+.mz-aparelho--brasa .mz-visor__vidro::before { opacity: var(--mz-brasa-vidro); }
+.mz-visor--grande .mz-visor__vidro::before { height: 72px; }
+
+.mz-visor--pronto { --mz-led: var(--mz-led-verde); }
+.mz-visor--voltou { --mz-led: var(--mz-led-vermelho); }
+.mz-visor--cancelado { --mz-led: var(--mz-led-cinza); }
+
+/* as camadas: durante a chamada, a laranja e a verde existem juntas e cruzam opacidade */
+.mz-visor__camadas { display: grid; }
+.mz-visor__camada { grid-area: 1 / 1; min-width: 0; }
+.mz-visor__camada--verde { --mz-led: var(--mz-led-verde); }
+
+/* o ponto de LED do estado: pequeno, sem brilho largo */
+.mz-led {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background: var(--mz-led);
+  clip-path: polygon(2px 0, 5px 0, 7px 2px, 7px 5px, 5px 7px, 2px 7px, 0 5px, 0 2px);
+}
+.mz-visor--cancelado .mz-led,
+.mz-visor--livre .mz-led { background: color-mix(in srgb, var(--mz-led-cinza) 40%, transparent); }
+
+/* ── a brasa sob o vidro: o calor parado na aba de baixo ─────────
+   Só enquanto a OS está na bancada; quando ela sai, esfria devagar (opacidade, 1,2 s). É a única
+   luz que o aparelho emite fora do LED. */
+.mz-aparelho__brasa {
+  position: absolute;
+  z-index: 0;
+  left: 10%;
+  right: 10%;
+  bottom: calc(var(--mz-aparelho-rodape) - 14px);
+  height: 30px;
+  background: radial-gradient(50% 50% at 50% 50%, var(--mz-brasa-sob), var(--mz-brasa-sob-borda));
+  opacity: 0;
+  transition: opacity var(--mz-d-esfria) var(--mz-sai);
+  pointer-events: none;
+}
+.mz-aparelho--brasa .mz-aparelho__brasa { opacity: var(--mz-brasa-aba); }
+
+/* ── o rodapé da carcaça: contadores mecânicos, parafusos, serigrafia ──
+   Altura fixa (--mz-aparelho-rodape) em todo formato, com OS ou sem: a medida não pula. A junta
+   com o vidro é um sulco (fio escuro e fio de luz). */
+.mz-aparelho__rodape {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: var(--mz-aparelho-rodape);
+  margin: 6px -6px 0;
+  padding: 0 34px;
+  line-height: 1;
+  color: var(--mz-visor-gravado);
+  background: linear-gradient(180deg, var(--mz-visor-sulco) 0 1px, var(--mz-visor-sulco-luz) 1px 2px, transparent 2px);
+}
+/* a tampa do rodapé é presa por dois parafusos: é onde a carcaça abre */
+.mz-aparelho__caixa > .mz-aparelho__rodape::before,
+.mz-aparelho__caixa > .mz-aparelho__rodape::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 3px);
+  width: 7px;
+  height: 7px;
+  background: var(--mz-parafuso-aparelho);
+}
+.mz-aparelho__caixa > .mz-aparelho__rodape::before { left: 15px; }
+.mz-aparelho__caixa > .mz-aparelho__rodape::after { right: 15px; }
+/* o rodapé montado fora da carcaça (oficina fechada): a faixa de baixo da caixa */
+.mz-aparelho > .mz-aparelho__rodape {
+  margin: 0;
+  background: var(--mz-visor-caixa-baixo);
+}
+
+/* O contador lê a 1 m: algarismo de 12,5 px no painel e 15 px no console (o rodapé do console é
+   mais alto, --mz-aparelho-rodape-g), cada tambor na sua janela, separadas por um montante. */
+.mz-console .mz-aparelho { --mz-aparelho-rodape: var(--mz-aparelho-rodape-g); }
+.mz-contador {
+  --mz-tambor-corpo: 12.5px;
+  --mz-tambor-l: 11px;
+  --mz-tambor-a: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.mz-console .mz-contador { --mz-tambor-corpo: 15px; --mz-tambor-l: 13px; --mz-tambor-a: 21px; gap: 8px; }
+.mz-contador small {
+  font-family: var(--mz-fonte-texto);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mz-visor-gravado);
+}
+.mz-console .mz-contador small { font-size: 11px; }
+/* a moldura dos tambores: uma janela preta rebaixada na carcaça */
+.mz-contador b {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  font-family: var(--mz-fonte-texto);
+  font-size: var(--mz-tambor-corpo);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--mz-tambor-tinta);
+  background: var(--mz-tambor-aro);
+  box-shadow: 0 1px 0 var(--mz-visor-sulco-luz), 0 -1px 0 var(--mz-visor-sulco);
+}
+.mz-contador__janela {
+  position: relative;
+  display: block;
+  width: var(--mz-tambor-l);
+  height: var(--mz-tambor-a);
+  overflow: hidden;
+  background: var(--mz-tambor);
+}
+/* a curvatura do tambor: escurece em cima e embaixo, uma faixa de brilho no meio, por cima do algarismo */
+.mz-contador__janela::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, var(--mz-tambor-curva) 0, transparent 34%, var(--mz-tambor-brilho) 50%, transparent 66%, var(--mz-tambor-curva));
+  pointer-events: none;
+}
+.mz-contador__tambor {
+  display: block;
+  line-height: var(--mz-tambor-a);
+  text-align: center;
+}
+.mz-contador__tambor--gira { animation: mz-tambor-gira var(--mz-d-media) var(--mz-sai) backwards; }
+.mz-contador--apagado b { color: var(--mz-tambor-tinta-apagada); }
+.mz-contador--apagado .mz-contador__tambor--gira { animation: none; }
+
+.mz-aparelho__selo {
+  margin-left: auto;
+  font-family: var(--mz-fonte-impressa);
+  font-weight: 900;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--mz-visor-gravado);
+  pointer-events: none;
+}
+@container painel (max-width: 300px) { .mz-aparelho__selo { display: none; } }
+@media (max-width: 720px) { .mz-aparelho__selo { display: none; } }
+
+/* ── os para-choques: borracha moldada em L, abraçando os quatro cantos ── */
+.mz-aparelho__canto {
+  position: absolute;
+  z-index: 3;
+  width: 28px;
+  height: 28px;
+  pointer-events: none;
+  background: linear-gradient(135deg, var(--mz-visor-borracha-luz) 0, var(--mz-visor-borracha) 38%);
+  clip-path: polygon(0 11px, 11px 0, 100% 0, 100% 7px, 13px 7px, 7px 13px, 7px 100%, 0 100%);
+}
+.mz-aparelho__canto--1 { left: -2px; top: -2px; }
+.mz-aparelho__canto--2 { right: -2px; top: -2px; transform: scaleX(-1); }
+.mz-aparelho__canto--3 { right: -2px; bottom: -2px; transform: scale(-1, -1); }
+.mz-aparelho__canto--4 { left: -2px; bottom: -2px; transform: scaleY(-1); }
+
+/* ── a fenda: a boca de onde a leitura sai, no pé da carcaça (painel) ── */
+.mz-visor__fenda {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 0;
+  width: var(--mz-fenda-w, calc(var(--mz-leitura-largura) + 16px));
+  height: 7px;
+  transform: translateX(-50%);
+  background: var(--mz-fenda);
+  clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% 100%, 0 100%, 0 3px);
+  box-shadow: inset 0 2px 2px var(--mz-grafite-0);
+}
+.mz-aparelho__caixa > .mz-visor .mz-visor__fenda {
+  left: 34px;
+  right: 34px;
+  width: auto;
+  height: 4px;
+  transform: none;
+  clip-path: polygon(2px 0, calc(100% - 2px) 0, 100% 100%, 0 100%);
+}
+.mz-aparelho:has(.mz-visor--com-fenda) .mz-aparelho__rodape { padding-bottom: 3px; }
+/* no console a leitura mora na coluna dela, não pendurada embaixo: sem boca */
+.mz-visor--grande .mz-visor__fenda { display: none; }
+.mz-aparelho:has(.mz-visor--grande) .mz-aparelho__rodape { padding-bottom: 0; }
+
+/* ── as linhas do vidro (painel) ───────────────────────────────── */
+.mz-visor__topo {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: var(--mz-t-nota);
+  line-height: 16px;
+}
+.mz-visor__estado { flex: none; font-weight: 600; color: var(--mz-visor-texto); white-space: nowrap; }
+.mz-visor__topo .mz-visor__quem { min-width: 0; }
+.mz-visor__rotulo {
+  margin-left: auto;
+  font-family: var(--mz-fonte-maquina);
+  font-size: var(--mz-t-micro);
+  color: var(--mz-visor-texto-2);
+  white-space: nowrap;
+}
+.mz-visor__corpo {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  margin-top: 10px;
+  min-width: 0;
+}
+.mz-visor__numero { font-size: 58px; }
+.mz-visor__info {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding-bottom: 1px;
+}
+.mz-visor__titulo {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--mz-visor-texto);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.mz-visor__quem { font-size: var(--mz-t-nota); color: var(--mz-visor-texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mz-visor__relogio { font-size: 17px; margin-top: 7px; }
+
+/* ── o rastro: uma célula por passo, a mais nova à direita e acesa, as de antes esfriando ──
+   Só existe o passo que aconteceu (nada de trilho apagado à espera): lê como atividade. */
+.mz-visor__rastro {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--mz-visor-fio);
+  font-size: var(--mz-t-nota);
+  line-height: 16px;
+  color: var(--mz-visor-texto-2);
+  white-space: nowrap;
+}
+.mz-rastro {
+  display: flex;
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  gap: 3px;
+  height: 10px;
+  min-width: 0;
+  overflow: hidden;
+}
+.mz-rastro i {
+  display: block;
+  flex: none;
+  width: 7px;
+  background: var(--mz-led, var(--mz-led-laranja));
+  opacity: 0.22;
+  transition: opacity var(--mz-d-esfria) var(--mz-sai);
+}
+.mz-rastro i[data-idade='0'] { opacity: 1; box-shadow: 0 0 var(--mz-led-halo) color-mix(in srgb, var(--mz-led, var(--mz-led-laranja)) 55%, transparent); }
+.mz-rastro i[data-idade='1'] { opacity: 0.62; }
+.mz-rastro i[data-idade='2'] { opacity: 0.42; }
+.mz-rastro i[data-idade='3'] { opacity: 0.3; }
+.mz-rastro--vivo i[data-idade='0'] { animation: mz-piscar var(--mz-d-pisca) steps(1, end) infinite; }
+/* fora da bancada o rastro esfria inteiro: fica a marca do que a máquina fez, sem calor */
+.mz-rastro--frio i[data-idade] { opacity: 0.24; box-shadow: none; }
+
+/* "Parado neste passo há 0:45": só quando o passo de agora passa de meio minuto */
+.mz-visor__parado { margin-left: auto; font-size: var(--mz-t-nota); color: var(--mz-visor-texto-2); white-space: nowrap; }
+.mz-visor__parado b { font-weight: 650; font-variant-numeric: tabular-nums; color: var(--mz-visor-texto); }
+@container painel (max-width: 300px) { .mz-visor__parado { font-size: var(--mz-t-micro); } }
+
+/* o cabeçote: o bloco que pisca no fim da linha de agora (em fase com o rastro) */
+.mz-cabecote {
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 13px;
+  background: var(--mz-led, var(--mz-led-laranja));
+  animation: mz-piscar var(--mz-d-pisca) steps(1, end) infinite;
+}
+
+/* ── em repouso: baixo e apagado ───────────────────────────────── */
+.mz-visor--livre .mz-visor__vidro { padding: 9px 13px 10px; }
+.mz-visor__repouso { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.mz-visor__repouso .mz-digitos { font-size: 30px; }
+.mz-visor__repouso p { min-width: 0; font-size: var(--mz-t-nota); line-height: 1.35; color: var(--mz-visor-texto-2); }
+.mz-visor__repouso b { display: block; font-weight: 600; color: var(--mz-visor-texto); }
+.mz-visor__repouso p > span { display: block; }
+
+/* ── grande: o console com a OS na bancada ─────────────────────── */
+.mz-visor--grande .mz-visor__vidro {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  column-gap: 28px;
+  padding: 18px 22px 20px;
+}
+.mz-visor--grande .mz-visor__numero-bloco { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+.mz-visor--grande .mz-visor__numero { font-size: 92px; }
+.mz-visor--grande .mz-visor__numero-bloco .mz-visor__rotulo { margin-left: 0; }
+.mz-visor--grande .mz-visor__meio {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding-left: 28px;
+  border-left: 1px dashed var(--mz-visor-fio);
+}
+.mz-visor--grande .mz-visor__topo { font-size: var(--mz-t-texto); }
+.mz-visor--grande .mz-visor__agora {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  margin-top: 12px;
+  font-size: var(--mz-t-passo-g);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.mz-visor--grande .mz-visor__agora > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mz-visor--grande .mz-visor__agora .mz-cabecote { width: 9px; height: 26px; }
+/* o cabeçote preso à última palavra: quando a frase quebra em linhas (console estreito), um
+   inline-block deixa uma quebra antes dele e ele cai sozinho na linha de baixo. Inline, sem texto e
+   sem espaço antes, ele não tem onde quebrar: desce junto com a última palavra. A cor vem da borda
+   da esquerda (inline não tem largura); numa linha só (a frase é item de flex) ele vira bloco e a
+   borda é a largura dele, com a altura de sempre. */
+.mz-visor.mz-visor--grande .mz-visor__agora > .mz-cabecote {
+  display: inline;
+  width: 0;
+  border-left: 0.36em solid var(--mz-led, var(--mz-led-laranja));
+  background: none;
+}
+.mz-visor__rastro-linha {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  margin-top: 14px;
+  white-space: nowrap;
+}
+/* no console o rastro corre a largura da coluna do meio: doze casas do tamanho da coluna, a mais
+   nova sempre entrando pela direita (o rastro anda da direita pra esquerda, como registro de
+   máquina, e nunca enche da esquerda como barra de progresso). Quando passa de doze, a mais velha
+   sai pela esquerda. */
+.mz-visor__rastro-linha .mz-rastro {
+  --mz-rastro-vao: 5px;
+  flex: 1 1 auto;
+  gap: var(--mz-rastro-vao);
+  height: 14px;
+}
+.mz-visor__rastro-linha .mz-rastro i { width: calc((100% - var(--mz-rastro-vao) * (var(--mz-rastro-n) - 1)) / var(--mz-rastro-n)); }
+.mz-visor__rastro-linha .mz-visor__parado { margin-left: 0; font-size: var(--mz-t-texto); }
+.mz-visor__mostradores {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  row-gap: 12px;
+  align-items: start;
+  justify-items: end;
+  padding-left: 24px;
+  border-left: 1px dashed var(--mz-visor-fio);
+}
+.mz-visor__mostrador { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.mz-visor__mostrador .mz-visor__rotulo { margin: 0; letter-spacing: 0.04em; }
+.mz-visor__mostrador--tempo .mz-visor__relogio { font-size: 40px; margin: 0; }
+.mz-visor__mostradores .mz-tecla { justify-self: end; align-self: end; }
+.mz-visor--grande .mz-visor__rotulo { letter-spacing: 0.04em; }
+@media (max-width: 1000px) {
+  .mz-visor__mostrador--tempo .mz-visor__relogio { font-size: 32px; }
+}
+/* console largo: a frase cresce junto com o vidro (a coluna do meio passa de 600 px) */
+@media (min-width: 1100px) {
+  .mz-visor--grande .mz-visor__agora { font-size: calc(var(--mz-t-passo-g) * 1.25); }
+  .mz-visor--grande .mz-visor__agora .mz-cabecote { width: 11px; height: 32px; }
+  .mz-visor__rastro-linha { margin-top: 18px; }
+}
+
+/* ── janela baixa (até 760 px de altura): o aparelho da bancada vira a faixa ──
+   A mesma forma baixa do pronto, em laranja: o número, a frase, o tempo e Parar o serviço. O
+   rastro sai (o passo está no contador do rodapé): a leitura da máquina embaixo ganha as linhas. */
+@media (max-height: 760px) {
+  .mz-visor--grande .mz-visor__vidro { align-items: center; column-gap: 20px; padding: 12px 18px; }
+  .mz-visor--grande .mz-visor__numero-bloco > .mz-visor__rotulo { display: none; }
+  .mz-visor--grande .mz-visor__numero { font-size: 44px; }
+  .mz-visor--grande .mz-visor__meio { justify-content: center; padding-left: 20px; }
+  .mz-visor--grande .mz-visor__agora { margin-top: 3px; font-size: 20px; line-height: 1.25; }
+  .mz-visor--grande .mz-visor__agora .mz-cabecote { width: 7px; height: 18px; }
+  .mz-visor--grande .mz-visor__rastro-linha .mz-rastro { display: none; }
+  .mz-visor--grande .mz-visor__rastro-linha { margin-top: 4px; }
+  .mz-visor--grande .mz-visor__rastro-linha:not(:has(.mz-visor__parado)) { display: none; }
+  .mz-visor--grande .mz-visor__mostradores { display: flex; align-items: center; gap: 18px; padding-left: 20px; }
+  .mz-visor--grande .mz-visor__mostrador { flex-direction: row; align-items: baseline; gap: 10px; }
+  .mz-visor--grande .mz-visor__mostrador--tempo .mz-visor__relogio { font-size: 26px; }
+  .mz-visor--grande .mz-visor__mostradores .mz-tecla { align-self: center; }
+  .mz-visor--grande .mz-visor__vidro::before { height: 46px; }
+}
+/* janela baixa e estreita: o tempo fica em cima da tecla, a frase fica com a largura */
+@media (max-height: 760px) and (max-width: 700px) {
+  .mz-visor--grande .mz-visor__vidro { column-gap: 14px; padding-inline: 14px; }
+  .mz-visor--grande .mz-visor__numero { font-size: 38px; }
+  .mz-visor--grande .mz-visor__meio { padding-left: 14px; }
+  .mz-visor--grande .mz-visor__agora { font-size: 17px; }
+  .mz-visor--grande .mz-visor__mostradores { flex-direction: column; align-items: flex-end; gap: 8px; padding-left: 14px; }
+  .mz-visor--grande .mz-visor__mostrador .mz-visor__rotulo { display: none; }
+  .mz-visor--grande .mz-visor__mostrador--tempo .mz-visor__relogio { font-size: 22px; }
+}
+
+/* ── faixa: o console depois que a OS saiu da bancada ──────────── */
+.mz-visor--faixa .mz-visor__vidro {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 20px;
+  padding: 12px 18px;
+}
+.mz-visor--faixa .mz-visor__numero { font-size: 44px; }
+.mz-visor__chamada { margin-top: 3px; font-size: 17px; font-weight: 600; line-height: 1.3; color: var(--mz-visor-texto); }
+.mz-visor--faixa .mz-visor__fatos { display: flex; gap: 26px; padding-left: 22px; border-left: 1px dashed var(--mz-visor-fio); }
+.mz-visor__fato { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.mz-visor__fato span { font-family: var(--mz-fonte-maquina); font-size: var(--mz-t-micro); letter-spacing: 0.02em; color: var(--mz-visor-texto-2); white-space: nowrap; }
+.mz-visor__fato b { font-family: var(--mz-fonte-maquina); font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--mz-led); }
+.mz-visor--cancelado .mz-visor__fato b { color: var(--mz-visor-texto); }
+
+/* ── o pé do vidro quando a OS deu pane ou parou: ver no console, dispensar ── */
+.mz-visor__saida {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--mz-visor-fio);
+}
+.mz-visor__saida .mz-botao-texto { color: var(--mz-visor-texto-2); }
+.mz-visor__saida .mz-botao-texto:hover { color: var(--mz-visor-texto); }
+.mz-visor__saida .mz-botao-texto:focus-visible { outline: 2px solid var(--mz-foco); outline-offset: 2px; }
+/* pane: o título é o motivo, na luz vermelha do estado */
+.mz-visor--desfecho.mz-visor--voltou .mz-visor__titulo { color: color-mix(in srgb, var(--mz-led-vermelho) 30%, var(--mz-visor-texto)); }
+.mz-visor--desfecho .mz-visor__relogio { opacity: 0.75; }
+
+/* ── o aparelho acende (a primeira vez desta OS no vidro) ──────────
+   O que está escrito liga em degrau e os dígitos acendem um depois do outro, 40 ms entre eles.
+   Na chamada, a camada laranja é a mesma luz que já estava: ela não reacende. */
+.mz-visor--acende .mz-visor__vidro > * { animation: mz-religar 240ms steps(3, end) backwards; }
+.mz-visor--acende .mz-digito,
+.mz-visor--acende .mz-digitos__pontos {
+  animation: mz-digito-acende calc(var(--mz-d-digito) * 2) steps(1, end) backwards;
+  animation-delay: calc(120ms + var(--mz-d-digito) * var(--mz-i, 0));
+}
+.mz-digitos > :nth-child(2) { --mz-i: 1; }
+.mz-digitos > :nth-child(3) { --mz-i: 2; }
+.mz-digitos > :nth-child(4) { --mz-i: 3; }
+.mz-digitos > :nth-child(5) { --mz-i: 4; }
+.mz-digitos > :nth-child(n + 6) { --mz-i: 5; }
+.mz-visor__camada--laranja .mz-digito,
+.mz-visor__camada--laranja .mz-digitos__pontos { animation: none; }
+
+/* ── o teste de segmentos (abertura da oficina, conferindo o motor) ──
+   Duas voltas de um segmento só por dígito, em volta do 8 (a, b, c, d, e, f; nunca dois em pé
+   juntos, que formariam um "1"), cada dígito uma casa atrás do outro; depois o 888 fica aceso.
+   O halo sai enquanto os segmentos andam. */
+.mz-visor--testando .mz-digito,
+.mz-visor--testando .mz-digitos__pontos { --mz-seg-halo: none; }
+.mz-visor--testando .mz-digito i {
+  --mz-seg-passo: 150ms;
+  background: var(--mz-seg-on) !important;
+  opacity: 0.09;
+  animation:
+    mz-teste-segmento calc(var(--mz-seg-passo) * 6) steps(1, end) 2 calc(var(--mz-seg-passo) * (var(--mz-seg) + var(--mz-i, 0))),
+    mz-acender 1ms calc(var(--mz-seg-passo) * 12) forwards;
+}
+.mz-visor--testando .mz-digito i:nth-child(1) { --mz-seg: 0; }
+.mz-visor--testando .mz-digito i:nth-child(2) { --mz-seg: 1; }
+.mz-visor--testando .mz-digito i:nth-child(3) { --mz-seg: 2; }
+.mz-visor--testando .mz-digito i:nth-child(4) { --mz-seg: 3; }
+.mz-visor--testando .mz-digito i:nth-child(5) { --mz-seg: 4; }
+.mz-visor--testando .mz-digito i:nth-child(6) { --mz-seg: 5; }
+/* o do meio não roda: acende junto com o resto no fim */
+.mz-visor--testando .mz-digito i:nth-child(7) { animation: mz-acender 1ms calc(var(--mz-seg-passo) * 12) forwards; }
+
+/* ── alto contraste: o aparelho vira contorno do tema; o rodapé e o pé viram fio ── */
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-aparelho__caixa { background-image: none; box-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-visor__saida { border-top-style: solid; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-digitos.mz-visor__resto { --mz-seg-on: color-mix(in srgb, var(--mz-hc-texto) 55%, transparent); --mz-seg-off: color-mix(in srgb, var(--mz-hc-texto) 12%, transparent); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-aparelho__canto,
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-aparelho__caixa > .mz-visor .mz-visor__fenda { display: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-aparelho__rodape { background: none; box-shadow: inset 0 1px 0 var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-contador b { box-shadow: inset 0 0 0 1px var(--mz-hc-borda); }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-rastro i { box-shadow: none; }
+:is(body.vscode-high-contrast, body.vscode-high-contrast-light) .mz-rastro i:not([data-idade='0']) { opacity: 1; background: transparent; box-shadow: inset 0 0 0 1px var(--mz-led); }
+
+/* em repouso o número apagado fica até 230 px de largura: sem ele o aparelho vira uma faixa de texto */
+@container painel (min-width: 231px) and (max-width: 280px) {
+  .mz-visor__repouso .mz-digitos.mz-visor__resto { display: inline-flex; font-size: 24px; }
+  .mz-visor__repouso { gap: 11px; }
+}
+
+/* ── o painel bem estreito (até 260 px): o número encolhe pra frase caber em duas linhas ── */
+@container painel (max-width: 260px) {
+  .mz-visor .mz-visor__numero { font-size: 40px; }
+  .mz-visor .mz-visor__corpo { gap: 9px; }
+  .mz-visor .mz-visor__titulo { font-size: 14px; }
+  .mz-aparelho__rodape { gap: 10px; padding-inline: 26px; }
+  .mz-aparelho__caixa > .mz-aparelho__rodape::before { left: 11px; }
+  .mz-aparelho__caixa > .mz-aparelho__rodape::after { right: 11px; }
+  .mz-contador small { letter-spacing: 0.08em; }
+}

@@ -1,0 +1,241 @@
+/* As teclas. A tecla mora num poço (o buraco no tampo) e tem uma tampa chanfrada sobre uma saia.
+   Luz única: fio de luz em cima da tampa (o que sobe), lábio embaixo do poço (o que afunda). Curso:
+   passar o mouse levanta meio pixel, apertar desce 2 px (só transform, --mz-d-tecla). Travada (a OS
+   na bancada): a tampa desce até o fundo e perde a cor de ação, só o LED de 6 px fica aceso em
+   laranja; a tampa laranja fica reservada pra tecla que manda agora.
+
+   <button class="mz-tecla mz-tecla--acao" type="submit">
+     <span class="mz-tecla__tampa"><span class="mz-tecla__led"></span><svg class="mz-icone">…</svg><span>Mandar</span></span>
+   </button>
+   Cor: padrão (neutra), --acao (laranja, uma por tela), --visor (montada no aparelho), --perigo.
+   Tamanho: padrão 34 px, --p 28 px, --g 42 px; --larga ocupa a linha; --so-icone é quadrada.
+   Estado: :hover, :focus-visible, :active, travada = data-travada (com aria-disabled), ocupada = aria-busy="true",
+   desativada = disabled. data-demo="hover|foco|apertada" só na folha de espécimes. */
+
+.mz-tecla {
+  --mz-c: var(--mz-chanfro);
+  --mz-tecla-h: 34px;
+  --mz-tecla-folga: 2px; /* a folga do poço em volta da tampa */
+  --mz-saia: 3px;
+  --mz-tampa: var(--mz-tecla);
+  --mz-tampa-alto: var(--mz-tecla-alto);
+  --mz-tampa-saia: var(--mz-tecla-saia);
+  --mz-tampa-texto: var(--mz-tecla-texto);
+  --mz-tampa-luz: var(--mz-tecla-luz);
+  --mz-tampa-anel: var(--mz-tecla-anel);
+  --mz-tampa-foco: var(--mz-foco);
+  --mz-tampa-led: var(--mz-led-laranja);
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  flex: none;
+  height: var(--mz-tecla-h);
+  padding: var(--mz-tecla-folga) var(--mz-tecla-folga) 0;
+  vertical-align: middle;
+  /* o poço: afunda no que estiver embaixo; sombra na borda de cima, lábio de luz embaixo */
+  background: var(--mz-tecla-poco);
+  box-shadow: inset 0 2px 2px var(--mz-tecla-poco-sombra), inset 0 -1px 0 var(--mz-nicho-labio);
+  -webkit-tap-highlight-color: transparent;
+}
+/* a saia: o lado da tampa, que só aparece embaixo dela */
+.mz-tecla::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: var(--mz-tecla-folga);
+  right: var(--mz-tecla-folga);
+  top: calc(var(--mz-tecla-folga) + var(--mz-saia));
+  bottom: 1px;
+  background: var(--mz-tampa-saia);
+  clip-path: polygon(
+    var(--mz-c) 0, calc(100% - var(--mz-c)) 0, 100% var(--mz-c), 100% calc(100% - var(--mz-c)),
+    calc(100% - var(--mz-c)) 100%, var(--mz-c) 100%, 0 calc(100% - var(--mz-c)), 0 var(--mz-c)
+  );
+}
+.mz-tecla__tampa {
+  --mz-c: calc(var(--mz-chanfro) - 1px);
+  --mz-anel: 1px;
+  --mz-anel-cor: var(--mz-tampa-anel);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  height: calc(var(--mz-tecla-h) - var(--mz-tecla-folga) - var(--mz-saia) - 1px);
+  padding: 0 14px 0 12px;
+  font-size: 13.5px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  color: var(--mz-tampa-texto);
+  background-color: var(--mz-tampa);
+  background-image: var(--mz-ruido), linear-gradient(180deg, var(--mz-tampa-alto), var(--mz-tampa) 62%);
+  box-shadow: inset 0 1px 0 var(--mz-tampa-luz), inset 0 -1px 0 var(--mz-sombra-18);
+  transform: translateY(0);
+  transition: transform var(--mz-d-tecla) ease-out;
+}
+/* o brilho de passar o mouse: uma camada que só muda de opacidade */
+.mz-tecla__tampa::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--mz-luz-07);
+  opacity: 0;
+  transition: opacity var(--mz-d-curta) ease-out;
+  pointer-events: none;
+}
+.mz-tecla .mz-icone { width: 16px; height: 16px; }
+
+/* o LED da tecla: só aparece travada (o pedido na produção) */
+.mz-tecla__led {
+  display: none;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  background: var(--mz-tampa-led);
+  clip-path: polygon(2px 0, 4px 0, 6px 2px, 6px 4px, 4px 6px, 2px 6px, 0 4px, 0 2px);
+}
+
+.mz-tecla:hover .mz-tecla__tampa::before,
+.mz-tecla[data-demo='hover'] .mz-tecla__tampa::before { opacity: 1; }
+.mz-tecla:hover .mz-tecla__tampa,
+.mz-tecla[data-demo='hover'] .mz-tecla__tampa { transform: translateY(-0.5px); }
+
+/* foco: o anel por dentro do chanfro, na cor que tem contraste com a tampa */
+.mz-tecla:focus-visible { outline: none; }
+.mz-tecla:focus-visible .mz-tecla__tampa,
+.mz-tecla[data-demo='foco'] .mz-tecla__tampa { --mz-anel: 2px; --mz-anel-cor: var(--mz-tampa-foco); }
+/* a tecla de cor (ação, perigo): anel duplo. Creme por dentro da tampa, tinta escura na folga do
+   poço em volta dela: um dos dois contrasta com a tampa laranja e o outro com o chão, de noite e
+   de dia (o anel escuro sozinho era laranja escurecido sobre laranja). */
+.mz-tecla::after {
+  --mz-a: var(--mz-tecla-folga);
+  --mz-k: calc(var(--mz-c) + var(--mz-a) * 0.4142);
+  content: '';
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+  background: var(--mz-tecla-anel-fora, transparent);
+  clip-path: polygon(evenodd,
+    var(--mz-c) 0, calc(100% - var(--mz-c)) 0, 100% var(--mz-c), 100% calc(100% - var(--mz-c)),
+    calc(100% - var(--mz-c)) 100%, var(--mz-c) 100%, 0 calc(100% - var(--mz-c)), 0 var(--mz-c),
+    var(--mz-c) 0,
+    var(--mz-k) var(--mz-a), calc(100% - var(--mz-k)) var(--mz-a), calc(100% - var(--mz-a)) var(--mz-k),
+    calc(100% - var(--mz-a)) calc(100% - var(--mz-k)), calc(100% - var(--mz-k)) calc(100% - var(--mz-a)),
+    var(--mz-k) calc(100% - var(--mz-a)), var(--mz-a) calc(100% - var(--mz-k)), var(--mz-a) var(--mz-k),
+    var(--mz-k) var(--mz-a)
+  );
+}
+:is(.mz-tecla--acao, .mz-tecla--perigo):is(:focus-visible, [data-demo='foco']) { --mz-tecla-anel-fora: var(--mz-foco-acao); }
+:is(.mz-tecla--acao, .mz-tecla--perigo):is(:focus-visible, [data-demo='foco']) .mz-tecla__tampa { --mz-anel-cor: var(--mz-foco-creme); }
+
+.mz-tecla:active .mz-tecla__tampa,
+.mz-tecla[data-demo='apertada'] .mz-tecla__tampa { transform: translateY(2px); transition-timing-function: ease-in; }
+
+/* travada: afundada até o fundo, sem cor de ação, a face perde o brilho de cima; só o LED acende */
+.mz-tecla[data-travada] .mz-tecla__tampa,
+.mz-tecla[aria-busy='true'] .mz-tecla__tampa {
+  transform: translateY(var(--mz-saia));
+  background-image: var(--mz-ruido), linear-gradient(180deg, var(--mz-tampa), var(--mz-tampa));
+  box-shadow: inset 0 1px 0 var(--mz-sombra-20), inset 0 -1px 0 var(--mz-sombra-18);
+}
+.mz-tecla[data-travada] {
+  --mz-tampa: var(--mz-tecla-travada);
+  --mz-tampa-alto: var(--mz-tecla-travada);
+  --mz-tampa-texto: var(--mz-tecla-travada-texto);
+  --mz-tampa-anel: var(--mz-fio-forte);
+  --mz-tampa-led: var(--mz-led-laranja);
+  --mz-tampa-foco: var(--mz-foco);
+  cursor: default;
+}
+.mz-tecla[data-travada] .mz-tecla__led { display: block; box-shadow: 0 0 4px color-mix(in srgb, var(--mz-led-laranja) 55%, transparent); }
+.mz-tecla[data-travada]:hover .mz-tecla__tampa::before { opacity: 0; }
+.mz-tecla[aria-busy='true'] { cursor: progress; }
+
+/* desativada: rente, sem cor de ação, sem tampa levantada */
+.mz-tecla:disabled::before,
+.mz-tecla[aria-disabled='true']:not([data-travada])::before { display: none; }
+.mz-tecla:disabled .mz-tecla__tampa,
+.mz-tecla[aria-disabled='true']:not([data-travada]) .mz-tecla__tampa {
+  transform: translateY(var(--mz-saia));
+  color: var(--mz-texto-3);
+  background: var(--mz-chao-2);
+  box-shadow: none;
+  --mz-anel-cor: var(--mz-fio-forte);
+}
+.mz-tecla:disabled .mz-tecla__tampa::before { opacity: 0; }
+
+/* ── cores ─────────────────────────────────────────────────────── */
+/* Mandar: o lábio é 3 px no mesmo matiz escurecido, com fio de luz em cima; a profundidade vem
+   do afundar, não de um degrau colorido (nada de sombra dura) */
+.mz-tecla--acao {
+  --mz-tampa: var(--mz-acao);
+  --mz-tampa-alto: var(--mz-acao-alto);
+  --mz-tampa-saia: var(--mz-acao-saia);
+  --mz-tampa-texto: var(--mz-acao-texto);
+  --mz-tampa-luz: var(--mz-luz-quente-70);
+  --mz-tampa-anel: transparent;
+  --mz-tampa-foco: var(--mz-foco-acao);
+  --mz-tampa-led: var(--mz-tinta);
+}
+.mz-tecla--visor {
+  --mz-tampa: var(--mz-aco-14);
+  --mz-tampa-alto: var(--mz-aco-18);
+  --mz-tampa-saia: var(--mz-grafite-2);
+  --mz-tampa-texto: var(--mz-visor-texto);
+  --mz-tampa-luz: var(--mz-luz-quente-13);
+  --mz-tampa-anel: var(--mz-visor-fio);
+  background: var(--mz-grafite-4);
+  box-shadow: inset 0 2px 2px var(--mz-sombra-70);
+}
+.mz-tecla--acao[data-travada] { --mz-tampa-saia: var(--mz-tecla-saia); }
+.mz-tecla--perigo {
+  --mz-tampa: var(--mz-pane-50);
+  --mz-tampa-alto: var(--mz-pane-56);
+  --mz-tampa-saia: var(--mz-pane-28);
+  --mz-tampa-texto: var(--mz-tinta-brasa-97);
+  --mz-tampa-luz: var(--mz-luz-quente-55);
+  --mz-tampa-anel: transparent;
+  --mz-tampa-foco: var(--mz-foco-acao);
+}
+/* no alumínio (plaqueta da OS, chaveiro): o anel de foco é a tinta queimada */
+
+/* ── tamanhos ──────────────────────────────────────────────────── */
+.mz-tecla--p { --mz-tecla-h: 28px; --mz-saia: 2px; --mz-c: 5px; }
+.mz-tecla--p .mz-tecla__tampa { --mz-c: 4px; padding: 0 10px 0 9px; font-size: var(--mz-t-nota); gap: 6px; }
+.mz-tecla--p .mz-icone { width: 14px; height: 14px; }
+.mz-tecla--g { --mz-tecla-h: 42px; --mz-c: 8px; --mz-tecla-folga: 3px; }
+.mz-tecla--g .mz-tecla__tampa { --mz-c: 7px; padding: 0 18px 0 16px; font-size: 15px; }
+.mz-tecla--larga { display: flex; width: 100%; }
+.mz-tecla--so-icone .mz-tecla__tampa { width: calc(var(--mz-tecla-h) - var(--mz-tecla-folga) * 2); padding: 0; }
+
+/* ── botão de ícone (topo calado): quadrado, chanfrado, foco por dentro ── */
+.mz-botao-icone {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  color: var(--mz-texto-2);
+  clip-path: polygon(4px 0, 24px 0, 28px 4px, 28px 24px, 24px 28px, 4px 28px, 0 24px, 0 4px);
+}
+.mz-botao-icone:hover { color: var(--mz-texto); background: var(--mz-chao-3); }
+.mz-botao-icone:focus-visible { outline: none; color: var(--mz-texto); box-shadow: inset 0 0 0 2px var(--mz-foco); }
+.mz-botao-icone .mz-icone { width: 16px; height: 16px; }
+
+/* ── botão de texto: a ação de segunda ordem, sublinhada no hover ── */
+.mz-botao-texto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  font-size: var(--mz-t-nota);
+  font-weight: 600;
+  color: var(--mz-texto-2);
+}
+.mz-botao-texto:hover { color: var(--mz-texto); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.mz-botao-texto .mz-icone { width: 15px; height: 15px; }
+
